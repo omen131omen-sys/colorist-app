@@ -109,7 +109,7 @@ function renderStockBody(){
     h += accHeader(g.k, g.ic, g.title, items.length, lowN, open);
     if(open) h += `<div class="mgrid">` + items.map(matCardHtml).join('') + `</div>`;
   });
-  if(!DB.materials.length) h += emptyBox('📦','Склад пуст','Кнопка «＋» внизу справа. Или загрузите копию: ⚙️ Настройки → «Восстановить из копии»');
+  if(!DB.materials.length) h += emptyBox('📦','Склад пуст','');
   return h;
 }
 

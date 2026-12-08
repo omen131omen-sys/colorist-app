@@ -6,8 +6,9 @@
 
 /* ==================== КОНСТАНТЫ ==================== */
 const TYPE = {краска:'Краска', оксид:'Оксид / активатор', пудра:'Порошок', смывка:'Смывка', уход:'Уход'};
-const money = v => Math.round(v).toLocaleString('ru-RU') + ' ₽';
-const money1 = v => (Math.round(v*10)/10).toLocaleString('ru-RU') + ' ₽';
+// Пробел перед ₽ — неразрывный: иначе знак рубля переносился на новую строку один («1 500 / ₽»)
+const money = v => Math.round(v).toLocaleString('ru-RU') + '\u00a0₽';
+const money1 = v => (Math.round(v*10)/10).toLocaleString('ru-RU') + '\u00a0₽';
 const uid = p => p + Math.random().toString(36).slice(2,8);
 
 const LINE_ICONS = {
@@ -106,7 +107,7 @@ function fmtDateFull(iso){
   const s=d.getDate()+' '+M[d.getMonth()]+', '+wd;
   return d.getFullYear()!==today.getFullYear() ? s+' '+d.getFullYear() : s;
 }
-function emptyBox(em,t,s){ return `<div class="empty"><div class="em">${em}</div><div class="title">${t}</div><div class="sm">${s}</div></div>`; }
+function emptyBox(em,t,s){ return `<div class="empty"><div class="em">${em}</div><div class="title">${t}</div>${s?`<div class="sm">${s}</div>`:''}</div>`; }
 
 /* Sheet */
 function openSheet(title, bodyHtml, footBtns){

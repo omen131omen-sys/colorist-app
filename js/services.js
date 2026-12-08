@@ -38,8 +38,8 @@ function svcStats(s){
           min:Math.min(...ws.map(w=>w.цена||0)), max:Math.max(...ws.map(w=>w.цена||0))};
 }
 function renderServices(){
-  let h='<div class="sm muted" style="margin:2px 2px 10px">Прайс-лист. Цены ориентировочные — точную сумму вписываешь при проведении работы.</div>';
-  if(!DB.services.length) h += emptyBox('✂️','Нет услуг','Добавьте первую услугу');
+  let h='';
+  if(!DB.services.length) h += emptyBox('✂️','Нет услуг','');
   DB.services.forEach(s=>{
     const st=svcStats(s);
     const sub = st ? `${st.n} ${plural(st.n,'работа','работы','работ')} · ср. чек ${money(st.avg)}`

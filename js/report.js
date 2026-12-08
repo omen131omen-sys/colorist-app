@@ -99,8 +99,7 @@ function renderReport(){
       <div class="kv"><span class="k">Прибыль (касса)</span><span class="v" style="color:${allRev-allSpend>=0?'var(--green)':'var(--red)'}">${money(allRev-allSpend)}</span></div>
       <div class="kv"><span class="k">Заморожено в складе</span><span class="v">${money(stockVal)}</span></div>
       <div class="kv"><span class="k">Вложено в оборудование</span><span class="v">${money(equipTotal())}</span></div>
-    </div>
-    <div class="sm muted" style="margin:6px 2px 0">«Прибыль (касса)» — реальные деньги: выручка минус все траты. Маржа по услуге (цена − себестоимость) — отдельная метрика для ценообразования.</div>`;
+    </div>`;
 
   // Внимание
   const minusN=margWorks.filter(w=>w.маржа<0).length;

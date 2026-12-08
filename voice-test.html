@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#d6cbc1">
+<meta name="theme-color" content="#a9857b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Тест голоса · Учёт</title>
 <link rel="icon" href="icon180.png?v=3">
@@ -14,18 +14,26 @@
   /* страница длинная и листается целиком: сообщение — к экрану, а не к началу страницы */
   .toast{position:fixed}
   .wrap{max-width:480px;margin:0 auto;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
-  .mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:68px;border-radius:999px;
-    background:var(--night);color:var(--on-night);font-size:17px;font-weight:700;box-shadow:0 12px 26px rgba(30,18,10,.28)}
-  .mic.on{background:var(--low);color:var(--on-night)}
+  /* блоки страницы — в палитре приложения (откат дизайна 08.12: общий CSS снова старый) */
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .h1{font-family:var(--font-display);font-size:30px;font-weight:600;line-height:1.1;margin-top:4px}
+  .glass{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+  .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .pill{padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12px;letter-spacing:0;text-transform:none}
+  .cta{display:flex;align-items:center;justify-content:center;width:100%;padding:14px;border-radius:12px;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+  .mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:68px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;
+    background:var(--brand);color:#fff;font-size:17px;font-weight:700;box-shadow:0 10px 24px rgba(120,90,70,.25)}
+  .mic.on{background:var(--red);color:#fff}
   .mic[disabled]{opacity:.4}
-  .live{min-height:22px;font-size:15px;color:var(--ink-2);font-style:italic}
-  .line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--glass-sep);font-size:15px}
+  .live{min-height:22px;font-size:15px;color:var(--muted);font-style:italic}
+  .line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
   .line:last-child{border-bottom:0}
   .line b{flex:none;font-variant-numeric:tabular-nums}
   .line.bad{color:var(--red)}
   .line.amb{color:var(--amber)}
   .verdict{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .att{font-size:13px;line-height:1.4;padding:9px 0;border-bottom:1px solid var(--glass-sep)}
+  .att{font-size:13px;line-height:1.4;padding:9px 0;border-bottom:1px solid var(--line)}
   .att:last-child{border-bottom:0}
   .att .ok{color:var(--green);font-weight:700}.att .no{color:var(--red);font-weight:700}
   .say{font-size:15px;line-height:1.5}

@@ -12,7 +12,7 @@ function renderWorks(){
     `<button class="${_wPeriod===k?'on':''}" onclick="setWPeriod('${k}')">${l}</button>`).join('')}</div>`
     + (_wPeriod==='month'?monthNav('renderWorks'):'');
 
-  if(!all.length) return seg+emptyBox('📋','Пока нет работ','Кнопка «＋ Работа» внизу. Если услуг ещё нет — сначала заведите услугу');
+  if(!all.length) return seg+emptyBox('📋','Пока нет работ','');
 
   const works=all.filter(w=>inPeriod(w.дата,_wPeriod));
 

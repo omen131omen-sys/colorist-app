@@ -22,7 +22,6 @@ function renderExpenses(){
   h+=`<div class="stat" style="margin-bottom:6px"><div class="lab">Расход за период</div><div class="num mono">${money(total)}</div></div>`;
   const catChips=EXP_CAT_KEYS.filter(k=>byCat[k]).map(k=>`<span class="chip">${EXP_CATS[k]}: ${money(byCat[k])}</span>`).join('');
   if(catChips) h+=`<div style="margin:2px 0 10px">${catChips}</div>`;
-  h+=`<div class="sm muted" style="margin:2px 2px 10px">💡 Краски, оксиды, порошок, смывка, маски — через «Приход» на Складе. Здесь — расходники (перчатки, фольга, шапочки), косметика (шампуни, укладочные, термозащита), еда, такси, аренда и прочее.</div>`;
   // Оборудование
   h+=`<div class="card tap" onclick="equipSheet()" style="display:flex;align-items:center;gap:11px">
     <span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a3.7 3.7 0 0 0-5 5l-6 6 2 2 6-6a3.7 3.7 0 0 0 5-5l-2.2 2.2-2-2Z"/></svg></span>

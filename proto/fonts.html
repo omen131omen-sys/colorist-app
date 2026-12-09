@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Шрифты · склад</title>
+<!-- Один и тот же макет «Полка» в четырёх шрифтах с хорошей кириллицей и тонкими начертаниями -->
+<style>
+html,body{margin:0;background:#1b1b1a;font-family:-apple-system,"Segoe UI",sans-serif;color:#e8e6e1}
+.wrap{display:flex;justify-content:center;align-items:flex-start;gap:22px;padding:24px 16px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+h2{margin:28px 0 0;text-align:center;font-size:15px;font-weight:600;letter-spacing:.06em;color:#b8b6b0}
+figcaption{font-size:14px;font-weight:600;letter-spacing:.04em}
+figcaption small{display:block;font-weight:400;color:#9a9893;margin-top:2px}
+.phone{width:390px;height:844px;border-radius:48px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #0e0e0d,0 0 0 11px #3a3a38,0 30px 60px rgba(0,0,0,.5)}
+iframe{width:390px;height:844px;border:0;display:block;background:#fff}
+</style>
+</head>
+<body>
+<h2>Русский текст — антиквы и Tenor Sans, цифры Prata</h2>
+<div class="wrap">
+  <figure><figcaption>Prata целиком<small>и цифры, и русский текст — одна антиква</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Prata:" title="Prata целиком"></iframe></div></figure>
+  <figure><figcaption>Tenor Sans + Prata<small>текст — узкий изящный гротеск с засечным духом</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Tenor+Sans:" title="Tenor Sans + Prata"></iframe></div></figure>
+  <figure><figcaption>Lora + Prata<small>текст — книжная антиква</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Lora:400..700" title="Lora + Prata"></iframe></div></figure>
+  <figure><figcaption>Literata + Prata<small>текст — мягкая читальная антиква</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Literata:200..900" title="Literata + Prata"></iframe></div></figure>
+</div>
+<h2>Русский текст — гротески, цифры Prata</h2>
+<div class="wrap">
+  <figure><figcaption>Onest + Prata<small>русский гротеск</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Onest" title="Onest + Prata"></iframe></div></figure>
+  <figure><figcaption>Commissioner + Prata<small>русский гротеск, строже</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Commissioner" title="Commissioner + Prata"></iframe></div></figure>
+  <figure><figcaption>Manrope + Prata<small>геометрический, мягче</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Manrope" title="Manrope + Prata"></iframe></div></figure>
+  <figure><figcaption>Geologica + Prata<small>русский, шире</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Geologica" title="Geologica + Prata"></iframe></div></figure>
+</div>
+<h2>Другие шрифты для цифр, текст Onest</h2>
+<div class="wrap">
+  <figure><figcaption>Cormorant + Onest<small>цифры — лёгкая антиква, старостильные цифры</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Onest&num=Cormorant+Garamond:300..700&wd=300" title="Cormorant + Onest"></iframe></div></figure>
+  <figure><figcaption>Playfair + Onest<small>цифры — контрастная антиква</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Onest&num=Playfair+Display:400..900&wd=400" title="Playfair + Onest"></iframe></div></figure>
+  <figure><figcaption>Raleway<small>геометрический, весь экран</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Raleway:100..900&num=Raleway:100..900&wd=300" title="Raleway"></iframe></div></figure>
+  <figure><figcaption>JetBrains Mono + Onest<small>цифры — моноширинный</small></figcaption><div class="phone"><iframe src="sklad-rows.html?font=Onest&num=JetBrains+Mono:100..800&wd=300" title="JetBrains Mono + Onest"></iframe></div></figure>
+</div>
+<script>/* чтобы Chrome не показывал макет из кэша */document.querySelectorAll('iframe').forEach(f=>f.src+='&v='+Date.now());</script>
+</body>
+</html>

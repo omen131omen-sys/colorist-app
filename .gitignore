@@ -9,3 +9,4 @@ server/onecommand.txt
 private/
 # Сборка демо (node demo/build.js) — пересобирается из кода
 demo/dist/
+proto/_glass/

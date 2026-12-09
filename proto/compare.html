@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Сравнение · склад</title>
+<!-- Три экрана: нынешнее, коричневое «стекло» и макет — телефонной ширины (iPhone 390×844) бок о бок: нынешнее приложение и макет нового склада -->
+<style>
+html,body{margin:0;background:#1b1b1a;font-family:-apple-system,"Segoe UI",sans-serif;color:#e8e6e1}
+.wrap{display:flex;justify-content:center;align-items:flex-start;gap:36px;padding:24px 16px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+figcaption{font-size:14px;font-weight:600;letter-spacing:.04em}
+.phone{width:390px;height:844px;border-radius:48px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #0e0e0d,0 0 0 11px #3a3a38,0 30px 60px rgba(0,0,0,.5)}
+iframe{width:390px;height:844px;border:0;display:block;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <figure><figcaption>Розовый — сейчас у Вари (сборка 33)</figcaption><div class="phone"><iframe src="../" title="Розовый дизайн"></iframe></div></figure>
+  <figure><figcaption>Коричневый «стекло» (сборка 32, откатили)</figcaption><div class="phone"><iframe src="_glass/" title="Коричневый дизайн"></iframe></div></figure>
+  <figure><figcaption>Белый — новый склад (макет)</figcaption><div class="phone"><iframe src="sklad-rows.html" title="Белый макет"></iframe></div></figure>
+</div>
+<script>/* свежий макет, не из кэша */document.querySelectorAll('iframe').forEach(f=>{ if(/sklad/.test(f.getAttribute('src'))) f.src+='?v='+Date.now(); });</script>
+</body>
+</html>

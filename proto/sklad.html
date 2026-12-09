@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#E2E3E6">
+<title>Склад · макет «Полка»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@200..800&family=Prata&display=swap">
+<!-- Материал — как у Lentic (ignat.designer): одна светлая поверхность, элементы выдавлены или вдавлены светом,
+     ни одной обводки, цвета нет — только чёрный шрифт. Единственный цвет на экране даёт краска: прядь остатка,
+     вдавленная в карточку как жёлобок.
+     Композиция — полка по уровням тона: крупные тонкие цифры 10, 9, 8, 7… идут вниз по экрану и держат ритм,
+     как палитра на стене салона. Серий-вкладок нет: серия написана на карточке, поиск ищет по всему. -->
+<style>
+:root{
+  --s:#E2E3E6;                               /* поверхность-фон, чуть темнее плашек */
+  --s-hi:#F6F7F9; --s-lo:#E1E2E6;            /* серебро: светлый верх-лево, холодный низ-право */
+  --ink:#141518; --ink-2:#55575C; --ink-3:#8A8C91;
+  --hi:rgba(255,255,255,.96); --sh:rgba(30,33,40,.16);
+  --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --fd:"Prata",Georgia,serif;                /* шрифт крупных цифр: сумма, уровни, номера оттенков */
+  --wd:400;                                  /* у Prata одно начертание */
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#D6D7DA;-webkit-text-size-adjust:100%}
+body{font-family:var(--f);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:10px}
+.app{position:relative;overflow:hidden;max-width:430px;min-height:100vh;margin:0 auto;background:var(--s);
+  padding:calc(16px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom))}
+
+/* две глубины: выпуклое и вдавленное */
+.up{background:#D2D4D8; /* серебро: ровный тон, без градиента; объём дают только тени и кромка */
+  box-shadow:9px 9px 22px var(--sh),-7px -7px 18px var(--hi),inset 0 0 0 1px rgba(255,255,255,.85),inset 0 -1px 0 rgba(0,0,0,.12)}
+.in{background:var(--s);box-shadow:inset 4px 4px 9px var(--sh),inset -4px -4px 9px var(--hi),inset 0 1px 1px rgba(0,0,0,.06)}
+/* тиснёная линия: тёмный волосок и светлый под ним */
+.rule{height:2px;border-top:1px solid rgba(0,0,0,.075);border-bottom:1px solid rgba(255,255,255,.95)}
+/* мелкие подписи капителью — как чертёжные пометки по углам */
+.cap{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+
+/* шапка */
+.top{display:flex;justify-content:space-between;align-items:center;height:48px}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.round svg{width:19px;height:19px}
+
+/* сводка: одна большая цифра */
+.hero{margin-top:22px}
+.hero .sum{display:flex;align-items:baseline;gap:8px;margin-top:6px}
+.hero .sum b{font-family:var(--fd);font-size:58px;font-weight:var(--wd);letter-spacing:-.04em;line-height:1}
+.hero .sum span{font-size:24px;font-weight:300;color:var(--ink-2)}
+.order{display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:32px;font-size:15px;font-weight:500;color:var(--ink)}
+.order svg{width:14px;height:14px}
+
+/* поиск — вдавленная капсула */
+.find{display:flex;align-items:center;gap:10px;height:50px;margin-top:22px;padding:0 8px 0 18px;border-radius:10px}
+.find svg{width:18px;height:18px;flex:none;color:var(--ink-3)}
+.find input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+.find input::placeholder{color:var(--ink-3)}
+.find input::-webkit-search-cancel-button{-webkit-appearance:none}
+.find:focus-within{box-shadow:inset 4px 4px 9px var(--sh),inset -4px -4px 9px var(--hi),0 0 0 2px var(--ink)}
+.find .x{width:36px;height:36px;border-radius:8px;color:var(--ink-2)}
+.find .x[hidden]{display:none}
+
+/* полка: уровень тона — крупная тонкая цифра, под ней карточки */
+.shelf{margin-top:30px;padding:0 14px} /* список уже шапки: справа шкала, слева столько же для симметрии */
+.lvl{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 14px} /* подпись — по центру высоты цифры */
+.lvl .n{font-family:var(--fd);font-size:40px;font-weight:var(--wd);letter-spacing:-.03em;line-height:.9}
+.lvl .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.lvl .r .cap:first-child{color:var(--ink)}
+.lvl .r .cnt{color:var(--ink-2)}
+.lvl .n.w{font-size:22px;font-weight:300;letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mc{display:flex;flex-direction:column;gap:9px;padding:14px 14px 13px;border-radius:10px;text-align:left;min-width:0}
+/* одна строка: номер крупно, за ним название краски мельче — «9.24 Lumia»; длинное название режется, номер — никогда */
+.mc .code{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:24px;font-weight:400;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.mc .code .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500;letter-spacing:0;color:var(--ink)}
+.mc .code .num{flex:none;font-family:var(--fd)}
+.mc .st.ppg{color:var(--ink-2)} /* цена за грамм — когда сказать больше нечего */
+.mc .code.long{font-size:16px;font-weight:500;white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.strand{position:relative;height:14px;border-radius:999px;overflow:hidden;margin-top:2px}
+.strand .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.22);box-shadow:1px 0 0 rgba(255,255,255,.9)} /* порог «мало» */
+.strand i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;min-width:14px;
+  background-image:linear-gradient(180deg,rgba(255,255,255,0) 15%,rgba(255,255,255,.38) 42%,rgba(255,255,255,0) 68%),
+    repeating-linear-gradient(179deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px,rgba(255,255,255,.10) 3px 4px,transparent 4px 7px),
+    linear-gradient(90deg,var(--c1),var(--c) 40%,var(--c2));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.25)}
+.mc .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;min-width:0} /* длинный статус уходит на свою строку, не режется */
+.mc .g{font-size:14px;font-weight:500;white-space:nowrap}
+.mc .g small{font-size:11px;font-weight:400;color:var(--ink);margin-left:3px}
+.mc .st{flex:1 1 auto;font-size:11.5px;color:var(--ink);text-align:right;white-space:nowrap}
+.mc.low .st{color:var(--ink)}
+.mc.gone .code,.mc.gone .g{color:var(--ink-3)}
+.mc.gone .st{color:var(--ink)}
+.mc.gone .strand i{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.empty{padding:36px 6px;color:var(--ink-2);font-size:15px}
+
+/* меню — выпуклая капсула, активный раздел вдавлен */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(390px,calc(100% - 40px));
+  display:flex;justify-content:space-between;align-items:center;height:66px;padding:0 10px;border-radius:14px}
+.dock button{height:48px;min-width:48px;padding:0 14px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink-3)}
+.dock button .lb{display:none;font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.dock button[aria-current="page"]{color:var(--ink);box-shadow:inset 3px 3px 7px var(--sh),inset -3px -3px 7px var(--hi)}
+.dock button[aria-current="page"] .lb{display:block}
+.dock button[aria-current="page"] svg{width:19px;height:19px}
+.dock svg{width:22px;height:22px}
+@media (hover:hover){ .order:hover{text-decoration:underline} }
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><span class="cap" id="date"></span>
+    <button class="round up" type="button" aria-label="Настройки"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8M16 7h4"/><circle cx="14" cy="7" r="2.1"/><path d="M4 12h4M12 12h8"/><circle cx="10" cy="12" r="2.1"/><path d="M4 17h8M16 17h4"/><circle cx="14" cy="17" r="2.1"/></svg></button></div>
+  <section class="hero" aria-labelledby="h-sum">
+    <h1 class="sr">Склад</h1>
+    <p class="cap" id="h-sum">Склад на сумму</p>
+    <div class="sum"><b id="sum"></b><span>₽</span></div>
+    <button class="order" type="button" id="order"></button>
+  </section>
+  <label class="find in"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="q" name="q" type="search" placeholder="Оттенок, серия, бренд" autocomplete="off" spellcheck="false" aria-label="Поиск по складу">
+    <button class="x" type="button" id="qx" hidden aria-label="Очистить поиск">✕</button></label>
+  <p class="sr" id="found" aria-live="polite"></p>
+  <div id="shelf"></div>
+</main>
+<nav class="dock up" aria-label="Разделы">
+  <button type="button" aria-label="Склад" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.6" width="10" height="3.4" rx="1.4"/><rect x="5.6" y="6" width="12.8" height="15.4" rx="3.2"/><path d="M5.6 12h12.8"/></svg><span class="lb">Склад</span></button>
+  <button type="button" aria-label="Услуги"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6.6" r="2.6"/><circle cx="6" cy="17.4" r="2.6"/><path d="M8.3 8.1 20 18M8.3 15.9 20 6"/></svg></button>
+  <button type="button" aria-label="Работы"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5" width="16.8" height="16" rx="3.2"/><path d="M3.6 9.4h16.8M8 3v3.2M16 3v3.2"/></svg></button>
+  <button type="button" aria-label="Расход"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M15.5 12.2h3.2v3h-3.2a1.5 1.5 0 0 1 0-3Z"/></svg></button>
+  <button type="button" aria-label="Отчёт"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20.2h16M6.5 17v-5M12 17V8M17.5 17V5"/></svg></button>
+</nav>
+
+<script>
+/* проба шрифтов (только для макета): ?font=Onest — весь текст; ?num=Cormorant Garamond:300..700 — крупные цифры;
+   после двоеточия — диапазон начертаний, какой есть у шрифта на Google Fonts; ?wd=300 — начертание крупных цифр */
+(()=>{ const q=new URLSearchParams(location.search), r=document.documentElement.style;
+  const load=(spec,def)=>{ if(!spec) return null; const [name,range=def]=spec.split(':');
+    const l=document.createElement('link'); l.rel='stylesheet';
+    l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(name).replace(/%20/g,'+')+(range?':wght@'+range:'')+'&display=swap';
+    document.head.appendChild(l); return name; };
+  const f=load(q.get('font'),'200..800'); if(f) r.setProperty('--f', `"${f}",-apple-system,"Segoe UI",system-ui,sans-serif`);
+  const d=load(q.get('num'),''); if(d) r.setProperty('--fd', `"${d}",serif`);
+  if(q.get('wd')) r.setProperty('--wd', q.get('wd')); })();
+</script>
+<script src="../js/core.js"></script>
+<script src="../js/costing.js"></script>
+<script src="../js/parser.js"></script>
+<script src="../js/stock.js"></script>
+<script>
+let DB=null, Q='';
+const NF=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
+/* цвет пряди: уровень тона (1 чёрный … 12 суперблонд) + первое направление (.1 пепел, .3 золото…) */
+const ТОН=['#1c1512','#2e211b','#432d23','#5a3e2d','#75523a','#93704d','#b18b63','#cba97f','#e0c59d','#efdcba','#f5e8cf','#f8efdf'];
+const НАПР={1:'#8c99ab',2:'#8d6fa3',3:'#d6a73c',4:'#c8682a',5:'#8f3535',6:'#b52530',7:'#6e5a38',8:'#6f86b4'};
+const ИМЯ_УРОВНЯ={12:'суперблонд',11:'суперблонд',10:'платиновый блондин',9:'очень светлый блондин',8:'светлый блондин',
+  7:'блондин',6:'тёмный блондин',5:'светлый шатен',4:'шатен',3:'тёмный шатен',2:'брюнет',1:'чёрный'};
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{ const x=hx(a),y=hx(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
+const sh=(c,k)=>k<0?mix(c,'#000000',-k):mix(c,'#ffffff',k);
+function цвет(m){
+  const c=_matCode(m);
+  if(m.тип==='краска' && c){
+    const [l,t='']=c.split('.'), lv=+l, d=+t[0]||0;
+    if(lv===0) return d? НАПР[d]||'#cfcfcf' : '#dcdcd8';
+    const base=ТОН[Math.min(12,Math.max(1,lv))-1];
+    return d? mix(base, НАПР[d]||base, lv>=8?.35:.25) : base;
+  }
+  if(/желт/i.test(m.название)) return '#e3bf3c';
+  if(/син/i.test(m.название)) return '#3d5ba8';
+  if(/розов/i.test(m.название)) return '#df7a9b';
+  if(m.тип==='оксид') return '#f3f1ec';
+  return '#e6e2d8';
+}
+const vars=c=>`--c:${c};--c1:${sh(c,-.26)};--c2:${sh(c,.14)}`;
+const серия=m=>/lumia/i.test(m.название)?'Lumia':/^краска bb\b/i.test(m.название)?'BB':null;
+const уровень=m=>{ const c=m.тип==='краска'&&_matCode(m); return c? +c.split('.')[0] : null; };
+const нет=m=>m.остаток_г<=0, мало=m=>m.остаток_г>0 && stockState(m).badge==='r', исход=m=>!нет(m)&&!мало(m)&&stockState(m).badge==='a';
+/* на карточке: номер оттенка — крупно; серия или бренд — мелко; для оксидов и прочего — название */
+function имя(m){
+  const c=_matCode(m);
+  if(m.тип==='краска' && c) return c;
+  if(m.тип==='оксид'){ const p=_matPct(m); if(p) return p.replace('.',',')+' %'; }
+  return m.название.replace(/^краска\s+/i,'').replace(/^прямой\s+пигмент/i,'Пигмент').replace(/\s*\([^)]*\)\s*$/,'').replace(/\s*[·•].*$/,'');
+}
+function подпись(m){
+  const c=_matCode(m);
+  if(m.тип==='краска' && c){
+    const s=m.название.replace(/^краска\s+/i,'').replace(c,'').replace(/\s+/g,' ').trim();
+    return s || m.бренд || '';
+  }
+  return (m.бренд||'').replace(/^—$/,'');
+}
+function карточка(m){
+  const f=Math.max(0,Math.min(1,m.остаток_г/(m.нетто_г||1))), уп=m.остаток_г/(m.нетто_г||1), дн=хватитДней(m,DB.works,todayISO());
+  const cls=нет(m)?'gone':мало(m)?'low':'';
+  const st=нет(m)?'закончилась':мало(m)?'мало, заказать':исход(m)?'на исходе':уп>=1.05?`${NF.format(уп)} упаковки`:дн&&дн<365?'хватит на '+срокХватит(дн):'';
+  const n=имя(m), sub=подпись(m), номер=m.тип==='краска'&&_matCode(m) || m.тип==='оксид'&&_matPct(m);
+  const заголовок=номер ? `<span class="code"><span class="num">${esc(n)}</span>${sub?`<span class="nm">${esc(sub)}</span>`:''}</span>`
+                        : `<span class="code long">${esc(n)}</span>`;
+  const порог=m.нетто_г&&m.мин_остаток_г>0&&m.мин_остаток_г<m.нетто_г ? (m.мин_остаток_г/m.нетто_г*100).toFixed(1) : null;
+  const цена=gpr(m)>0 ? new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(gpr(m))+' ₽/г' : '';
+  return `<button type="button" class="mc up ${cls}" aria-label="${esc(sub)} ${esc(n)}, ${нет(m)?'нет':NF.format(m.остаток_г)+' г'}${st?', '+st:''}">
+    ${заголовок}
+    <span class="strand in" aria-hidden="true">${порог?`<b class="tick" style="left:${порог}%"></b>`:''}<i style="${vars(цвет(m))};width:${(f*100).toFixed(1)}%"></i></span>
+    <span class="row"><span class="g">${нет(m)?'0':NF.format(m.остаток_г)}<small>г</small></span>${st?`<span class="st">${st}</span>`:цена?`<span class="st ppg">${цена}</span>`:''}</span></button>`;
+}
+/* порядок на полке: уровни сверху вниз (12 … 1), потом миксы (0.xx), пигменты, оксиды, пудра и смывка */
+const РАНГ=m=>({Lumia:0,BB:1}[серия(m)]??2);
+const поКоду=(a,b)=>РАНГ(a)-РАНГ(b)||(_matCode(a)||'').localeCompare(_matCode(b)||'',undefined,{numeric:true})||a.название.localeCompare(b.название,'ru');
+function полки(list){
+  const out=[];
+  const краска=list.filter(m=>m.тип==='краска');
+  const уровни=[...new Set(краска.map(уровень).filter(l=>l>0))].sort((a,b)=>b-a);
+  for(const l of уровни) out.push({n:String(l), name:ИМЯ_УРОВНЯ[l]||'', items:краска.filter(m=>уровень(m)===l).sort(поКоду)});
+  const миксы=краска.filter(m=>уровень(m)===0);
+  if(миксы.length) out.push({n:'0', name:'миксы и корректоры', items:миксы.sort(поКоду)});
+  const пигм=краска.filter(m=>уровень(m)===null);
+  if(пигм.length) out.push({n:'Пигменты', w:1, items:пигм.sort(поКоду)});
+  const окс=list.filter(m=>m.тип==='оксид');
+  if(окс.length) out.push({n:'Оксиды', w:1, items:окс.sort((a,b)=>(+_matPct(a)||99)-(+_matPct(b)||99))});
+  const пр=list.filter(m=>!['краска','оксид'].includes(m.тип));
+  if(пр.length) out.push({n:'Пудра и смывка', w:1, items:пр});
+  return out;
+}
+function draw(){
+  const q=Q.trim().toLowerCase();
+  const list=q ? DB.materials.filter(m=>(m.название+' '+m.бренд).toLowerCase().includes(q)) : DB.materials;
+  document.getElementById('found').textContent=q?`Найдено: ${list.length}`:'';
+  document.getElementById('shelf').innerHTML=list.length
+    ? полки(list).map(p=>{ const k=p.items.length, ед=p.w?['позиция','позиции','позиций']:['оттенок','оттенка','оттенков'];
+        return `<section class="shelf" aria-label="${esc(p.n)}"><div class="rule"></div><header class="lvl"><span class="n${p.w?' w':''}">${esc(p.n)}</span>
+        <span class="r">${p.name?`<span class="cap">${esc(p.name)}</span>`:''}<span class="cap cnt">${k} ${plural(k,...ед)}</span></span></header>
+        <div class="grid">${p.items.map(карточка).join('')}</div></section>`; }).join('')
+    : '<div class="empty">Ничего не нашлось</div>';
+}
+const qi=document.getElementById('q'), qx=document.getElementById('qx');
+qi.oninput=()=>{ Q=qi.value; qx.hidden=!Q; draw(); };
+qx.onclick=()=>{ Q=''; qi.value=''; qx.hidden=true; qi.focus(); draw(); };
+
+fetch('../data/proto.json').then(r=>r.json()).then(d=>{
+  DB=d;
+  document.getElementById('date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
+  document.getElementById('sum').textContent=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0));
+  const z=DB.materials.filter(m=>нет(m)||мало(m)).length;
+  document.getElementById('order').innerHTML=`${z} ${plural(z,'позиция','позиции','позиций')} к заказу<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>`;
+  draw();
+});
+</script>
+</body>
+</html>

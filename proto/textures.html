@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Фактуры · склад</title>
+<!-- Белый макет с разными фактурами фона. Везде одно и то же: рельеф освещён сверху-слева, оттиски штампа гладкие -->
+<style>
+html,body{margin:0;background:#1b1b1a;font-family:-apple-system,"Segoe UI",sans-serif;color:#e8e6e1}
+.wrap{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:28px 22px;padding:24px 16px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+figcaption{font-size:14px;font-weight:600;letter-spacing:.04em;text-align:center}
+figcaption small{display:block;font-weight:400;color:#9a9893;margin-top:2px}
+.phone{width:390px;height:844px;border-radius:48px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #0e0e0d,0 0 0 11px #3a3a38,0 30px 60px rgba(0,0,0,.5)}
+iframe{width:390px;height:844px;border:0;display:block;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <figure><figcaption>Камень — выбран<small>мягкие пятна и поры, как у травертина</small></figcaption><div class="phone"><iframe src="sklad-rows.html?tex=stone" title="Камень"></iframe></div></figure>
+  <figure><figcaption>Войлочная бумага<small>крупные мягкие холмы, как у акварельной</small></figcaption><div class="phone"><iframe src="sklad-rows.html?tex=felt" title="Войлочная"></iframe></div></figure>
+  <figure><figcaption>Верже<small>частые линии сетки и редкие поперечные</small></figcaption><div class="phone"><iframe src="sklad-rows.html?tex=laid" title="Верже"></iframe></div></figure>
+  <figure><figcaption>Шлифованный металл<small>тонкие горизонтальные штрихи</small></figcaption><div class="phone"><iframe src="sklad-rows.html?tex=brushed" title="Шлифовка"></iframe></div></figure>
+</div>
+<script>/* свежий макет, не из кэша */document.querySelectorAll('iframe').forEach(f=>f.src+='&v='+Date.now());</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#EEEADF">
+<title>Склад · макет</title>
+<!-- Макет «Склад как палитра» (08.12), от референсов:
+     — бьюти-приложения (L'AURA PARIS, Lady and the Hair): антиква в заголовке, вкладки категорий, крупная плитка;
+     — сочетание цветов из отмеченного рилса: глубокий бордовый + песочный + мятный;
+     — NOA / Motion Library: большие мягкие формы, одна живая деталь — плитка залита цветом краски
+       ровно настолько, сколько её осталось (наливается при открытии);
+     — Wellness-меню: подпись только у открытой вкладки, главное действие отдельной кнопкой.
+     Шрифт заголовков в макете — Cormorant (открытая лицензия) с Google Fonts; в приложение — положить файлом. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Manrope";src:url(../fonts/manrope-cyrillic.woff2) format("woff2");font-weight:400 700;
+  unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Manrope";src:url(../fonts/manrope-latin.woff2) format("woff2");font-weight:400 700;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{
+  --sand:#EEEADF;       /* фон — песочный */
+  --sand-2:#E2DCCB;     /* пустая часть плитки, линии */
+  --paper:#F8F6F0;      /* плитки и поля */
+  --wine:#4D1212;       /* глубокий бордовый — бренд, главное */
+  --wine-2:#7A2E2E;
+  --mint:#86E8B7;       /* живой акцент — «в норме» */
+  --ink:#1E1715;
+  --ink-2:#6A5F58;
+  --serif:"Cormorant","Cormorant Garamond",Georgia,serif;
+  --r-s:12px; --r-m:18px; --r-l:28px;
+}
+/* антиква — с ровными цифрами: «старинные» делали 10.12 похожим на «1o.12» */
+h1,.order h2,.lvl b,.tile .code{font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#D9D4C6}
+body{font-family:"Manrope",-apple-system,system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.35;
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.sq{corner-shape:squircle}
+.app{max-width:430px;min-height:100vh;margin:0 auto;background:var(--sand);padding:20px 18px 120px}
+
+/* шапка: антиква, как у бьюти-брендов */
+.brand{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.32em;color:var(--wine);text-transform:uppercase}
+.brand i{font-style:normal;letter-spacing:.04em;color:var(--ink-2);font-weight:600;text-transform:none;font-size:13px}
+h1{font-family:var(--serif);font-weight:500;font-size:58px;line-height:.95;letter-spacing:-.01em;margin:18px 0 4px;color:var(--ink)}
+h1 em{font-style:italic;color:var(--wine)}
+.lead{font-size:14px;color:var(--ink-2)}
+
+/* заказ — бордовая плита */
+.order{margin-top:20px;padding:20px 20px 18px;border-radius:var(--r-l);background:var(--wine);color:#F3E9E3}
+.order .t{display:flex;justify-content:space-between;align-items:baseline}
+.order h2{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1}
+.order h2 b{font-weight:600}
+.order .n{font-size:13px;color:#D9B9B1;font-weight:600}
+.order .codes{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+.order .c{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px 0 6px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:700;font-size:15px}
+.order .c i{width:24px;height:24px;border-radius:50%;flex:none}
+.order .c.out{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.order .c.out span{opacity:.6;text-decoration:line-through;text-decoration-thickness:1.5px}
+.order .go{margin-top:16px;width:100%;height:52px;border-radius:var(--r-m);background:var(--sand);color:var(--wine);font-weight:700;font-size:16px}
+
+/* вкладки и поиск */
+.bar{display:flex;align-items:center;gap:8px;margin:22px -18px 14px;padding:0 18px;overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.chip{flex:none;height:40px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:700;color:var(--ink-2);background:var(--paper)}
+.chip.on{background:var(--ink);color:var(--sand)}
+.find{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--ink)}
+.find svg{width:19px;height:19px}
+.search{display:none;align-items:center;gap:10px;height:48px;padding:0 14px;margin-bottom:14px;border-radius:var(--r-m);background:var(--paper)}
+.search.open{display:flex}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:17px}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none}
+
+/* уровень тона — подпись ряда */
+.lvl{display:flex;align-items:baseline;gap:10px;margin:18px 4px 10px}
+.lvl b{font-family:var(--serif);font-weight:600;font-size:26px;line-height:1}
+.lvl span{font-size:13px;color:var(--ink-2);font-weight:600}
+
+/* плитки-тюбики: цвет краски налит по остатку */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{position:relative;height:150px;border-radius:var(--r-l);background:var(--sand-2);overflow:hidden;text-align:left}
+.tile .fill{position:absolute;left:0;right:0;bottom:0;height:0;transition:height 1.1s cubic-bezier(.2,.8,.2,1)}
+.tile .in{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:12px 12px 11px}
+.tile .code{font-family:var(--serif);font-weight:600;font-size:30px;line-height:.95;letter-spacing:-.01em}
+.tile .g{font-size:13px;font-weight:700}
+.tile .g small{display:block;font-size:11.5px;font-weight:600;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .code.long{font-size:21px;line-height:1.05;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile.out .code{opacity:.45}
+.tile .tag{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--wine);box-shadow:0 0 0 2px var(--paper)}
+.tile.out .g{color:var(--wine)}
+
+/* остальное — строками на бумаге */
+.plate{border-radius:var(--r-l);background:var(--paper);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;min-height:58px;text-align:left;position:relative}
+.row + .row::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--sand-2)}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-size:17px;font-weight:700}
+.row .nm small{font-size:13px;color:var(--ink-2)}
+.row .lv{width:46px;height:8px;border-radius:4px;background:var(--sand-2);overflow:hidden;flex:none}
+.row .lv i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.row .q{min-width:64px;text-align:right;font-weight:700;font-size:15px}
+.row.low .q{color:var(--wine)} .row.low .lv i{background:var(--wine)}
+
+/* меню */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(398px,calc(100% - 32px));display:flex;gap:10px}
+.tabs{flex:1;display:flex;align-items:center;justify-content:space-between;height:60px;padding:6px;border-radius:999px;background:var(--paper);box-shadow:0 10px 30px -12px rgba(77,18,18,.35)}
+.tab{height:48px;min-width:48px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;color:var(--ink-2);font-weight:700;font-size:15px}
+.tab svg{width:23px;height:23px;flex:none}
+.tab span{display:none}
+.tab.on{padding:0 16px;background:var(--wine);color:var(--sand)}
+.tab.on span{display:inline}
+.plus{flex:none;width:60px;height:60px;border-radius:50%;background:var(--ink);color:var(--sand);display:grid;place-items:center;box-shadow:0 10px 30px -12px rgba(30,23,21,.6)}
+.plus svg{width:26px;height:26px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand"><span>Колорист</span><i id="sum"></i></div>
+  <h1>Склад</h1>
+  <div class="lead" id="lead"></div>
+  <div id="order"></div>
+  <div class="bar" id="bar"></div>
+  <label class="search sq" id="search"><input id="q" type="search" placeholder="Оттенок или бренд" autocomplete="off"></label>
+  <div id="list"></div>
+</div>
+
+<nav class="dock">
+  <div class="tabs">
+    <button class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.6" width="10" height="3.4" rx="1.4"/><rect x="5.6" y="6" width="12.8" height="15.4" rx="3.2"/><path d="M5.6 12h12.8"/></svg><span>Склад</span></button>
+    <button class="tab" aria-label="Услуги"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6" cy="6.6" r="2.6"/><circle cx="6" cy="17.4" r="2.6"/><path d="M8.3 8.1 20 18M8.3 15.9 20 6"/></svg></button>
+    <button class="tab" aria-label="Работы"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5" width="16.8" height="16" rx="3.2"/><path d="M3.6 9.4h16.8M8 3v3.2M16 3v3.2"/></svg></button>
+    <button class="tab" aria-label="Расход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M15.5 12.2h3.2v3h-3.2a1.5 1.5 0 0 1 0-3Z"/></svg></button>
+    <button class="tab" aria-label="Отчёт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20.2h16M6.5 17v-5M12 17V8M17.5 17V5"/></svg></button>
+  </div>
+  <button class="plus" aria-label="Приход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+</nav>
+
+<script src="../js/core.js"></script>
+<script src="../js/costing.js"></script>
+<script src="../js/parser.js"></script>
+<script src="../js/stock.js"></script>
+<script>
+let DB=null, TAB='Lumia', Q='';
+const ТОН=['#1c1512','#2e211b','#432d23','#5a3e2d','#75523a','#93704d','#b18b63','#cba97f','#e0c59d','#efdcba','#f5e8cf','#f8efdf'];
+const НАПР={1:'#8c99ab',2:'#8d6fa3',3:'#d6a73c',4:'#c8682a',5:'#8f3535',6:'#b52530',7:'#6e5a38',8:'#6f86b4'};
+const mix=(a,b,t)=>{ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const x=p(a),y=p(b);
+  return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
+const lum=h=>{ const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255); return .2126*r+.7152*g+.0722*b; };
+function цвет(m){
+  const c=_matCode(m);
+  if(m.тип==='краска' && c){
+    const [l,t='']=c.split('.'), lv=+l, d=+t[0]||0;
+    if(lv===0) return d? НАПР[d]||'#ccc' : '#E9E4D8';
+    const base=ТОН[Math.min(12,Math.max(1,lv))-1];
+    return d? mix(base, НАПР[d]||base, lv>=8?.35:.25) : base;
+  }
+  if(/желт/i.test(m.название)) return '#e8c33a';
+  if(/син/i.test(m.название)) return '#3c5aa6';
+  if(/розов/i.test(m.название)) return '#e2789a';
+  return '#CFC8B6';
+}
+const серия=m=>/lumia/i.test(m.название)?'Lumia':/^краска bb/i.test(m.название)?'BB':null;
+const код=m=>_matCode(m)||'';
+const нет=m=>m.остаток_г<=0, мало=m=>m.остаток_г>0 && stockState(m).badge==='r';
+const доля=m=>Math.max(0,Math.min(1,m.остаток_г/(m.нетто_г||93)));
+const ВКЛ=[['Lumia',m=>серия(m)==='Lumia'],['BB',m=>серия(m)==='BB'],['Другие',m=>m.тип==='краска'&&!серия(m)],
+  ['Оксиды',m=>m.тип==='оксид'],['Пудра и смывка',m=>['пудра','смывка','уход'].includes(m.тип)]];
+const УР=['','чёрный','тёмно-коричневый','коричневый','светло-коричневый','светлый шатен','тёмно-русый','русый','светло-русый','блондин','светлый блондин'];
+
+/* Название на плитке: номер оттенка; без номера — коротко («Пигмент розовый», «Blondbar BBC18») */
+function короткое(m){
+  const t=код(m); if(t) return t;
+  let n=m.название.replace(/^краска\s+/i,'').replace(/^прямой\s+пигмент/i,'Пигмент').replace(/\s*\([^)]*\)\s*$/,'');
+  if(m.бренд && n.toLowerCase().startsWith(m.бренд.toLowerCase()+' ')) n=n.slice(m.бренд.length+1);
+  return n;
+}
+function серияПодпись(m){                 // строка под граммами — для «Других»: серия или бренд, без повтора названия
+  const t=код(m); if(!t) return m.бренд||'';
+  return m.название.replace(/^краска\s+/i,'').replace(t,'').trim()||m.бренд||'';
+}
+function плитка(m){
+  const col=цвет(m), тёмный=lum(col)<.45, f=доля(m), s=нет(m)?'out':мало(m)?'low':'';
+  const name=короткое(m), длинное=!код(m);
+  // цвет текста — по тому, что под ним: номер наверху лежит на заливке, только если она почти до верха
+  const верх=тёмный && f>=.82 ? ' style="color:#FBF4EC"' : '', низ=тёмный && f>=.25 ? ' style="color:#FBF4EC"' : '';
+  return `<button class="tile sq ${s}" data-f="${f}">
+    <span class="fill" style="background:${col}"></span>${s?'<span class="tag"></span>':''}
+    <span class="in"><span class="code${длинное?' long':''}"${верх}>${esc(name)}</span>
+      <span class="g"${низ}>${нет(m)?'нет':fmtG(m.остаток_г)+' г'}${серия(m)?'':`<small>${esc(серияПодпись(m))}</small>`}</span></span></button>`;
+}
+function строка(m){
+  const low=нет(m)||мало(m);
+  const p=m.тип==='оксид'&&_matPct(m);
+  const nm=p?p.replace('.',',')+' %':m.название.replace(/\s*·.*$/,'');
+  return `<button class="row${low?' low':''}"><span class="nm"><b>${esc(nm||m.название)}</b><small>${esc(m.бренд||'')}</small></span>
+    <span class="lv"><i style="width:${Math.max(4,доля(m)*100)}%"></i></span><span class="q">${fmtG(m.остаток_г)} г</span></button>`;
+}
+function draw(){
+  const q=Q.trim().toLowerCase();
+  const [,f]=ВКЛ.find(([k])=>k===TAB);
+  let a=sortMats(DB.materials.filter(m=>q ? (m.название+' '+m.бренд).toLowerCase().includes(q) : f(m)));
+  let h='';
+  if(!q && (TAB==='Lumia'||TAB==='BB')){
+    const by={}; a.forEach(m=>{ const l=parseInt(код(m),10); (by[l]=by[l]||[]).push(m); });
+    Object.keys(by).map(Number).sort((x,y)=>(x===0)-(y===0)||y-x).forEach(l=>{
+      h+=`<div class="lvl"><b>${l||'Микстоны'}</b><span>${l?УР[l]||'':'корректоры'}</span></div><div class="grid">${by[l].map(плитка).join('')}</div>`;
+    });
+  } else if(!q && TAB==='Другие') h=`<div class="grid">${a.map(плитка).join('')}</div>`;
+  else h=a.length?`<div class="plate sq">${a.map(m=>m.тип==='краска'?строка(m):строка(m)).join('')}</div>`:'<div class="lead" style="padding:30px 4px">Ничего не найдено</div>';
+  document.getElementById('list').innerHTML=h;
+  // одна живая деталь: краска «наливается» в плитки
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.tile').forEach(t=>t.querySelector('.fill').style.height=(+t.dataset.f*100)+'%')));
+}
+function drawBar(){
+  document.getElementById('bar').innerHTML=ВКЛ.map(([k])=>`<button class="chip${k===TAB&&!Q?' on':''}" data-k="${k}">${k}</button>`).join('')+
+    `<button class="find" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>`;
+}
+document.getElementById('bar').onclick=e=>{
+  const c=e.target.closest('.chip'), f=e.target.closest('.find');
+  if(c){ TAB=c.dataset.k; Q=''; document.getElementById('q').value=''; document.getElementById('search').classList.remove('open'); drawBar(); draw(); }
+  if(f){ const s=document.getElementById('search'); s.classList.toggle('open'); if(s.classList.contains('open')) document.getElementById('q').focus(); }
+};
+document.getElementById('q').oninput=e=>{ Q=e.target.value; drawBar(); draw(); };
+
+fetch('../data/proto.json').then(r=>r.json()).then(d=>{
+  DB=d;
+  const всего=DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0);
+  document.getElementById('sum').textContent='на '+Math.round(всего).toLocaleString('ru-RU')+' ₽';
+  const краски=DB.materials.filter(m=>m.тип==='краска').length;
+  document.getElementById('lead').textContent=`${краски} ${plural(краски,'оттенок','оттенка','оттенков')} на полке`;
+  const z=sortMats(DB.materials.filter(m=>нет(m)||мало(m)));
+  document.getElementById('order').innerHTML = z.length ? `<section class="order sq">
+    <div class="t"><h2>Заказать <b>${z.length}</b></h2><span class="n">${z.filter(нет).length} закончились</span></div>
+    <div class="codes">${z.map(m=>`<span class="c${нет(m)?' out':''}"><i style="background:${цвет(m)}"></i><span>${esc(код(m)||m.название)}</span></span>`).join('')}</div>
+    <button class="go sq">Собрать заказ</button></section>` : '';
+  drawBar(); draw();
+});
+</script>
+</body>
+</html>

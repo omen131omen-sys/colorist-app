@@ -145,7 +145,7 @@ function подключение(server, local, да) {
   const запросы = [];
   const fetch = async (url, opts = {}) => {
     const method = opts.method || 'GET';
-    запросы.push({ method });
+    запросы.push(method === 'PUT' ? { method, body: JSON.parse(opts.body) } : { method });
     if (method === 'PUT') return { ok: true, status: 200, json: async () => ({ ok: true }) };
     return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify({ updatedAt: server._updatedAt, db: server })) };
   };
@@ -185,4 +185,21 @@ test('«Подключить» на пустом телефоне — без в�
   assert.equal(app.run('спросили').length, 0);
   assert.deepEqual(app.run('DB.materials.map(m=>m.id)'), ['m1']);
   assert.equal(app.run('syncCfg().url'), 'https://sync.test');
+});
+
+/* После «Удалить все данные» на другом устройстве сервер отвечает 200 с пустой базой. Раньше телефон
+   молча брал эту пустоту; теперь — как 404: подключиться и залить своё. Метка пустой базы свежее
+   телефонной — именно тогда слияние без общей точки отдало бы победу пустоте. */
+test('«Подключить», на сервере пустая база (200) — PUT своей, база телефона на месте, без вопроса', async () => {
+  const { app, запросы } = подключение(emptyDB({ _updatedAt: 900, нормы: [] }), ТЕЛЕФОН, true);
+  await app.runAsync('connectSync()');
+  assert.equal(app.run('спросили').length, 0);
+  const p = пут(запросы);
+  assert.equal(p.length, 1);
+  assert.deepEqual(p[0].body.db.materials.map(m => m.id), ['m9']);
+  assert.deepEqual(p[0].body.db.works.map(w => w.id), ['w9']);
+  assert.deepEqual(app.run('DB.materials.map(m=>m.id)'), ['m9']);
+  assert.deepEqual(app.run('JSON.parse(localStorage.getItem(KEY)).works.map(w=>w.id)'), ['w9']);
+  assert.equal(app.run('syncCfg().url'), 'https://sync.test');
+  assert.equal(app.run('syncBase().materials.length'), 1, 'общая точка — то, что ушло на сервер');
 });

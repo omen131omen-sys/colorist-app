@@ -235,15 +235,23 @@ async function connectSync(){
   try{
     const r=await fetch(url+'/data', {headers:{'X-Key':key}});
     if(r.status===401) throw new Error('неверный ключ');
-    if(r.status===404){ // сервер пуст — заливаем своё
+    let remote=null;                                   // 404 — на сервер ещё ни разу не писали
+    if(r.status!==404){
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      remote=await r.json();
+      if(!remote || !remote.db || !Array.isArray(remote.db.materials)) throw new Error('на сервере не данные учёта');
+    }
+    // Сервер пуст — заливаем своё. Пустая база с ответом 200 бывает после «Удалить все данные» на
+    // другом устройстве: раньше телефон молча брал эту пустоту вместо своего учёта.
+    if(!remote || базаПуста(remote.db)){
       подключить();
+      // Пустую серверную базу — общей точкой: обмен увидит «менялись только мы» и отправит учёт как
+      // есть. Без общей точки он слил бы базы, и в полях вне списков победила бы более свежая — пустая.
+      if(remote) localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(remote.db));
       const ok=await pushSync();
       if(!ok) throw new Error(_sync.err||'нет связи');
       toast('Подключено, данные сохранены на сервер ✓'); go('settings'); return;
     }
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const remote=await r.json();
-    if(!remote || !remote.db || !Array.isArray(remote.db.materials)) throw new Error('на сервере не данные учёта');
     const взять=()=>{
       подключить();
       DB=remote.db; мигрируй();

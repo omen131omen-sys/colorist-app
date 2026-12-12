@@ -1,0 +1,480 @@
+/* ==================== ОФОРМЛЕНИЕ «ОТЛИВ» ====================
+   Подключается вместо css/app.css, когда в настройках выбрано «Светлое» или «Тёмное» (js/otliv.js).
+   Одна поверхность, объём мягким светом, цвет на экране дают только краски; коралл — «плохо»,
+   морское стекло — активное. Тёмная тема — спейс-грей: анодированный алюминий, фаски. Макет — proto/otliv.html. */
+/* шрифты лежат в приложении (fonts/, см. fonts/README.md) — «Отлив» работает и без интернета.
+   Onest — текст, вариативный 200–800; Prata — крупные цифры. Подмножества — кириллица и латиница, как у Google Fonts */
+@font-face{font-family:"Onest";font-style:normal;font-weight:200 800;font-display:swap;src:url(../fonts/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:"Onest";font-style:normal;font-weight:200 800;font-display:swap;src:url(../fonts/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:"Prata";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/prata-cyrillic.woff2) format("woff2");unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:"Prata";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/prata-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{
+  --s:#F6F4F0; --s2:#ECE8E2; --mist:#CCC6BE; --slate:#8A8279; --ink:#1F1A16;
+  --ink-2:#59524C;                           /* второстепенное — тёмный шифер: капитель, иконки, шкала, подсказки; #8A8279 для текста бледен */ /* туман #CCC6BE на фоне не читается — только для украшений, текст и иконки не красить */
+  --card:var(--s); --floor:var(--s); --blast:none; --page:#ECE8E2;
+  --hi:#FFFEFB; --sh:rgb(64 57 50 / .23);
+  --low:-5px -5px 10px var(--hi),5px 5px 10px var(--sh);
+  --mid:-10px -10px 20px var(--hi),10px 10px 20px var(--sh);
+  --high:-20px -20px 40px var(--hi),20px 20px 40px var(--sh);
+  --in:inset -5px -5px 10px var(--hi),inset 5px 5px 10px var(--sh);
+  --in-sm:inset -2px -2px 4px var(--hi),inset 2px 2px 4px var(--sh);
+  --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --fd:"Prata",Georgia,serif;                /* крупные цифры — Prata, выбор пользователя 08.12: сумма, уровни, номера оттенков */
+  --dimple-bg:var(--s2);--dimple:inset 3px 4px 6px rgb(64 57 50 / .38),inset 1px 1px 2px rgb(64 57 50 / .22),inset -2px -2px 3px rgb(255 255 255 / .55);
+  --gr1:rgb(64 57 50 / .16);--gr2:#FFFEFB;--veil:rgb(64 57 50 / .22);
+  --warn:#A94F39;                          /* коралл — только для «плохо» */
+  --acc:#4F7F76; --acc-t:#4F7F76;            /* морское стекло — фирменный акцент активного (выбран 12.12): заливка и текст */
+  --dock-f:drop-shadow(-1px -1px 0 rgb(255 255 255 / .95)) drop-shadow(1px 1px 0 rgb(64 57 50 / .22)) drop-shadow(2px 3px 2px rgb(64 57 50 / .16)) drop-shadow(6px 10px 10px rgb(64 57 50 / .14));
+  --gone-glass:radial-gradient(circle at 50% 50%,#FAF9F6 0,#ECE8E2 70%,#DEDAD4 100%);
+  --rule-a:rgb(64 57 50 / .16); --rule-b:#FFFEFB; --gh-a:rgb(255 255 255 / .9); --gh-b:rgb(64 57 50 / .1);
+  /* переменные розового приложения: модули подставляют их прямо в разметку окон — переводим на палитру «Отлива».
+     Хорошее — без цвета, плохое и «внимание» — коралл, фирменное — морское стекло */
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2359524C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --soft:var(--s2); --brand:var(--acc-t); --brand-soft:var(--soft); --brand-line:var(--gr1); --line:var(--gr1); --muted:var(--ink-2); --bg:var(--s);
+  --red:var(--warn); --amber:var(--warn); --green:var(--ink); --red-soft:var(--soft); --amber-soft:var(--soft); --green-soft:var(--soft);
+  --radius:16px; --shadow:var(--low); --font-display:var(--f); --font-ui:var(--f);
+  color-scheme:light;
+}
+/* Тёмная тема — спейс-грей: анодированный алюминий, пескоструй, алмазные фаски. Включается в настройках (data-theme) */
+html[data-theme="dark"]{
+  --s:#2B2D31;                               /* фон: спейс-грей, анодированный алюминий */
+  --card:#34373C;                            /* плашка: тот же металл, чуть светлее — ближе к свету */
+  --floor:#232528;                           /* дно выемок: поиск, дорожка остатка */
+  --mist:#5C626A; --slate:#8A9099;           /* туман — только украшения; шифер — закончившаяся краска */
+  --ink:#F2F3F5; --ink-2:#AEB4BC;            /* текст светлый; второстепенное — светло-серое, читается на тёмном */
+  /* фаска: светлая грань 1 px сверху-слева и тёмная снизу-справа; тень глубокая и мягкая — металл тяжёлый */
+  --chamfer:inset 1px 1px 0 rgb(255 255 255 / .13),inset -1px -1px 0 rgb(0 0 0 / .35);
+  --low:var(--chamfer),0 1px 1px rgb(0 0 0 / .45),4px 8px 16px -2px rgb(0 0 0 / .5);
+  --mid:var(--chamfer),0 1px 1px rgb(0 0 0 / .5),8px 14px 26px -4px rgb(0 0 0 / .55);
+  --high:inset 1px 1px 0 rgb(255 255 255 / .15),0 1px 1px rgb(0 0 0 / .5),12px 22px 40px -6px rgb(0 0 0 / .65);
+  /* выемка: тень у верхне-левой стенки, нижне-правая кромка ловит свет */
+  --in:inset 2px 3px 5px rgb(0 0 0 / .6),inset 1px 1px 0 rgb(0 0 0 / .5),inset -1px -1px 0 rgb(255 255 255 / .07),0 1px 0 rgb(255 255 255 / .06);
+  --in-sm:inset 1px 2px 3px rgb(0 0 0 / .6),inset -1px -1px 0 rgb(255 255 255 / .07);
+  /* пескоструй: мелкое ровное зерно, без пятен — только чтобы поверхность читалась металлом, а не заливкой */
+  --blast:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --fd:"Prata",Georgia,serif;                /* крупные цифры — Prata, выбор пользователя 08.12: сумма, уровни, номера оттенков */
+  --dimple-bg:var(--floor);--dimple:inset 3px 4px 6px rgb(0 0 0 / .7),inset 1px 1px 2px rgb(0 0 0 / .45),inset -2px -2px 3px rgb(255 255 255 / .18);
+  --gr1:rgb(0 0 0 / .55);--gr2:rgb(255 255 255 / .08);--veil:rgb(0 0 0 / .45);
+  --warn:#E89A84;                          /* коралл — только для «плохо» */
+  --page:#1E1F22;
+  --acc:#4F7F76; --acc-t:#8CC0B4;            /* на тёмном текстовый акцент светлее — иначе не читается */
+  --dock-f:drop-shadow(0 -1px 0 rgb(255 255 255 / .12)) drop-shadow(0 1px 1px rgb(0 0 0 / .5)) drop-shadow(6px 12px 14px rgb(0 0 0 / .55));
+  --gone-glass:radial-gradient(circle at 50% 50%,#2E3135 0,#232528 70%,#1B1C1F 100%);
+  --rule-a:rgb(0 0 0 / .55); --rule-b:rgb(255 255 255 / .08); --gh-a:rgb(0 0 0 / .45); --gh-b:rgb(255 255 255 / .06);
+  --soft:var(--floor);
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AEB4BC' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--page);-webkit-text-size-adjust:100%;scrollbar-width:none}
+html::-webkit-scrollbar{display:none} /* на телефоне полосы прокрутки нет; на компьютере она съедала ширину экрана */
+body{font-family:var(--f);color:var(--ink-2);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--slate);outline-offset:3px;border-radius:12px}
+#app{position:relative;z-index:1;overflow:hidden;max-width:430px;min-height:100vh;margin:0 auto;background:transparent;
+  padding:calc(16px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom))}
+/* круги на воде под всем содержимым: сверху густо, книзу сходят на нет; на самих плашках их нет */
+.foam{position:fixed;left:50%;top:0;height:100vh;width:min(430px,100%);transform:translateX(-50%);pointer-events:none;z-index:0;background-color:var(--s);background-image:var(--blast)}
+#app>*{position:relative}
+.up{background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
+.up.mid{box-shadow:var(--mid)}
+.in{background:var(--floor);box-shadow:var(--in)}
+.cap{font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+
+/* шапка: дата слева, настройки справа */
+header.top{display:flex;justify-content:space-between;align-items:center;height:48px}
+header.top h1,header.top .sub{display:none}               /* заголовок раздела в «Отливе» не пишем: раздел видно по меню */
+header.top .o-date{order:-1}
+#gearBtn{width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);background-color:var(--card);background-image:var(--blast);box-shadow:var(--mid);cursor:pointer}
+#gearBtn svg{width:19px;height:19px}
+#gearBtn.on{color:var(--acc-t);background:var(--floor);box-shadow:var(--in-sm)}
+/* сводка: тонкая крупная цифра */
+.hero{margin-top:14px;position:relative}
+.hero .sum{display:flex;align-items:baseline;gap:6px;margin-top:4px;position:relative}
+.hero .sum b{font-family:var(--fd);font-size:34px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.hero .sum>span{font-size:16px;font-weight:400;color:var(--ink-2)}
+.order{display:inline-flex;align-items:center;gap:6px;margin-top:0;min-height:32px;font-size:15px;font-weight:600;color:var(--ink)}
+.order svg{width:14px;height:14px}
+
+/* поиск — вдавленная капсула */
+.find{display:flex;align-items:center;gap:10px;height:50px;margin-top:22px;padding:0 8px 0 18px;border-radius:25px}
+.find svg{width:18px;height:18px;flex:none;color:var(--ink-2)}
+.find input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+.find input::placeholder{color:var(--ink-2)}
+.find input::-webkit-search-cancel-button{-webkit-appearance:none}
+.find .x{width:36px;height:36px;border-radius:50%;color:var(--ink-2)}
+.find .x[hidden]{display:none}
+
+/* блоки: Краска, Оксид / активатор, Порошок, Смывка, Уход — заголовок типографикой, без плашки:
+   название крупно и тонко, число мелко туманом, справа «N мало»; свёрнутые блоки разделяет тиснёная черта */
+.list{padding:0 18px}
+.grp{margin-top:6px}
+.grp:first-child{margin-top:22px}
+.gh{display:flex;align-items:baseline;gap:10px;width:100%;min-height:56px;padding:12px 4px 10px;text-align:left;border-radius:12px}
+.gh .t{font-size:24px;font-weight:400;letter-spacing:-.01em;color:var(--ink)}
+.gh .n{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);flex:1;min-width:0}
+.gh .low{flex:none;font-size:13px;font-weight:600;color:var(--ink)}
+.gh svg{flex:none;width:14px;height:14px;color:var(--ink-2);align-self:center;transition:transform .2s ease-out}
+.gh[aria-expanded="true"] svg{transform:rotate(90deg)}
+.grp+.grp .gh{box-shadow:0 -1px 0 var(--gh-a),0 -2px 0 var(--gh-b)} /* тиснёная черта над следующим блоком */
+.grp.open+.grp{margin-top:22px}
+.gb{padding-top:16px}
+/* полки уровней без крупных цифр: между ними вдавленная линия — тёмная черта и светлая кромка под ней; уровень виден на шкале справа */
+.shelf{margin-top:18px;padding-top:18px}
+.shelf:first-child{margin-top:4px;padding-top:0}
+.shelf:not(:first-child)::before{content:"";display:block;height:2px;margin:-18px 4px 18px;border-top:1px solid var(--rule-a);border-bottom:1px solid var(--rule-b)}
+.found{margin:22px 16px 12px;font-size:13px}
+.lvl{display:flex;align-items:center;margin:0 2px 12px}
+.lvl .n{font-family:var(--fd);font-size:40px;font-weight:400;letter-spacing:-.03em;line-height:.9;color:var(--ink)}
+.lvl .n.w{font-family:var(--f);font-size:20px;font-weight:300;letter-spacing:0}
+
+/* карточка: капля и номер сверху, прядь остатка, внизу граммы и статус */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mc{display:flex;flex-direction:column;gap:7px;padding:10px 12px 10px 10px;border-radius:16px;text-align:left;min-width:0}
+.mc .hd{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:9px;align-items:center;min-width:0}
+/* стёклышко: насыщенный цвет внутри, блик сверху-слева, свет на дне, цветной отсвет на песке */
+.glass{width:36px;height:36px;border-radius:50%;position:relative;
+  background-image:radial-gradient(circle at 66% 72%,rgb(255 255 255 / .55) 0 4%,rgb(255 255 255 / .18) 14%,transparent 34%),
+    radial-gradient(circle at 62% 66%,var(--c2) 0,var(--c) 48%,var(--c1) 100%);
+  box-shadow:var(--dimple)}
+/* закончилась — прозрачное стёклышко без цвета */
+.mc.gone .glass{background-image:var(--gone-glass);
+  box-shadow:var(--dimple)}
+.mc .code{display:flex;flex-direction:column;min-width:0;line-height:1.05}
+.mc .code .num{font-family:var(--fd);font-size:19px;font-weight:400;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .code .nm{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mc .code.long .num{font-family:var(--f);font-size:13.5px;font-weight:500;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mc .g{font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap}
+.mc .g small{font-size:12px;font-weight:400;color:var(--ink);margin-left:3px}
+.strand{position:relative;height:6px;border-radius:3px;overflow:hidden;background:var(--s)}
+.strand .tick{position:absolute;top:0;bottom:0;width:1px;background:rgb(64 57 50 / .3)}
+.strand i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;min-width:6px;
+  background:linear-gradient(180deg,var(--c2),var(--c) 55%,var(--c1));box-shadow:0 1px 1px rgb(0 0 0 / .15)}
+.mc .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;min-width:0}
+.mc .st{flex:1 1 auto;text-align:right;font-size:12.5px;color:var(--ink);white-space:nowrap}
+.mc.low .st,.mc.gone .st{color:var(--ink);font-weight:600}
+.mc.gone .code .num,.mc.gone .g{color:var(--slate)}
+.mc.gone .strand i{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.empty{padding:36px 6px;font-size:15px}
+.rail{position:fixed;right:max(0px,calc(50% - 215px));top:50%;transform:translateY(-54%);display:flex;flex-direction:column;align-items:center;z-index:5}
+.rail button{width:36px;height:26px;font-size:12px;font-weight:600;color:var(--ink-2);border-radius:13px}
+.rail button[aria-current="true"]{color:var(--ink);background:var(--floor);box-shadow:var(--in-sm)}
+.rail[hidden]{display:none}
+
+/* меню — «плавающая выемка»: активная иконка выпрыгивает кружком над полоской, в полоске под ней — круглая выемка,
+   подпись появляется только у выбранной вкладки. Кружок и выемка едут вместе за одной переменной --x. */
+@property --x{syntax:'<length>';inherits:true;initial-value:39px}
+@property --nr{syntax:'<length>';inherits:true;initial-value:24px} /* радиус выемки — мельчает, пока кружок в воздухе */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(390px,calc(100% - 40px));
+  height:62px;z-index:6;--x:39px;--nr:24px;transition:--x .46s cubic-bezier(.65,0,.35,1); /* перемещение — плавно в обе стороны */
+  /* тень рисуем фильтром по силуэту — тогда она обходит и выемку; box-shadow её бы не заметил */
+  filter:var(--dock-f)}
+.dock .bar{position:absolute;inset:0;border-radius:14px;background-color:var(--card);background-image:var(--blast);
+  -webkit-mask-image:radial-gradient(circle var(--nr) at var(--x) 9px,transparent calc(var(--nr) - 1px),#000 var(--nr));mask-image:radial-gradient(circle var(--nr) at var(--x) 9px,transparent calc(var(--nr) - 1px),#000 var(--nr))}
+.dock .row{position:relative;display:flex;height:100%;padding:0 6px}
+.dock button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink-2);border-radius:10px}
+.dock button svg{width:22px;height:22px;transition:opacity .22s ease-out,transform .22s ease-out} /* старая вкладка: иконка возвращается сразу */
+.dock button[aria-current="page"] svg{opacity:0;transform:translateY(-6px) scale(.8);transition:opacity .14s ease-in .32s,transform .14s ease-in .32s} /* новая: прячется, когда кружок сел */
+.dock button:active svg{transform:scale(.86);transition-duration:.08s} /* отклик под пальцем */
+.dock .lb{position:absolute;bottom:8px;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  opacity:0;transform:translateY(4px);transition:opacity .12s ease-in,transform .12s ease-in} /* уход — быстро, с ускорением */
+.dock button[aria-current="page"] .lb{opacity:1;transform:none;transition:opacity .26s ease-out .38s,transform .26s ease-out .38s} /* появление — после посадки */
+.dock .puck{position:absolute;top:-9px;left:calc(var(--x) - 18px);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink);pointer-events:none}
+.dock .puck svg{width:17px;height:17px;grid-area:1/1}
+@media (prefers-reduced-motion:reduce){ .dock,.dock *{transition:none!important;animation:none!important} }
+
+/* ===== Услуги — просто прайс-лист: иконка, название, цена; внизу «Новая услуга». Маржу, чек и число работ не показываем ===== */
+.svc-list{display:flex;flex-direction:column;gap:12px;margin-top:4px;padding-bottom:64px} /* снизу место под плавающую кнопку */
+.sv{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;min-height:64px;padding:12px 14px 12px 12px;border-radius:16px;text-align:left}
+/* иконка вдавлена в плашку, как капли краски: впадина без ободка */
+.sv .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.sv .ico svg{width:22px;height:22px;overflow:visible} /* +15 % к прежним 19 px */
+.sv .nm{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)} /* название переносится, а не обрезается многоточием */
+.sv .pr{text-align:right;white-space:nowrap}
+.sv .pr b{font-family:var(--fd);font-size:18px;font-weight:400;letter-spacing:-.01em;color:var(--ink)}
+.sv .pr small{font-size:12px;color:var(--ink-2);margin-left:3px}
+.addsvc{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));width:min(350px,calc(100% - 40px));height:50px;border-radius:25px;
+  display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;color:var(--ink);z-index:5}
+.addsvc[hidden]{display:none}
+.addsvc svg{width:18px;height:18px}
+
+/* ===== Работы: как в розовом — месяц, выручка и маржа, работы по дням; из коричневого — сводка за день ===== */
+.seg{display:flex;gap:4px;padding:4px;border-radius:22px;margin-top:2px}
+.seg button{flex:1;height:36px;border-radius:18px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.seg button.up{color:var(--ink)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:16px 0 0}
+.mnav .t{font-size:24px;font-weight:400;color:var(--ink)}
+.mnav .arr{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.mnav .arr svg{width:16px;height:16px}
+.mnav .arr[disabled]{opacity:.35;box-shadow:none;cursor:default}
+/* итог месяца: две цифры на одной выпуклой плашке, между ними врезанная черта */
+.msum{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;padding:14px 16px;border-radius:16px}
+.msum>div+div{padding-left:16px;box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2)}
+.msum b{display:block;margin-top:6px;font-family:var(--fd);font-size:26px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.msum b small,.day b small,.wk .ft b small,.sh .kv b small{font-family:var(--f);font-size:13px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
+/* сводка дня — вдавлена в лист, работы дня — выпуклые плашки под ней: глубина сразу отделяет итог от записей */
+.day{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px 12px;margin-top:26px;padding:14px 16px;border-radius:16px}
+.day .c{font-size:13px;color:var(--ink-2);margin-top:5px}
+.day .r{text-align:right}
+.day b{font-family:var(--fd);font-size:28px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.day .r span{display:block;font-size:12.5px;color:var(--ink-2);margin-top:5px}
+/* карточка работы: услуга и корзина; внизу материалы, чек, маржа */
+.wk{display:block;width:100%;margin-top:12px;padding:12px;border-radius:16px;text-align:left;cursor:pointer}
+.wk .hd{display:grid;grid-template-columns:34px minmax(0,1fr) 36px;column-gap:10px;align-items:center}
+.wk .ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.wk .ico svg{width:18px;height:18px}
+.wk .nm{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)}
+.wk .del{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.wk .del:active{box-shadow:var(--in-sm)}
+.wk .del svg{width:18px;height:18px}
+.wk .ft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding-top:11px;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.wk .ft span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wk .ft span:nth-child(2){align-items:center}
+.wk .ft span:last-child{align-items:flex-end}
+.wk .ft i,.sh .lab{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.wk .ft b{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);white-space:nowrap}
+.wk .ft b.warn,.sh .kv b.warn{font-family:var(--f);font-weight:700} /* низкая маржа или в минус — чёрным и жирно, без цвета, как «мало» на складе */
+.wk .ft b.na{font-family:var(--f);font-size:13px;color:var(--ink-2)}
+.empty-w{margin-top:26px;padding:22px 16px;border-radius:16px;text-align:center;font-size:15px;color:var(--ink-2)}
+/* шторка: подробности работы и подтверждение удаления */
+/* ===== Шторка, подтверждение, подсказка — общие для всех окон приложения (core.js: openSheet, confirmDo, toast) ===== */
+.sheet-bg{position:fixed;inset:0;z-index:40;background:var(--veil);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s ease-out}
+.sheet-bg.open{opacity:1;pointer-events:auto}
+.sheet{width:min(430px,100%);max-height:90vh;display:flex;flex-direction:column;background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);border-radius:26px 26px 0 0;transform:translateY(28px);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet-bg.open .sheet{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:3px;margin:10px auto 2px;background:var(--soft);box-shadow:var(--in-sm);flex:none}
+.sheet-head{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 20px;flex:none}
+.sheet-head h2{flex:1;min-width:0;font-size:21px;font-weight:500;line-height:1.2;color:var(--ink)}
+.sheet-head .iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:17px;color:var(--ink-2);cursor:pointer}
+.sheet-head .iconbtn:active{box-shadow:var(--in-sm)}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 20px 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sheet-body::-webkit-scrollbar{display:none}
+.sheet-foot{display:flex;gap:10px;flex:none;padding:14px 20px calc(16px + env(safe-area-inset-bottom));box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.sheet-foot .btn{flex:1;margin-top:0}
+/* внутри окна: блоки вдавлены в шторку, строки «название — значение» разделены врезанной чертой */
+.sheet .card{padding:6px 14px;margin-bottom:12px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .card.tap{cursor:pointer;padding:12px 14px}
+.sheet .card.tap:active{transform:scale(.99)}
+.sheet .kv{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;padding:6px 0}
+.sheet .kv+.kv{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.sheet .kv .k{flex:1;min-width:0;font-size:14px;color:var(--ink-2)}
+.sheet .kv .v{font-weight:600;font-size:14.5px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.sheet .section-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 4px 8px;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sheet .section-title .muted,.sheet .section-title .mono{letter-spacing:0;text-transform:none;font-size:14px;color:var(--ink)}
+.sheet .title{font-size:16px;font-weight:500;line-height:1.25;color:var(--ink)}
+.sheet .sm{font-size:12.5px;line-height:1.35}
+.sheet .xs{font-size:11.5px;line-height:1.35}
+.sheet .muted{color:var(--ink-2)}
+.sheet .mono{font-variant-numeric:tabular-nums;font-weight:600}
+.sheet .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet .row{display:flex;align-items:center;gap:10px}
+.sheet .row.between{justify-content:space-between}
+.sheet .grow{flex:1;min-width:0}
+.sheet .divider{height:2px;margin:14px 0;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.sheet .empty{text-align:center;color:var(--ink-2);padding:24px 10px}
+.sheet .empty .em{display:none}
+/* поля ввода — вдавлены в шторку; в фокусе — тонкое кольцо морского стекла */
+.sheet label.fld{display:block;margin-bottom:14px}
+.sheet label.fld>span{display:block;margin:0 4px 6px;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.sheet label.fld>span .xs{letter-spacing:0;text-transform:none;font-weight:500}
+.sheet input:not([type=checkbox]):not([type=file]),.sheet select,.sheet textarea{display:block;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:14px;
+  background-color:var(--floor);box-shadow:var(--in);font:inherit;font-size:16px;color:var(--ink);outline:0;-webkit-appearance:none;appearance:none}
+.sheet select{padding-right:40px;background-image:var(--chev);background-repeat:no-repeat;background-position:right 14px center;background-size:14px}
+.sheet textarea{min-height:96px;resize:vertical;line-height:1.4}
+.sheet input:focus,.sheet select:focus,.sheet textarea:focus{box-shadow:var(--in),0 0 0 2px var(--acc-t)}
+.sheet input::placeholder,.sheet textarea::placeholder{color:var(--ink-2);opacity:.75}
+.sheet .fld-row{display:flex;gap:10px;align-items:flex-end}
+.sheet .fld-row>*{flex:1;min-width:0}
+/* галочка — вдавленный квадрат; отмеченная — залита морским стеклом */
+.sheet label.chk{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:40px;-webkit-user-select:none;user-select:none}
+.sheet label.chk input{-webkit-appearance:none;appearance:none;width:24px;height:24px;flex:none;margin:0;border-radius:7px;background:var(--floor);box-shadow:var(--in-sm);position:relative;cursor:pointer}
+.sheet label.chk input:checked{background:var(--acc);box-shadow:none}
+.sheet label.chk input:checked::after{content:"";position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sheet label.chk>span{font-size:14px;font-weight:500;line-height:1.3;color:var(--ink)}
+/* кнопки: главная — морское стекло; остальные — выпуклые плашки; удаление — коралловым текстом */
+.sheet .btn,.confirm .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:12px 18px;margin-top:4px;border:0;border-radius:25px;
+  font:inherit;font-size:15.5px;font-weight:600;color:#fff;background:var(--acc);box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -6px var(--acc);cursor:pointer;text-decoration:none}
+.sheet .btn.ghost,.sheet .btn.soft,.confirm .btn.ghost{color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
+.sheet .btn.danger,.confirm .btn.danger{color:var(--warn);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
+.sheet .btn.wauto{width:auto;flex:none;min-width:50px;padding:0 16px}
+.sheet .btn.sm{width:auto;min-height:38px;padding:0 14px;font-size:13.5px}
+.sheet .btn:active,.confirm .btn:active{transform:scale(.98)}
+.sheet .btn:disabled{opacity:.45;cursor:default}
+.sheet .iconbtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:var(--ink-2);cursor:pointer}
+.sheet .iconbtn:active{box-shadow:var(--in-sm)}
+.sheet .step-card{padding:10px 14px;margin-bottom:10px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .step-card>b{display:block;margin:2px 0 4px;font-weight:600;color:var(--ink)}
+.sheet .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:var(--ink-2);background:var(--floor);box-shadow:var(--in-sm)}
+.sheet .badge.r,.sheet .badge.a{color:var(--warn)}
+.sheet .stat{padding:12px 14px;margin-bottom:12px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .stat .lab{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sheet .stat .num{margin-top:6px;font-family:var(--fd);font-size:26px;font-weight:400;line-height:1;color:var(--ink)}
+.sheet .grid-stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .chip{display:inline-block;margin:0 6px 6px 0;padding:5px 11px;border-radius:14px;font-size:12.5px;color:var(--ink-2);background:var(--floor);box-shadow:var(--in-sm)}
+.sheet a.link,.sheet .link{color:var(--acc-t);font-weight:600;text-decoration:none;cursor:pointer}
+.sheet .gico{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.sheet .gico svg{width:19px;height:19px}
+.sheet .sico{display:inline-flex;width:18px;height:18px;color:var(--ink-2);vertical-align:-3px}
+.sheet .sico svg{width:18px;height:18px}
+.sheet .icrow{display:flex;flex-wrap:wrap;gap:10px}
+.sheet .icpick{width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);cursor:pointer}
+.sheet .icpick svg{width:22px;height:22px}
+.sheet .icpick.on{color:var(--acc-t);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.sheet .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .bchips{display:flex;flex-wrap:wrap;gap:8px}
+.sheet .seg2 button,.sheet .bchips button{padding:11px 14px;border:0;border-radius:22px;font:inherit;font-size:14px;font-weight:600;line-height:1.25;text-align:left;color:var(--ink);
+  background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);cursor:pointer}
+.sheet .seg2 button{text-align:center}
+.sheet .seg2 button.on,.sheet .bchips button.on{color:#fff;background:var(--acc);box-shadow:0 1px 1px rgb(0 0 0 / .2)}
+.sheet .bchips small{font-weight:500;font-size:12.5px;color:var(--ink-2)}
+.sheet .bchips button.on small{color:#fff;opacity:.85}
+.sheet .pick{position:relative;display:flex;align-items:center;min-height:48px;padding:10px 40px 10px 16px;border-radius:14px;background-color:var(--floor);box-shadow:var(--in);
+  background-image:var(--chev);background-repeat:no-repeat;background-position:right 14px center;background-size:14px}
+.sheet .pick-t{min-width:0;font-size:16px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+.sheet .pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;box-shadow:none;cursor:pointer}
+.sheet .qty{display:flex;align-items:center;gap:4px;flex:none}
+.sheet .qty button{width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);cursor:pointer}
+.sheet .qty b{min-width:46px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.sheet .gram{display:flex;align-items:center;gap:6px;flex:none}
+.sheet .gram input{width:84px;min-height:44px;padding:10px 8px;text-align:center}
+.sheet .gram span{font-weight:600;color:var(--ink-2)}
+.sheet .searchbar{display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;margin-bottom:12px;border-radius:24px;background:var(--floor);box-shadow:var(--in)}
+.sheet .searchbar input{box-shadow:none!important;background:none;padding:12px 0}
+.sheet .searchbar svg{width:18px;height:18px;flex:none;color:var(--ink-2)}
+.sheet .sb-clear{padding:8px;font-size:16px;color:var(--ink-2);cursor:pointer}
+/* подробности работы — своя раскладка поверх той же шторки */
+.sheet .blk{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .blk p{margin-top:6px;font-size:14px;line-height:1.4;color:var(--ink)}
+.sheet .blk .kv .k{color:var(--ink)}
+.sheet .blk .kv .k small{display:block;font-size:12px;color:var(--ink-2)}
+.sheet .blk .kv b{font-family:var(--fd);font-size:16px;font-weight:400;color:var(--ink);white-space:nowrap}
+.sheet .blk .kv b small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px}
+.sheet .blk .kv b.warn{font-family:var(--f);font-weight:700;color:var(--warn)}
+.sheet .dot{width:18px;height:18px;border-radius:50%;flex:none;background:radial-gradient(circle at 62% 66%,var(--c2) 0,var(--c) 48%,var(--c1) 100%);box-shadow:var(--dimple)}
+.sheet .lab{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sheet .ttl{margin:16px 4px 0}
+/* подтверждение — плашка по центру, над шторкой */
+.confirm-bg{position:fixed;inset:0;z-index:70;padding:24px;background:var(--veil);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .18s ease-out}
+.confirm-bg.open{opacity:1;pointer-events:auto}
+.confirm{width:100%;max-width:340px;background-color:var(--card);background-image:var(--blast);box-shadow:var(--mid);padding:22px 20px 20px;border-radius:22px;transform:scale(.96);transition:transform .18s ease-out}
+.confirm-bg.open .confirm{transform:none}
+.confirm-msg{margin-bottom:18px;font-size:16px;font-weight:500;line-height:1.4;color:var(--ink)}
+.confirm-btns{display:flex;gap:10px}
+.confirm-btns .btn{flex:1;margin-top:0}
+/* подсказка — плашка над меню, сама исчезает */
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:80;max-width:min(360px,calc(100% - 40px));padding:12px 18px;border-radius:22px;
+  font-size:14px;font-weight:500;text-align:center;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--mid);
+  opacity:0;pointer-events:none;transform:translate(-50%,16px);transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+/* кнопки внизу экрана: на складе — «Приход списком» и «＋ материал», на остальных — одна главная */
+.fab-st{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));width:min(350px,calc(100% - 40px));display:flex;gap:10px;z-index:5}
+.fab-st[hidden]{display:none}
+.fab-st .addsvc{position:static;transform:none;flex:1;width:auto}
+.fab-st .plus{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.fab-st .plus svg{width:20px;height:20px}
+.o-sklad{padding-bottom:64px}
+/* ===== Настройки: группы строк, как в розовом; первая строка — оформление ===== */
+.set-t{margin:8px 4px 0;font-size:24px;font-weight:400;color:var(--ink)}
+.sg{margin-top:16px;padding:2px 0;border-radius:16px}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px 10px 12px;text-align:left}
+.srow+.srow{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.srow .ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.srow .ico svg{width:19px;height:19px}
+.srow .t{flex:1;min-width:0;font-size:15.5px;font-weight:500;color:var(--ink)}
+.srow .v{max-width:48%;font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow>svg{width:14px;height:14px;flex:none;color:var(--ink-2)}
+.srow.danger .t,.srow.danger .ico{color:var(--warn)}
+.srow.theme{flex-wrap:wrap;row-gap:10px}
+.srow.theme .seg{flex:none;width:calc(100% - 48px);margin:0 0 4px 48px}
+.srow .seg button{height:32px;font-size:13px}
+.sver{margin-top:20px;text-align:center;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+/* ===== Расход: как в розовом — месяц, расход за период, оборудование, траты по дням ===== */
+.esum{margin-top:14px;padding:14px 16px;border-radius:16px}
+.esum>b{display:block;margin-top:6px;font-family:var(--fd);font-size:30px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.esum>b small,.eq .s b small,.ex .sm b small,.eday b small{font-family:var(--f);font-size:13px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
+/* оборудование: строка-плашка, иконка вдавлена, как у услуг */
+.eq{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;column-gap:12px;align-items:center;width:100%;margin-top:12px;padding:12px 14px 12px 12px;border-radius:16px;text-align:left}
+.eq .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.eq .ico svg{width:20px;height:20px}
+.eq .t{font-size:16px;font-weight:500;color:var(--ink)}
+.eq .s{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.eq .s b{font-family:var(--fd);font-weight:400;font-size:15px;color:var(--ink)}
+.eq>svg{width:16px;height:16px;color:var(--ink-2)}
+/* день: дата и итог дня строкой, под ними траты */
+.eday{display:flex;justify-content:space-between;align-items:baseline;margin:26px 4px 0}
+.eday b{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--ink)}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;column-gap:10px;align-items:center;margin-top:10px;padding:12px 8px 12px 16px;border-radius:16px}
+.ex .t{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)}
+.ex .c{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.ex .sm b{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--ink);white-space:nowrap}
+.ex .del{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.ex .del:active{box-shadow:var(--in-sm)}
+.ex .del svg{width:18px;height:18px}
+
+/* ===== Отчёт: как в розовом — цифры периода, средние, расход по категориям, месяцы, услуги, итоги за всё время, внимание ===== */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border-radius:16px;overflow:hidden}
+.rgrid>div{padding:14px 16px}
+.rgrid>div:nth-child(2n){box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2)}
+.rgrid>div:nth-child(n+3){box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.rgrid>div:nth-child(4){box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2),inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.rgrid b{display:block;margin-top:6px;font-family:var(--fd);font-size:24px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink);white-space:nowrap}
+.rgrid b small,.rk b small,.rsv .r b small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
+.rgrid b.warn{font-family:var(--f);font-weight:700}
+.rt{display:flex;justify-content:space-between;align-items:baseline;margin:28px 4px 0}
+.rk{margin-top:10px;padding:4px 16px;border-radius:16px}
+.rk .kv{display:flex;align-items:center;gap:10px;min-height:44px}
+.rk .kv+.kv{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.rk .kv .k{flex:1;min-width:0;font-size:15px;color:var(--ink)}
+.rk .kv b{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);white-space:nowrap}
+.rk .kv b.warn{font-family:var(--f);font-weight:700}
+/* выручка по месяцам: одна серия — один тон; лучший месяц темнее; столбики растут от общей черты, верх скруглён */
+.mb{margin-top:10px;padding:14px 16px 12px;border-radius:16px}
+.mb .bars{display:flex;align-items:flex-end;gap:8px;height:128px}
+.mb .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.mb .bar .v{font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:5px;white-space:nowrap}
+.mb .bar .col{width:100%;max-width:44px;border-radius:4px 4px 0 0;background:var(--ink-2);opacity:.42}
+.mb .bar.best .col{background:var(--ink);opacity:.9}
+.mb .bar.best .v{color:var(--ink)}
+.mb .base{height:2px;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.mb .lbl{display:flex;gap:8px;margin-top:6px}
+.mb .lbl span{flex:1;text-align:center;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.mb .best-l{margin-top:10px;font-size:13px;color:var(--ink-2)}
+.mb .best-l b{color:var(--ink);font-weight:600}
+.rnote{margin:8px 4px 0;font-size:13px;line-height:1.4;color:var(--ink-2)}
+.rnote b{color:var(--ink);font-weight:600}
+/* услуга в отчёте: название и «N работ · ср. чек», справа выручка и маржа, внизу дорожка доли выручки */
+.rsv{margin-top:10px;padding:12px 16px 14px;border-radius:16px}
+.rsv .row1{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:start}
+.rsv .t{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)}
+.rsv .s{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.rsv .r{text-align:right}
+.rsv .r b{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--ink);white-space:nowrap}
+.rsv .r span{display:block;font-size:12px;color:var(--ink-2);margin-top:3px}
+.rsv .r span.warn{color:var(--ink);font-weight:700}
+.rsv .trk{position:relative;height:6px;margin-top:10px;border-radius:3px;overflow:hidden}
+.rsv .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ink-2);opacity:.55}
+
+/* ===== Цвет по смыслу (12.12): коралл — только «плохо»: к заказу, мало, закончилась, маржа ниже нормы и в минус ===== */
+.day .r span.warn{font-weight:600}
+.order,.day .r span.warn,.gh .low,.mc.low .st,.mc.gone .st,.wk .ft b.warn,.sh .kv b.warn,.rgrid b.warn,.rk .kv b.warn,.rsv .r span.warn{color:var(--warn)}
+/* фирменный акцент активного — морское стекло (выбран 12.12): выбранная вкладка, выбранный период, главные кнопки */
+.dock .puck,.dock button[aria-current="page"] .lb,.seg button.up{color:var(--acc-t)}
+.addsvc{background:var(--acc);color:#fff;box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -4px var(--acc)}
+@media (hover:hover){ .order:hover{text-decoration:underline} }
+
+/* ===== Разметка приложения, которой не было в макете ===== */
+nav.tabbar{display:none!important}                         /* розовое меню; у «Отлива» своё — #dock */
+/* заставка — в тонах «Отлива» */
+#splash{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:var(--s);transition:opacity .55s ease}
+#splash.hide{opacity:0;pointer-events:none}
+.sp-inner{display:flex;flex-direction:column;align-items:center;gap:16px;animation:spRise .8s cubic-bezier(.2,.8,.2,1) both}
+.sp-emblem{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--acc-t);
+  background-color:var(--card);background-image:var(--blast);box-shadow:var(--high)}
+.sp-emblem svg{width:52px;height:52px}
+.sp-name{font-family:var(--fd);font-size:44px;line-height:1;color:var(--ink)}
+.sp-sub{padding-left:.45em;font-size:12px;letter-spacing:.45em;text-transform:uppercase;color:var(--ink-2)}
+@keyframes spRise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .sp-inner{animation:none} }
+.o-empty{margin-top:26px;padding:22px 16px;border-radius:16px;text-align:center;font-size:15px;color:var(--ink-2)}

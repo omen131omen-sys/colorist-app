@@ -10,6 +10,7 @@
   --font-display:"Cormorant Garamond","Iowan Old Style",Georgia,"Times New Roman",serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.o-only{display:none!important}   /* элементы оформления «Отлив» (css/otliv.css); в розовом их нет */
 html,body{margin:0;padding:0}
 /* Заставка */
 #splash{position:fixed; inset:0; z-index:200;

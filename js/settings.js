@@ -17,6 +17,7 @@ function строкаНастроек(ик, назв, знач, onclick, cls){
 function renderSettings(){
   const пп=DB.поставщики||[], нн=(DB.нормы||[]).length;
   return `<div class="sgroup glass">
+      ${строкаНастроек('theme','Оформление', ОФОРМЛЕНИЯ[оформление()], 'оформлениеSheet()')}
       ${строкаНастроек('order','Поставщики', пп.length?esc(пп.map(p=>p.название).join(', ')):'нет', 'поставщикиSheet()')}
       ${строкаНастроек('care','Нормы расхода', нн+' '+plural(нн,'строка','строки','строк'), 'нормыSheet()')}
       ${строкаНастроек('mic','Тест голоса', null, "location.href='voice-test.html'")}

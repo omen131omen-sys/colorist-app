@@ -12,7 +12,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Учёт">
 <title>Колорист · Учёт расходников</title>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css" id="cssPink">
+<!-- оформление «Отлив» — включается вместо розового в настройках (js/otliv.js) -->
+<link rel="stylesheet" href="css/otliv.css" id="cssOtliv" disabled>
 </head>
 <body>
 <div id="splash">
@@ -22,8 +24,10 @@
     <div class="sp-sub">колориста</div>
   </div>
 </div>
+<svg class="foam o-only" id="foam" aria-hidden="true"></svg>
 <div id="app">
   <header class="top">
+    <span class="cap o-date o-only" id="oDate"></span>
     <button class="gear" id="gearBtn" onclick="go('settings')" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8M16 7h4"/><circle cx="14" cy="7" r="2.1"/><path d="M4 12h4M12 12h8"/><circle cx="10" cy="12" r="2.1"/><path d="M4 17h8M16 17h4"/><circle cx="14" cy="17" r="2.1"/></svg></button>
     <h1 id="hTitle">Склад</h1>
     <div class="sub" id="hSub">Материалы и остатки</div>
@@ -42,6 +46,15 @@
     <button data-tab="report"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.2h16"/><rect x="5.4" y="12" width="3.3" height="6.2" rx="1.1"/><rect x="10.35" y="8" width="3.3" height="10.2" rx="1.1"/><rect x="15.3" y="4.4" width="3.3" height="13.8" rx="1.1"/></svg></span>Отчёт</button>
   </div>
 </nav>
+<!-- «Отлив»: шкала уровней тона на складе и меню «плавающая выемка» -->
+<nav class="rail o-only" id="rail" aria-label="Уровни тона" hidden></nav>
+<nav class="dock o-only" id="dock" aria-label="Разделы"><span class="bar"></span><div class="row">
+  <button type="button" data-tab="stock" aria-label="Склад" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.6" width="10" height="3.4" rx="1.4"/><rect x="5.6" y="6" width="12.8" height="15.4" rx="3.2"/><path d="M5.6 12h12.8"/></svg><span class="lb">Склад</span></button>
+  <button type="button" data-tab="services" aria-label="Услуги"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6.6" r="2.6"/><circle cx="6" cy="17.4" r="2.6"/><path d="M8.3 8.1 20 18M8.3 15.9 20 6"/></svg><span class="lb">Услуги</span></button>
+  <button type="button" data-tab="works" aria-label="Работы"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5" width="16.8" height="16" rx="3.2"/><path d="M3.6 9.4h16.8M8 3v3.2M16 3v3.2"/></svg><span class="lb">Работы</span></button>
+  <button type="button" data-tab="expenses" aria-label="Расход"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M15.5 12.2h3.2v3h-3.2a1.5 1.5 0 0 1 0-3Z"/></svg><span class="lb">Расход</span></button>
+  <button type="button" data-tab="report" aria-label="Отчёт"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20.2h16M6.5 17v-5M12 17V8M17.5 17V5"/></svg><span class="lb">Отчёт</span></button>
+</div><span class="puck up" id="puck" aria-hidden="true"></span></nav>
 
 <div class="sheet-bg" id="sheetBg" onclick="if(event.target===this)closeSheet()">
   <div class="sheet" id="sheet">
@@ -63,7 +76,7 @@
   </div>
 </div>
 
-<!-- Цеха подключаются по порядку: ядро → экономика → хранилище → распознавание → экраны → оболочка (запуск). -->
+<!-- Цеха подключаются по порядку: ядро → экономика → хранилище → распознавание → экраны → оформление «Отлив» → оболочка (запуск). -->
 <script src="js/core.js"></script>
 <script src="js/costing.js"></script>
 <script src="js/store.js"></script>
@@ -76,6 +89,7 @@
 <script src="js/report.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/sync.js"></script>
+<script src="js/otliv.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

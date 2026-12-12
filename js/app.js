@@ -14,6 +14,7 @@ const TABS = {
   settings:{t:'Настройки', s:'Синхронизация и копии', r:renderSettings},
 };
 function go(tab){
+  if(отлив()) return Отлив.go(tab);   // «Отлив» рисует свои экраны (js/otliv.js); окна и данные общие
   TAB=tab;
   document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.getElementById('gearBtn').classList.toggle('on', tab==='settings');
@@ -39,6 +40,7 @@ function fabFor(tab){
    Экран настроек (цех «Настройки») — группами строк со значками; значки живут здесь, в оболочке. */
 const svgИк=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ИК={
+  theme:svgИк('<circle cx="12" cy="12" r="8.2"/><path d="M12 3.8v16.4A8.2 8.2 0 0 0 12 3.8Z" fill="currentColor" stroke="none"/>'),
   order:svgИк('<path d="M3.5 4.5h2.2l2 10.2h10.4l1.9-7.2H6.6"/><circle cx="9.2" cy="18.6" r="1.4"/><circle cx="16.6" cy="18.6" r="1.4"/>'),
   care:svgИк('<path d="M12 3.2s6.4 7.2 6.4 11.4a6.4 6.4 0 0 1-12.8 0c0-4.2 6.4-11.4 6.4-11.4Z"/>'),
   mic:svgИк('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>'),
@@ -52,6 +54,7 @@ function размерыЭкрана(){ toast(`экран ${screen.width}×${scre
 /* Init */
 document.querySelectorAll('nav.tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
 load();
+Отлив.старт();   // оформление: розовое или «Отлив» — до первой отрисовки
 go('stock');
 pullSync(); // при старте подтягиваем свежие данные с сервера (если подключён)
 // Офлайн-режим при открытии по https (на file:// и в песочнице тихо пропускается)

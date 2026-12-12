@@ -5,7 +5,8 @@
    открыть http://127.0.0.1:8793/, загрузить копию её данных (⚙️ → «Восстановить из копии») и выбрать
    оформление (⚙️ → Оформление): проверяется то, что выбрано, — розовое и «Отлив» гонять отдельно.
    Ловит: текст вылезает/обрезан/налезает, плашки вплотную, кнопки в ряд разной высоты,
-   кнопка без размера (видимая, но уже или ниже 20 px — нажать нечем) —
+   кнопка без размера (видимая, но уже или ниже 20 px — нажать нечем), кнопка без значка
+   (button/.iconbtn/.btn без текста, svg/img и картинки из css — непонятно, что нажимаешь) —
    на всех экранах и шторках, ширины 375/390/430. Правило «сообщение закрывает шапку» было
    у «стекла»; в розовом и «Отливе» сообщение нарочно внизу экрана — правило снято.
    Ответ — строка «проверено N элементов, M экранов, K шторок из L», затем «НАРУШЕНИЙ НЕТ» или список.
@@ -104,6 +105,17 @@ async (page) => {
       if (cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length) return;
       const r = el.getBoundingClientRect();
       if (r.width < 20 || r.height < 20) out.push(`кнопка без размера (${Math.round(r.width)}×${Math.round(r.height)}): ${именем(el)}`);
+    });
+    // кнопка без значка: размер есть, а внутри пусто — ни текста, ни svg/img, ни картинки из css
+    // (фон, ::before/::after — галочка флажка рисуется рамкой пустого ::after). Так в «Отливе» чистка
+    // эмодзи съедала ✕ — пустые кружки «Убрать строку». Флажок .box пустой, когда снят, — так задумано.
+    const картинкаCss = el => getComputedStyle(el).backgroundImage !== 'none'
+      || ['::before', '::after'].some(p => !/^(none|normal)$/.test(getComputedStyle(el, p).content));
+    все.filter(el => el.matches('button, .iconbtn, .btn') && !el.matches('.box')).forEach(el => {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length) return;
+      if (el.textContent.trim() || el.querySelector('svg, img') || картинкаCss(el)) return;
+      out.push(`кнопка без значка: ${именем(el)}${el.getAttribute('onclick') ? ' → ' + el.getAttribute('onclick').slice(0, 40) : ''}`);
     });
     все.forEach(p => {
       const kids = [...p.children].filter(плашка);

@@ -16,6 +16,14 @@ function оформлениеПоУмолчанию(db){
 }
 function оформление(){ const k=localStorage.getItem(SKIN_KEY); return ОФОРМЛЕНИЯ[k] ? k : 'pink'; }
 function отлив(){ return document.documentElement.dataset.skin==='otliv'; }
+/* Эмодзи в окнах «Отлива» вырезаются: картинки-значки там чужие. Вырезаем только эмодзи,
+   а не весь блок U+2600–27BF: в нём лежат ✕ ✓ ✗ — значки кнопок («Убрать строку», закрыть шторку)
+   и статусов («Синхронизировано ✓»); с блоком целиком кнопки становились пустыми кружками.
+   Остаются: ✕ ✓ ✗. Вырезаются: всё U+1F000–1FAFF (🗑 📥 💾 🔎 …), U+2B00–2BFF (⬆ ⭐ …), ▶ ◀
+   и из блока U+2600–27BF то, что есть в текстах приложения: ✂ ✅ ✏ ✨ ⚠; FE0F и ZWJ — хвосты эмодзи.
+   Новый символ из этого блока в тексте — решить здесь: значок оставить или вписать в список. */
+const ЭМОДЗИ=/[\u{1F000}-\u{1FAFF}\u{2B00}-\u{2BFF}\u{25B6}\u{25C0}\u{2702}\u{2705}\u{270F}\u{2728}\u{26A0}\u{FE0F}\u{200D}]\s*/gu;
+function безЭмодзиТекст(s){ return String(s).replace(ЭМОДЗИ,''); }
 /* выбор оформления из розовых настроек */
 function оформлениеSheet(){
   const тек=оформление();
@@ -351,11 +359,10 @@ const Отлив = (()=>{
         ? `<rect width="${W}" height="${H}" fill="url(#sheen)"/><g stroke="#000" stroke-opacity=".42" stroke-width=".9" transform="translate(-.5,-.5)">${d}</g><g stroke="#fff" stroke-opacity=".09" stroke-width=".9" transform="translate(.6,.7)">${d}</g>`
         : `<g style="stroke:var(--ink)" stroke-opacity=".15" stroke-width="1.1" transform="translate(-.7,-.7)">${d}</g><g stroke="#fff" stroke-opacity=".95" stroke-width="1.3" transform="translate(.8,.9)">${d}</g>`}</g>`; }
 
-  /* ---------- эмодзи в окнах: в «Отливе» значков-картинок нет ---------- */
-  const ЭМОДЗИ=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{25B6}\u{25C0}\u{FE0F}\u{200D}]\s*/gu;
+  /* ---------- эмодзи в окнах: в «Отливе» значков-картинок нет (регулярка — вверху файла) ---------- */
   function безЭмодзи(root){ if(!root||!отлив()) return;
     root.querySelectorAll('button,.btn,.iconbtn').forEach(b=>{ if(b.textContent.trim()==='🗑'){ b.innerHTML=КОРЗИНА; if(!b.getAttribute('aria-label')) b.setAttribute('aria-label','Удалить'); } });
-    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ if(ЭМОДЗИ.test(n.nodeValue)) n.nodeValue=n.nodeValue.replace(ЭМОДЗИ,''); ЭМОДЗИ.lastIndex=0; } }
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ const t=безЭмодзиТекст(n.nodeValue); if(t!==n.nodeValue) n.nodeValue=t; } }
 
   /* ---------- применить оформление ---------- */
   const ЦВЕТ_ПАНЕЛИ={pink:'#a9857b', light:'#F6F4F0', dark:'#2B2D31'};
@@ -411,7 +418,7 @@ const Отлив = (()=>{
     const _open=window.openSheet, _confirm=window.confirmDo, _toast=window.toast;
     window.openSheet=function(t,b,f){ _open(t,b,f); if(отлив()){ document.getElementById('sheetBody').scrollTop=0; безЭмодзи(document.getElementById('sheet')); } };
     window.confirmDo=function(m,cb,y){ _confirm(m,cb,y); безЭмодзи(document.querySelector('.confirm')); };
-    window.toast=function(m){ _toast(отлив()?String(m).replace(ЭМОДЗИ,'').trim():m); };
+    window.toast=function(m){ _toast(отлив()?безЭмодзиТекст(String(m)).trim():m); };
     /* мастер работы и приход перерисовывают куски окна сами — чистим и после них */
     [document.getElementById('sheet'),document.querySelector('.confirm')].forEach(el=>{ let идёт=false;
       new MutationObserver(()=>{ if(идёт||!отлив()) return; идёт=true; безЭмодзи(el); идёт=false; }).observe(el,{childList:true,subtree:true}); });

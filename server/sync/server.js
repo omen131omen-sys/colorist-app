@@ -37,21 +37,23 @@ http.createServer((req, res) => {
 
   if (req.method === 'GET') {
     if (!fs.existsSync(FILE)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     return fs.createReadStream(FILE).pipe(res);
   }
 
   if (req.method === 'PUT') {
-    let body = '', size = 0;
-    req.on('data', ch => { size += ch.length; if (size > 10e6) req.destroy(); else body += ch; });
+    // Куски тела — байты, а не текст: граница куска может пройти посреди двухбайтной буквы.
+    // Склеиваем байты целиком и только потом переводим в текст, иначе буква на стыке станет «�».
+    const parts = []; let size = 0;
+    req.on('data', ch => { size += ch.length; if (size > 10e6) req.destroy(); else parts.push(ch); });
     req.on('end', () => {
       try {
-        const j = JSON.parse(body);
+        const j = JSON.parse(Buffer.concat(parts).toString('utf8'));
         if (!j || typeof j.updatedAt === 'undefined' || !j.db) throw new Error('bad');
         dailyBackup();
-        fs.writeFileSync(FILE + '.tmp', JSON.stringify(j));
+        fs.writeFileSync(FILE + '.tmp', JSON.stringify(j), 'utf8');
         fs.renameSync(FILE + '.tmp', FILE);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end('{"ok":true}');
       } catch (e) { res.writeHead(400); res.end('bad json'); }
     });

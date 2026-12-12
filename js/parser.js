@@ -16,8 +16,8 @@ const MAX_CAND=8;   // больше вариантов показывать бе
    их выкидываем, чтобы голые цифры не мешали дожимать выбор. */
 function matchMaterial(norm, mats, used){
   // слова-подсказки из строки (серия/бренд), с алиасами кириллицы
-  const tokens=(norm.match(/[a-zа-яё]{2,}/g)||[])
-    .filter(t=>!['гр','мл','шт','уп','упак','руб'].includes(t)).map(t=>_ALIAS[t]||t);
+  const слова=(norm.match(/[a-zа-яё]{2,}/g)||[]).filter(t=>!['гр','мл','шт','уп','упак','руб'].includes(t));
+  const tokens=слова.map(t=>_ALIAS[t]||t);
   // Двухбуквенные обрывки («то» из «что-то») находятся внутри половины названий и
   // дают мусорные совпадения. Ищем по словам от трёх букв — кроме алиасов («вв»→bb).
   const ищем=tokens.filter(t=>t.length>=3 || _ALIAS_V.has(t));
@@ -60,7 +60,27 @@ function matchMaterial(norm, mats, used){
   // Полсклада в «кандидатах» — не подсказка, а шум: родовое слово («краска») цепляет всё.
   // Честнее сказать «не распознано» и дать выбрать из общего списка.
   if(cand.length>MAX_CAND) cand=[];
-  return {id:cand.length===1?cand[0].id:null, кандидаты:cand.length>1?cand.map(m=>m.id):null};
+  // Один кандидат по коду ещё не значит «тот самый»: «Estel 6.0» при единственной Lumia 6.0 —
+  // другая краска, и молча подставленная она получила бы чужие граммы и цену.
+  if(cand.length===1){
+    const чужое=чужойБрендВСтроке(слова, cand[0], mats, hay);
+    if(чужое) return {id:null, кандидаты:[cand[0].id], бренд:чужое};
+  }
+  return {id:cand.length===1?cand[0].id:null, кандидаты:cand.length>1?cand.map(m=>m.id):null, бренд:null};
+}
+/* Слово строки, которое говорит о другом бренде, чем у кандидата, — или null.
+   Слово бренда или серии — то, что есть в названии или бренде хоть одного материала склада:
+   «Londa» при оксиде Helen Seward. Латинское слово от 4 букв, которого на складе нет вовсе
+   («Igora»), — тоже чужой бренд: латиницей пишут марки. Кириллица вне склада («корни», «длина»)
+   — пометки колориста, на выбор не влияют. Возвращаем слово как в строке (до алиаса). */
+function чужойБрендВСтроке(слова, m, mats, hay){
+  for(const w of слова){
+    const t=_ALIAS[w]||w;
+    if(t.length<3 && !_ALIAS_V.has(t)) continue;
+    if(hay(m).includes(t)) continue;
+    if(mats.some(x=>hay(x).includes(t)) || /^[a-z]{4,}$/.test(t)) return w;
+  }
+  return null;
 }
 function parseFormulaText(text, mats){
   const chunks=(text||'').split(/[+\n;]+/).map(s=>s.trim()).filter(Boolean);
@@ -75,7 +95,7 @@ function parseFormulaText(text, mats){
     const pm=norm.match(/(\d+(?:\.\d+)?)\s*%/);
     const r=matchMaterial(norm, mats, [gm&&gm[0], pm&&pm[0], bn&&bn[0]]);
     if(grams!=null || r.id || r.кандидаты){
-      lines.push({материал_id:r.id, граммы:grams||0, raw:ch, кандидаты:r.кандидаты});
+      lines.push({материал_id:r.id, граммы:grams||0, raw:ch, кандидаты:r.кандидаты, бренд:r.бренд});
     }
   });
   return lines;
@@ -176,7 +196,7 @@ function parseIncomingText(text, mats){
     if(!qm) qm=norm.match(/(?:^|[^a-zа-яё])[хx×*]\s*(\d+(?:\.\d+)?)/);
     const pm=norm.match(/(\d+(?:\.\d+)?)\s*%/);
     const r=matchMaterial(norm, mats, [sm&&sm[0], qm&&qm[0], pm&&pm[0]]);
-    return incFill({материал_id:r.id, кандидаты:r.кандидаты, raw:ch, граммы:null,
+    return incFill({материал_id:r.id, кандидаты:r.кандидаты, бренд:r.бренд, raw:ch, граммы:null,
       уп:qm?parseFloat(qm[1]):null, сумма:sm?parseFloat(sm[1]):null});
   });
 }

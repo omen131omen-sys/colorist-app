@@ -240,6 +240,17 @@ function выборМатериала(id, candIds, onchange){
   return `<span class="pick"><span class="pick-t">${m?esc(подписьВыбора(m)):'— выбрать —'}</span>
     <select aria-label="Материал" onchange="${onchange}"><option value="">— выбрать —</option>${matOptions(id, candIds)}</select></span>`;
 }
+/* Подбор отказался от единственного кандидата из-за бренда — над выбором видно, из-за чего:
+   «в строке «Estel», на складе — Helen Seward». Слово берём из строки как написано. Общая для
+   прихода списком и мастера работы. */
+function подписьЧужогоБренда(r){
+  const m=(r.кандидаты||[]).length===1 ? mById(r.кандидаты[0]) : null;
+  if(!r.бренд || !m) return 'не распознано — выберите';
+  const raw=r.raw||'', i=raw.toLowerCase().indexOf(r.бренд);
+  const слово=i>=0 ? raw.substr(i, r.бренд.length) : r.бренд;
+  const у=(m.бренд && m.бренд!=='—') ? m.бренд : m.название;
+  return `в строке «${esc(слово)}», на складе — ${esc(у)}`;
+}
 /* Черновик живёт между открытиями: можно закрыть, завести недостающий материал и вернуться. */
 let _inc=null;
 function incomingSheet(){
@@ -268,7 +279,7 @@ function incSet(i, поле, v){
   const r=_inc.rows[i]; if(!r) return;
   if(поле==='г'){ r.граммы=+v||0; r._gТронут=true; return incTotals(); }
   if(поле==='с'){ r.сумма=+v||0; r._sТронут=true; return incTotals(); }
-  if(поле==='m'){ r.материал_id=v||null; r.кандидаты=null; }
+  if(поле==='m'){ r.материал_id=v||null; r.кандидаты=null; r.бренд=null; }
   if(поле==='уп'){ r.уп=+v||0; }
   if(!r._gТронут) r.граммы=null;
   if(!r._sТронут) r.сумма=null;
@@ -276,10 +287,13 @@ function incSet(i, поле, v){
 }
 function incRowHtml(r, i){
   const m=r.материал_id?mById(r.материал_id):null;
-  const amb=!m && r.кандидаты && r.кандидаты.length;
+  // бренд в строке не тот, что у кандидата, — строка нераспознанная, кандидат первым в списке
+  const чуж=!m && !!r.бренд;
+  const amb=!m && !чуж && r.кандидаты && r.кандидаты.length;
   const style = amb ? 'border-color:#f2ddb0;background:var(--amber-soft)'
               : !m ? 'border-color:#f3bcbc;background:var(--red-soft)' : '';
-  const label = amb ? '<span style="color:var(--amber)">найдено несколько — выберите</span>'
+  const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(r)}</span>`
+              : amb ? '<span style="color:var(--amber)">найдено несколько — выберите</span>'
               : !m ? '<span style="color:var(--red)">не распознано — выберите</span>'
               : TYPE[m.тип];
   const ценаНов = (r.сумма>0 && r.уп>0) ? Math.round(r.сумма/r.уп) : 0;
@@ -295,7 +309,7 @@ function incRowHtml(r, i){
       <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="incDel(${i})">✕</span>
     </div>
     <label class="fld" style="margin-bottom:8px"><span>${label}</span>
-      ${выборМатериала(r.материал_id, amb?r.кандидаты:null, `incSet(${i},'m',this.value)`)}</label>
+      ${выборМатериала(r.материал_id, (amb||чуж)?r.кандидаты:null, `incSet(${i},'m',this.value)`)}</label>
     <div class="fld-row" style="gap:8px">
       <label class="fld" style="margin-bottom:0"><span>Упак.</span>
         <input type="number" inputmode="decimal" step="0.5" value="${v(r.уп)}" onchange="incSet(${i},'уп',this.value)"></label>
@@ -320,7 +334,7 @@ function incSumHtml(){
     <div class="kv"><span class="k">Придёт на склад</span><span class="v">+${fmtG(г)} г</span></div>
     <div class="kv"><span class="k">Итого сумма</span><span class="v">${money(с)}</span></div>`;
 }
-function incReady(r){ return !!r.материал_id && ((r.граммы||0)>0 || (r.сумма||0)>0); }
+function incReady(r){ return !!r.материал_id && !r.бренд && ((r.граммы||0)>0 || (r.сумма||0)>0); }
 function incTotals(){ const el=document.getElementById('inc_sum'); if(el) el.innerHTML=incSumHtml(); }
 function drawIncoming(){
   const rows=_inc.rows;

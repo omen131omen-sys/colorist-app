@@ -171,17 +171,20 @@ function drawNewWork(){
   const linesHtml=_nw.lines.map((ln,i)=>{
     const m=mById(ln.материал_id);
     const warn=!_nw._noStock && m && ln.граммы>availFor(ln.материал_id);
-    const amb=!ln.материал_id && ln.кандидаты && ln.кандидаты.length;
+    // бренд в строке не тот, что у кандидата, — как нераспознанная, кандидат первым в списке
+    const чуж=!ln.материал_id && !!ln.бренд;
+    const amb=!ln.материал_id && !чуж && ln.кандидаты && ln.кандидаты.length;
     const bad=!ln.материал_id && !amb;
     const style = amb ? 'border-color:#f2ddb0;background:var(--amber-soft)'
                 : bad ? 'border-color:#f3bcbc;background:var(--red-soft)' : '';
-    const label = amb ? '<span style="color:var(--amber)">найдено несколько — выберите серию</span>'
+    const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(ln)}</span>`
+                : amb ? '<span style="color:var(--amber)">найдено несколько — выберите серию</span>'
                 : bad ? '<span style="color:var(--red)">не распознано — выберите</span>' : '';
     // Выпадашка — во всю ширину строки: рядом с граммами она обрезала «Lumia 7.34» до «7.3»,
     // а для колориста это другой оттенок. Граммы — второй строкой, рядом остаток и цена строки.
     return `<div class="step-card" style="${style}">
       <label class="fld" style="margin-bottom:8px">${label?`<span>${label}</span>`:''}
-        ${выборМатериала(ln.материал_id, amb?ln.кандидаты:null, `_nw.lines[${i}].материал_id=this.value||null;_nw.lines[${i}].кандидаты=null;drawNewWork()`)}</label>
+        ${выборМатериала(ln.материал_id, (amb||чуж)?ln.кандидаты:null, `_nw.lines[${i}].материал_id=this.value||null;_nw.lines[${i}].кандидаты=null;_nw.lines[${i}].бренд=null;drawNewWork()`)}</label>
       <div class="row" style="gap:10px">
         <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn?' style="border-color:var(--red)"':''}
           onchange="_nw.lines[${i}].граммы=+this.value;recalcNw()"><span>г</span></label>

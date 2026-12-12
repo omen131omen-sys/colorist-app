@@ -16,17 +16,17 @@ function строкаНастроек(ик, назв, знач, onclick, cls){
 }
 function renderSettings(){
   const пп=DB.поставщики||[], нн=(DB.нормы||[]).length;
-  return `<div class="sgroup glass">
+  return `<div class="sgroup">
       ${строкаНастроек('theme','Оформление', ОФОРМЛЕНИЯ[оформление()], 'оформлениеSheet()')}
       ${строкаНастроек('order','Поставщики', пп.length?esc(пп.map(p=>p.название).join(', ')):'нет', 'поставщикиSheet()')}
       ${строкаНастроек('care','Нормы расхода', нн+' '+plural(нн,'строка','строки','строк'), 'нормыSheet()')}
       ${строкаНастроек('mic','Тест голоса', null, "location.href='voice-test.html'")}
     </div>
-    <div class="sgroup glass">
+    <div class="sgroup">
       ${строкаНастроек('cloud','Сервер', syncStatusShort(), 'серверSheet()')}
       ${строкаНастроек('archive','Резервная копия', backupShort(), 'копияSheet()')}
     </div>
-    <div class="sgroup glass">${строкаНастроек('trash','Удалить все данные', null, 'resetData()', 'danger')}</div>
+    <div class="sgroup">${строкаНастроек('trash','Удалить все данные', null, 'resetData()', 'danger')}</div>
     <div class="sver" onclick="размерыЭкрана()">Сборка ${APP_BUILD}</div>
     <input id="backupFile" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)">`;
 }

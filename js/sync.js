@@ -105,6 +105,11 @@ let _syncT=null, _sync={at:+localStorage.getItem('colorist_sync_at')||0, err:nul
    сервера не ставим: подключение и так берёт данные сервера, а забытый флаг потом затёр бы его. */
 const SYNC_FORCE_KEY='colorist_sync_force';
 function syncReplaceNext(){ const c=syncCfg(); if(c&&c.url) localStorage.setItem(SYNC_FORCE_KEY,'1'); }
+/* Учёт на устройстве пропал при подключённом сервере — load() начал с пустой базы и ставит этот флаг:
+   первый удачный обмен берёт базу сервера, даже если до него успели что-то внести (тогда база уже
+   не пустая, и проверка базаПуста не спасает). Флаг в localStorage — чтобы пережить перезапуск
+   без сети. Замена (SYNC_FORCE_KEY) сильнее. */
+const SYNC_TAKE_KEY='colorist_sync_take';
 function syncUrl(c){ return c.url.replace(/\/+$/,'')+'/data'; }
 function scheduleSync(){ const c=syncCfg(); if(!c||!c.url) return; clearTimeout(_syncT); _syncT=setTimeout(pushSync, 2000); }
 /* Запоминаем то, что теперь лежит на сервере (строкой — снятой ДО ожидания ответа:
@@ -137,6 +142,12 @@ async function syncNow(){
     const base=syncBase();
     const rAt=remote ? (+remote.updatedAt||+remote.db._updatedAt||0) : 0;
     const заменить=!!localStorage.getItem(SYNC_FORCE_KEY);
+    // Начали с пустой при подключённом сервере (см. SYNC_TAKE_KEY): на сервере учёт — берём его.
+    // Сервер пуст или 404 — брать нечего, флаг снимаем и обмениваемся как обычно.
+    if(localStorage.getItem(SYNC_TAKE_KEY)){
+      if(!заменить && remote && !базаПуста(remote.db)){ взятьСервер(remote); localStorage.removeItem(SYNC_TAKE_KEY); return true; }
+      localStorage.removeItem(SYNC_TAKE_KEY);
+    }
     // Пропал или побился localStorage — load() начал с пустой базы и сохранил её, и по меткам
     // выходит «менялись мы». Отправь мы её — сервер затёр бы учёт (копия дня хранит только утро).
     // Пустую базу на сервер с данными не шлём никогда: берём серверную, как при «Подключить».
@@ -227,7 +238,7 @@ async function connectSync(){
 }
 function disconnectSync(){
   confirmDo('Отключить синхронизацию с сервером? Данные на сервере останутся, но обновляться перестанут.', ()=>{
-    [SYNC_KEY, SYNC_BASE_KEY, SYNC_FORCE_KEY].forEach(k=>localStorage.removeItem(k)); go('settings'); toast('Синхронизация отключена'); }, 'Отключить');
+    [SYNC_KEY, SYNC_BASE_KEY, SYNC_FORCE_KEY, SYNC_TAKE_KEY].forEach(k=>localStorage.removeItem(k)); go('settings'); toast('Синхронизация отключена'); }, 'Отключить');
 }
 window.addEventListener('online', ()=>{ pushSync(); });
 

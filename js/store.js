@@ -16,7 +16,13 @@ const KEY = 'colorist_v7';
 let DB;
 function load(){
   try{ DB = JSON.parse(localStorage.getItem(KEY)); }catch(e){ DB=null; }
-  if(!DB || !DB.materials){ DB = seed(); save(); }
+  if(!DB || !DB.materials){
+    DB = seed();
+    // Учёта на устройстве нет, а сервер подключён — значит, localStorage пропал или побился,
+    // и настоящий учёт на сервере: первый удачный обмен возьмёт его (SYNC_TAKE_KEY, sync.js).
+    const c=syncCfg(); if(c&&c.url) localStorage.setItem(SYNC_TAKE_KEY,'1');
+    save();
+  }
   мигрируй();
 }
 /* Дочистка базы до текущего формата. Вызывается не только при старте: данные приезжают

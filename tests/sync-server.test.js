@@ -83,3 +83,42 @@ test('на сервере пусто — пустая база уходит ту
   await app.runAsync('syncNow()');
   assert.equal(пут(запросы).length, 1);
 });
+
+/* Пропал localStorage, сервер недоступен, а работу внести успели: база уже не пустая, и защита
+   «пустую не шлём» не срабатывала — первый же обмен сливал одну работу с учётом сервера и
+   отправлял. load() теперь помечает «взять с сервера при первом удачном обмене». */
+test('пустой старт при подключённом сервере, до обмена внесли работу — первый обмен берёт серверную, PUT нет', async () => {
+  const { app, запросы } = приложение(СЕРВЕР);
+  app.run('localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(__arg))', СЕРВЕР);
+  app.run('load()');
+  app.run('DB.works.push({id:"wНов", дата:"2026-12-12", шаги:[], цена:1500}); save()');
+  assert.equal(await app.runAsync('syncNow()'), true);
+  assert.deepEqual(пут(запросы), []);
+  assert.deepEqual(app.run('DB.works.map(w=>w.id)'), ['w1']);
+  assert.deepEqual(app.run('JSON.parse(localStorage.getItem(KEY)).materials.map(m=>m.id)'), ['m1']);
+  // флаг снят: следующий обмен — обычный, своя правка уходит на сервер
+  app.run('DB.materials[0].остаток_г = 40; save()');
+  await app.runAsync('syncNow()');
+  assert.equal(пут(запросы).length, 1);
+  assert.equal(пут(запросы)[0].body.db.materials[0].остаток_г, 40);
+});
+
+test('пустой старт, внесли работу, на сервере пусто — обычный PUT, флаг снят', async () => {
+  const { app, запросы } = приложение(null);
+  app.run('load()');
+  app.run('DB.works.push({id:"wНов", дата:"2026-12-12", шаги:[], цена:1500}); save()');
+  await app.runAsync('syncNow()');
+  const p = пут(запросы);
+  assert.equal(p.length, 1);
+  assert.deepEqual(p[0].body.db.works.map(w => w.id), ['wНов']);
+  assert.equal(app.run('localStorage.getItem("colorist_sync_take")'), null);
+});
+
+test('флаг «взять с сервера» ставится только при пустом старте с подключённым сервером', () => {
+  const { app } = приложение(СЕРВЕР);
+  app.run('localStorage.setItem(KEY, JSON.stringify(__arg)); load()', СЕРВЕР);
+  assert.equal(app.run('localStorage.getItem("colorist_sync_take")'), null, 'учёт на месте');
+  const без = loadApp(undefined, { setTimeout: () => 0, clearTimeout: () => {} });
+  без.run('load()');
+  assert.equal(без.run('localStorage.getItem("colorist_sync_take")'), null, 'сервер не подключён');
+});

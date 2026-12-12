@@ -138,7 +138,7 @@ function matSheet(id){
   openSheet(esc(m.название), `
     <div class="card">
       <div class="kv"><span class="k">Бренд</span><span class="v">${esc(m.бренд)}</span></div>
-      <div class="kv"><span class="k">Тип</span><span class="v">${TYPE[m.тип]||m.тип}</span></div>
+      <div class="kv"><span class="k">Тип</span><span class="v">${esc(TYPE[m.тип]||m.тип)}</span></div>
       ${m.объём_мл?`<div class="kv"><span class="k">Объём упаковки</span><span class="v">${m.объём_мл} мл</span></div>`:''}
       <div class="kv"><span class="k">Вес полной упаковки</span><span class="v">${fmtG(m.нетто_г)} г</span></div>
       ${m.тара_г?`<div class="kv"><span class="k">Вес пустой тары</span><span class="v">${m.тара_г} г</span></div>`:''}
@@ -295,7 +295,7 @@ function incRowHtml(r, i){
   const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(r)}</span>`
               : amb ? '<span style="color:var(--amber)">найдено несколько — выберите</span>'
               : !m ? '<span style="color:var(--red)">не распознано — выберите</span>'
-              : TYPE[m.тип];
+              : esc(TYPE[m.тип]||m.тип);   // тип может прийти из чужой копии — как в карточке
   const ценаНов = (r.сумма>0 && r.уп>0) ? Math.round(r.сумма/r.уп) : 0;
   const ценаИзм = m && ценаНов && Math.abs(ценаНов-m.цена_упаковки)>=1;
   // Цена за грамм скакнула в разы — почти всегда это другая фасовка (взяла литр вместо 5 л),

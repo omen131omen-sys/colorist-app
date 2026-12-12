@@ -19,7 +19,7 @@ function go(tab){
   document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.getElementById('gearBtn').classList.toggle('on', tab==='settings');
   const cfg = TABS[tab];
-  hTitle.textContent = cfg.t; hSub.textContent = cfg.s;
+  document.getElementById('hTitle').textContent = cfg.t; document.getElementById('hSub').textContent = cfg.s;
   document.getElementById('view').innerHTML = cfg.r();
   document.getElementById('fabWrap').innerHTML = fabFor(tab);
   window.scrollTo(0,0);

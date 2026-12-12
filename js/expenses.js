@@ -38,7 +38,7 @@ function renderExpenses(){
       h+=`<div class="card${isAuto?'':' tap'}"${isAuto?'':` onclick="editExpense('${e.id}')"`}>
         <div class="row between">
           <div class="grow"><div class="title ell">${esc(e.заметка||EXP_CATS[e.категория]||'Расход')}</div>
-            <div class="sm muted">${EXP_CATS[e.категория]||e.категория}${isAuto?' · со склада':''}</div></div>
+            <div class="sm muted">${esc(EXP_CATS[e.категория]||e.категория)}${isAuto?' · со склада':''}</div></div>
           <div class="row" style="gap:10px">
             <div class="title mono">${money(e.сумма)}</div>
             <span class="iconbtn" onclick="event.stopPropagation();delExpense('${e.id}')">🗑</span>

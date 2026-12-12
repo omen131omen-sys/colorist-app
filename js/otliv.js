@@ -220,7 +220,7 @@ const Отлив = (()=>{
       h+=`<section aria-label="${fmtDateFull(d)}"><div class="eday"><span class="cap">${fmtDateFull(d)}</span><b>${руб(it.reduce((s,e)=>s+e.сумма,0))}</b></div>
         ${it.map(e=>{ const авто=e.категория==='материалы'&&e.материал_id;   // закупку со склада правят приходом, как в розовом
           return `<div class="ex up"${авто?'':` role="button" tabindex="0" data-xedit="${e.id}"`}><span style="min-width:0"><div class="t">${esc(e.заметка||EXP_CATS[e.категория]||'Расход')}</div>
-            <div class="c">${EXP_CATS[e.категория]||e.категория}${авто?' · со склада':''}</div></span>
+            <div class="c">${esc(EXP_CATS[e.категория]||e.категория)}${авто?' · со склада':''}</div></span>
             <span class="sm"><b>${руб(e.сумма)}</b></span><button type="button" class="del" data-xdel="${e.id}" aria-label="Удалить расход">${КОРЗИНА}</button></div>`; }).join('')}</section>`; });
     return h+'<div style="height:64px"></div>';
   }

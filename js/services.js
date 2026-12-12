@@ -180,7 +180,11 @@ function saveService(id, newId){
   const obj={ id:id||newId, название:name, иконка:_seIcon||'капля',
     цена_от:от, цена_до:до, время_мин:тот, время_до:тдо, заметка:g('se_note').trim(),
     нормы:_seНормы.filter(x=>x.кол>0 && нById(x.id)), без_общих:_seБезОбщих };
-  if(id){ const i=DB.services.findIndex(s=>s.id===id); DB.services[i]=obj; }
-  else DB.services.push(obj);
+  // Пока шторка была открыта, услугу могли удалить на другом устройстве (обмен заменил DB):
+  // findIndex = −1, и запись уходила в DB.services[-1] — свойство массива, которого нет ни в списке,
+  // ни в JSON. Возвращаем её в прайс с тем же id: правка важнее удаления — так же решает слияние
+  // (sync.js, слитьСписок), и работы со ссылкой на этот id снова находят услугу.
+  const i=id ? DB.services.findIndex(s=>s.id===id) : -1;
+  if(i>=0) DB.services[i]=obj; else DB.services.push(obj);
   save(); closeSheet(); go('services'); toast('Сохранено');
 }

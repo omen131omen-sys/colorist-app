@@ -81,3 +81,14 @@ test('склад: оксиды по проценту от слабого к си
   const app = loadApp(emptyDB({ materials: MATERIALS }));
   assert.deepEqual(sorted(app, 'оксид'), ['ox15', 'ox6h', 'ox6l']);
 });
+
+test('общий список: оксид «1.5%» — после всех красок, даже краски уровня 1', () => {
+  // _matCode видит в «Оксид 1.5%» код «1.5»; без порядка типов оксид вставал к краскам первого уровня
+  const app = loadApp(emptyDB({ materials: [...MATERIALS, mat('k10', 'Londa', 'Краска 1.0', 'краска', 56, 400)] }));
+  const все = app.run('sortMats(DB.materials).map(m=>m.тип+":"+m.id)');
+  const последняяКраска = все.map(x => x.startsWith('краска:')).lastIndexOf(true);
+  assert.ok(все.indexOf('оксид:ox15') > последняяКраска, все.join(' '));
+  // порядок типов — как группы Склада
+  const типы = [...new Set(все.map(x => x.split(':')[0]))];
+  assert.deepEqual(типы, ['краска', 'оксид', 'пудра', 'уход']);
+});

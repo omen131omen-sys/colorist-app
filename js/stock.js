@@ -46,11 +46,24 @@ function renderStock(){
   </div>`;
   return searchBox + `<div id="stockBody">${renderStockBody()}</div>`;
 }
-/* Порядок на складе. Краски — как в палитре: уровень от светлого к тёмному (10→1),
-   корректоры 0.xx в конце; внутри уровня тон по возрастанию (6.0, 6.1, 6.2, 6.21, 6.32, 6.4).
+/* Группы Склада по порядку. По нему же sortMats ставит типы в общих списках. */
+const ГРУППЫ_СКЛАДА = [
+  {k:'краска', ic:'🎨', title:'Краска'},
+  {k:'оксид', ic:'🧪', title:'Оксид / активатор'},
+  {k:'пудра', ic:'✨', title:'Порошок'},
+  {k:'смывка', ic:'🧴', title:'Смывка'},
+  {k:'уход', ic:'💆', title:'Уход'},
+];
+/* Порядок на складе. Сначала тип — как группы Склада, неизвестный тип в конце: в общем списке
+   (выпадашка материала, поиск) иначе «Оксид 1.5%» по коду «1.5» вставал к краскам первого уровня.
+   Внутри типа краски — как в палитре: уровень от светлого к тёмному (10→1), корректоры 0.xx
+   в конце; внутри уровня тон по возрастанию (6.0, 6.1, 6.2, 6.21, 6.32, 6.4).
    Оксиды — по проценту от слабого к сильному. Остальное — по алфавиту. */
+function _типПоряд(t){ const i=ГРУППЫ_СКЛАДА.findIndex(g=>g.k===t); return i<0 ? ГРУППЫ_СКЛАДА.length : i; }
 function sortMats(list){
   return list.slice().sort((a,b)=>{
+    const ta=_типПоряд(a.тип), tb=_типПоряд(b.тип);
+    if(ta!==tb) return ta-tb;
     if(a.тип==='оксид' && b.тип==='оксид'){
       const pa=parseFloat(_matPct(a)), pb=parseFloat(_matPct(b));
       if(isFinite(pa) && isFinite(pb) && pa!==pb) return pa-pb;
@@ -82,14 +95,7 @@ function renderStockBody(){
   if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} на исходе`, 'открыть список', "открытьЗаказ()"));
   // Резервное копирование живёт в Настройках — на Складе не мозолит.
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
-  const groups = [
-    {k:'краска', ic:'🎨', title:'Краска'},
-    {k:'оксид', ic:'🧪', title:'Оксид / активатор'},
-    {k:'пудра', ic:'✨', title:'Порошок'},
-    {k:'смывка', ic:'🧴', title:'Смывка'},
-    {k:'уход', ic:'💆', title:'Уход'},
-  ];
-  groups.forEach(g=>{
+  ГРУППЫ_СКЛАДА.forEach(g=>{
     const items = sortMats(DB.materials.filter(m=>m.тип===g.k));
     if(!items.length) return;
     const lowN = items.filter(m=>m.остаток_г<=m.мин_остаток_г).length;

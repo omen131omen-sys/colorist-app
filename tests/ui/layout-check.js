@@ -2,31 +2,46 @@
    с filename = <проект>/tests/ui/layout-check.js. Перед запуском в корне проекта — сервер с длинной
    очередью (обычный http.server держит 5 соединений, на Windows часть из 13 скриптов отбивается):
      python -c "import http.server as h; h.ThreadingHTTPServer.request_queue_size=64; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, port=8793, bind='127.0.0.1')"
-   открыть http://127.0.0.1:8793/ и загрузить копию её данных (⚙️ → «Восстановить из копии»).
-   Ловит: текст вылезает/обрезан/налезает, плашки вплотную, кнопки в ряд разной высоты,
-   сообщение не закрывает шапку — на всех экранах и шторках, ширины 375/390/430.
-   Ответ «НАРУШЕНИЙ НЕТ» или список. Некоторые шторки ищут материалы с её данных («шаг 1»). */
+   открыть http://127.0.0.1:8793/, загрузить копию её данных (⚙️ → «Восстановить из копии») и выбрать
+   оформление (⚙️ → Оформление): проверяется то, что выбрано, — розовое и «Отлив» гонять отдельно.
+   Ловит: текст вылезает/обрезан/налезает, плашки вплотную, кнопки в ряд разной высоты —
+   на всех экранах и шторках, ширины 375/390/430. Правило «сообщение закрывает шапку» было
+   у «стекла»; в розовом и «Отливе» сообщение нарочно внизу экрана — правило снято.
+   Ответ — строка «проверено N элементов, M экранов, K шторок», затем «НАРУШЕНИЙ НЕТ» или список.
+   Если элементов меньше 50 — «ПРОВЕРКА СЛЕПАЯ»: селекторы разошлись с разметкой, «нарушений нет»
+   ничего бы не значило. Некоторые шторки ищут материалы с её данных («шаг 1»).
+
+   Что обходим: все элементы body, кроме #splash (заставка, к запуску удалена) и #foam (декоративные
+   круги «Отлива», текста нет). Не перечисляем корни (#app, .tabbar, #fabWrap, #sheetBg, #confirmBg,
+   #toast, #dock, #rail) поимённо: прошлый список корней (#phone, #tabbar, #radial) остался от
+   «стеклянной» разметки, перестал совпадать — и проверка отвечала «нарушений нет», не видя
+   ни одного элемента. Новый корень в разметке будет проверен сам, без правки этого файла. */
 async (page) => {
-  // Проверка вёрстки: текст вылезает из рамки, обрезан без многоточия, налезает на соседний текст;
-  // плашки в строках карточек налезают друг на друга; сообщение закрывает шапку целиком.
-  // Все экраны (с прокруткой) и все шторки, на ширине iPhone 375 / 390 / 430.
   // браузер любит держать старые файлы: каждый запрос — с проверкой свежести
   await page.unroute('**/*').catch(() => {});
   await page.route('**/*', route => route.continue({ headers: { ...route.request().headers(), 'cache-control': 'no-cache', pragma: 'no-cache' } }));
-  await page.reload(); await page.waitForTimeout(900);
-  if (await page.evaluate(() => typeof выборМатериала) !== 'function') return 'СТАРЫЕ ФАЙЛЫ — проверка не запускалась';
+  await page.reload(); await page.waitForTimeout(1800);
+  // колЗаказа — из последних переименований: нет её — браузер отдал старые файлы
+  if (await page.evaluate(() => typeof колЗаказа) !== 'function') return 'СТАРЫЕ ФАЙЛЫ — проверка не запускалась';
   const check = () => page.evaluate(() => {
     const out = [];
-    const BOX = '.card,.dark,.pill,.chip,.stat,.step-card,.tab,.fchip,.btn,.cta,.day,.mat,.item,.sheet,.search,.field,.badge,.confirm,.toast,.round,.xbtn,.iconbtn';
+    // контейнеры с фоном или рамкой, внутри которых стоит текст: розовое, затем «Отлив»
+    const BOX = '.card,.chip,.stat,.step-card,.btn,.badge,.sheet,.confirm,.toast,.iconbtn,.alert-chip,.seg,.kv,.sgroup,.srow,.orow,.pick,.tabbar,button,'
+      + '.mc,.sv,.wk,.day,.eq,.esum,.msum,.rgrid,.rk,.mb,.sg,.addsvc,.empty-w,.o-empty';
     const vis = el => { let r = el.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
       for (let p = el.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p);
         if (/(auto|hidden|scroll)/.test(cs.overflow + cs.overflowY + cs.overflowX)) { const b = p.getBoundingClientRect();
           x0 = Math.max(x0, b.left); y0 = Math.max(y0, b.top); x1 = Math.min(x1, b.right); y1 = Math.min(y1, b.bottom); } }
       return { left: x0, top: y0, right: x1, bottom: y1, ok: x1 - x0 > 1 && y1 - y0 > 1 }; };
-    const leaf = [...document.querySelectorAll('#phone *')].filter(el => {
+    // закрытые окна лежат в разметке всегда — их текст не считаем
+    const скрыт = el => el.closest('#splash, #foam, .sheet-bg:not(.open), .confirm-bg:not(.open), .toast:not(.show)');
+    // открыто окно — экран под ним закрыт вуалью: проверяем только окна, иначе нарушение экрана
+    // повторялось бы в каждой шторке
+    const окно = document.querySelector('#sheetBg.open, #confirmBg.open') ? 1 : 0;
+    const все = [...document.querySelectorAll('body *')].filter(el => !скрыт(el) && (!окно || el.closest('#sheetBg, #confirmBg, #toast')));
+    const leaf = все.filter(el => {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') return false;
-      if (el.closest('.sheet-bg:not(.open), .radial:not(.open), .confirm-bg:not(.open), .toast:not(.show)')) return false;
       return [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && vis(el).ok;
     });
     const name = el => '«' + [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ').slice(0, 26) + '»';
@@ -35,42 +50,51 @@ async (page) => {
       if (cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible') out.push('обрезан ' + name(el));
       const own = el.parentElement && el.parentElement.closest(BOX);
       if (own) { const b = own.getBoundingClientRect();
-        if (r.left < b.left - 1 || r.right > b.right + 1) out.push('вылезает ' + name(el) + ' из .' + own.className.split(' ')[0]); }
+        if (r.left < b.left - 1 || r.right > b.right + 1) out.push('вылезает ' + name(el) + ' из ' + (own.className ? '.' + own.className.split(' ')[0] : own.tagName.toLowerCase())); }
       if (el.matches(BOX) && el.scrollWidth > el.clientWidth + 1) out.push('шире плашки ' + name(el));
     }
-    // таб-бар и висящие кнопки склада (.dock) — свои слои: список проходит под ними нарочно
-    const layer = e => e.closest('#tabbar') ? 1 : e.closest('.dock') ? 6 : e.closest('#sheetBg') ? 2 : e.closest('#radial') ? 3 : e.closest('#toast') ? 4 : e.closest('#confirmBg') ? 5 : 0;
-    const textRect = el => { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); const v = vis(el);
-      return { left: Math.max(r.left, v.left), top: Math.max(r.top, v.top), right: Math.min(r.right, v.right), bottom: Math.min(r.bottom, v.bottom) }; };
+    // свои слои: шапка (sticky), таб-бар и нижние кнопки, меню и шкала «Отлива» висят над списком —
+    // список проходит под ними нарочно; окна — поверх всего
+    const layer = e => e.closest('header.top') ? 7 : e.closest('.tabbar') ? 1 : e.closest('#fabWrap') ? 6 : e.closest('#dock') ? 3
+      : e.closest('#rail') ? 8 : e.closest('#sheetBg') ? 2 : e.closest('#toast') ? 4 : e.closest('#confirmBg') ? 5 : 0;
+    // по строке текста отдельно: у слова, перенесённого на вторую строку, общая рамка двух строк
+    // накрывает соседний текст первой строки, хотя буквы не встречаются
+    const textRects = el => { const rg = document.createRange(); rg.selectNodeContents(el); const v = vis(el);
+      return [...rg.getClientRects()].filter(r => r.width && r.height).map(r => ({ left: Math.max(r.left, v.left), top: Math.max(r.top, v.top), right: Math.min(r.right, v.right), bottom: Math.min(r.bottom, v.bottom) })); };
+    const рамки = leaf.map(textRects), слои = leaf.map(layer);
+    const встреча = (ra, rb) => Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) > 2 && Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top) > 2;
     for (let i = 0; i < leaf.length; i++) for (let j = i + 1; j < leaf.length; j++) {
-      const a = leaf[i], b = leaf[j]; if (a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue;
-      const ra = textRect(a), rb = textRect(b);
-      const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (ix > 2 && iy > 2) out.push('наложение ' + name(a) + ' × ' + name(b));
+      const a = leaf[i], b = leaf[j]; if (слои[i] !== слои[j] || a.contains(b) || b.contains(a)) continue;
+      if (рамки[i].some(ra => рамки[j].some(rb => встреча(ra, rb)))) out.push('наложение ' + name(a) + ' × ' + name(b));
     }
-    document.querySelectorAll('.mat .row, .work .head, .svc .row, .cap, .hello, .gauge, .top, .item, .bar .l, .kv').forEach(row => {
-      const kids = [...row.querySelectorAll(':scope > *, .val > div')].filter(k => k.getBoundingClientRect().width > 0 && !k.matches('svg'));
+    // строки: части одной строки не налезают друг на друга и не уходят за её край
+    // (шапка розового — не строка: шестерёнка в ней стоит поверх, абсолютно)
+    все.filter(el => el.matches('.row, .srow, .orow, .kv, .cap, .mc .hd, .mc .row, .sv, .wk .hd, .wk .ft, .eq')).forEach(row => {
+      const kids = [...row.children].filter(k => k.getBoundingClientRect().width > 0 && !k.matches('svg'));
       for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
-        if (kids[i].contains(kids[j]) || kids[j].contains(kids[i])) continue;
-        const ra = kids[i].matches('.val, .val > div') ? textRect(kids[i]) : kids[i].getBoundingClientRect();
-        const rb = kids[j].matches('.val, .val > div') ? textRect(kids[j]) : kids[j].getBoundingClientRect();
+        const ra = kids[i].getBoundingClientRect(), rb = kids[j].getBoundingClientRect();
         if (Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) > 1 && Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top) > 1)
           out.push('налезают ' + (kids[i].className || kids[i].tagName) + ' × ' + (kids[j].className || kids[j].tagName) + ' в .' + row.className.split(' ')[0]);
       }
       const b = row.getBoundingClientRect();
-      [...row.children].forEach(k => { const r = k.getBoundingClientRect(); if (r.width && r.right > b.right + 1) out.push('за край .' + row.className.split(' ')[0] + ': ' + (k.className || k.tagName)); });
+      // повёрнутое (стрелка ▸ раскрытой группы) не меряем: рамка после поворота шире самого значка
+      [...row.children].forEach(k => { if (getComputedStyle(k).transform !== 'none') return;
+        const r = k.getBoundingClientRect(); if (r.width && r.right > b.right + 1) out.push('за край .' + row.className.split(' ')[0] + ': ' + (k.className || k.tagName)); });
     });
-    // плашки (фон или рамка), стоящие вплотную или налезающие на соседнюю плашку: зазор меньше 4 px
+    // плашки (фон или рамка), стоящие вплотную или налезающие на соседнюю плашку: зазор меньше 4 px;
+    // полоски, шкалы и прядь «Отлива» — не плашки, они вплотную нарочно
     const плашка = el => {
-      if (el.closest('.bg, svg, .ticks, .levels, .tscale, .months, .bar, .grab')) return false;
+      if (el.closest('svg, .bar, .grab, .strand, .trk, .tick, #rail, .puck')) return false;
       const r = el.getBoundingClientRect(); if (r.width < 24 || r.height < 20) return false;
       if (!vis(el).ok) return false;
       const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false;
       const a = (cs.backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]); const alpha = a.length > 3 ? +a[3] : 1;
-      return alpha > 0.02 || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none';
+      // внутренняя тень (inset) — это линия-разделитель строк списка в «Отливе», не плашка
+      const тень = cs.boxShadow !== 'none' && cs.boxShadow.split(/,(?![^(]*\))/).some(s => !/inset/.test(s));
+      return alpha > 0.02 || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || тень;
     };
     const именем = el => (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : el.tagName.toLowerCase()) + ' «' + (el.textContent || '').trim().slice(0, 22) + '»';
-    document.querySelectorAll('#phone *').forEach(p => {
+    все.forEach(p => {
       const kids = [...p.children].filter(плашка);
       for (let i = 0; i < kids.length - 1; i++) {
         const a = kids[i].getBoundingClientRect(), b = kids[i + 1].getBoundingClientRect();
@@ -80,29 +104,41 @@ async (page) => {
       }
     });
     // кнопки в одном ряду — одной высоты
-    document.querySelectorAll('#phone *').forEach(p => {
+    все.forEach(p => {
       const cs = getComputedStyle(p); if (cs.display !== 'flex' && cs.display !== 'grid') return;
-      const btns = [...p.children].filter(k => k.matches('.btn, .cta') && k.getBoundingClientRect().width > 0 && vis(k).ok);
+      const btns = [...p.children].filter(k => k.matches('.btn') && k.getBoundingClientRect().width > 0 && vis(k).ok);
       for (let i = 0; i < btns.length - 1; i++) {
         const a = btns[i].getBoundingClientRect(), b = btns[i + 1].getBoundingClientRect();
         if (Math.abs(a.top - b.top) < a.height && Math.abs(a.height - b.height) > 2)
           out.push(`кнопки разной высоты: «${btns[i].textContent.trim().slice(0, 18)}» ${Math.round(a.height)} / «${btns[i + 1].textContent.trim().slice(0, 18)}» ${Math.round(b.height)}`);
       }
     });
-    return [...new Set(out)];
+    return { out: [...new Set(out)], n: leaf.length, окно };
   });
   const res = {};
+  let N = 0; const экраны = new Set(), шторки = new Set();
+  const учесть = (key, r, шторка) => {
+    r.out.forEach(x => (res[key] = res[key] || new Set()).add(x));
+    N += r.n; if (r.n) (шторка ? (r.окно && шторки.add(key)) : экраны.add(key));
+  };
+  // прокручивается вся страница (window), а не внутренний контейнер
+  const прокрутить = () => page.evaluate(() => { const y = scrollY; scrollBy(0, 600); return scrollY > y; });
   for (const W of [375, 390, 430]) {
     await page.setViewportSize({ width: W, height: 844 });
-    for (const tab of ['stock', 'services', 'works', 'expenses', 'report', 'settings']) {
-      await page.evaluate(t => { closeSheet(); закрытьМеню(); _кат = 'все'; go(t); }, tab);
+    // Работы, Расход и Отчёт — за текущий месяц и за всё время: копия данных обычно старше месяца,
+    // и одним текущим месяцем проверялся бы только пустой экран
+    const вкладки = [['stock'], ['services'], ['works', 'month'], ['works', 'all'], ['expenses', 'month'], ['expenses', 'all'],
+      ['report', 'month'], ['report', 'all'], ['settings']];
+    for (const [tab, период] of вкладки) {
+      await page.evaluate(([t, п]) => { closeSheet(); closeConfirm(); if (п) { _wPeriod = _expPeriod = _repPeriod = п; } go(t); }, [tab, период]);
       await page.waitForTimeout(450);
+      const key = W + ' ' + tab + (период === 'all' ? ' (всё время)' : '');
       for (let k = 0; k < 14; k++) {
-        (await check()).forEach(x => (res[W + ' ' + tab] = res[W + ' ' + tab] || new Set()).add(x));
-        const more = await page.evaluate(() => { const s = document.getElementById('screen'); const y = s.scrollTop; s.scrollTop += 600; return s.scrollTop > y; });
-        if (!more) break; await page.waitForTimeout(120);
+        учесть(key, await check(), false);
+        if (!(await прокрутить())) break; await page.waitForTimeout(120);
       }
     }
+    await page.evaluate(() => { _wPeriod = _expPeriod = _repPeriod = 'month'; });
     const sheets = {
       material: "matSheet(sortMats(DB.materials)[0].id)",
       materialLong: "matSheet(DB.materials.find(m=>m.нетто_г>=1000).id)",
@@ -111,8 +147,10 @@ async (page) => {
       incomingParsed: "_inc=null; incomingSheet(); document.getElementById('inc_text').value='Кислотная смывка шаг 1 1 шт 1500\\nLumia 7.34 2 шт 1784\\nОксид 6% 1 уп 450\\n9.99 1 шт 800'; _inc.text=document.getElementById('inc_text').value; incParse()",
       newWorkLong: "newWork(); document.getElementById('nw_formula').value='Кислотная смывка шаг 1 (30гр) + пигмент синий (2гр)'; parseFormula(); _nw.lines.forEach((l,i)=>{ if(!l.материал_id){ l.материал_id=DB.materials.find(m=>/шаг 1/.test(m.название)).id; } }); drawNewWork()",
       editMaterial: "editMaterial(DB.materials[0].id)", service: "svcSheet(DB.services[1].id)",
-      editService: "editService(DB.services[1].id)", work: "workSheet(DB.works[DB.works.length-1].id)", expense: "editExpense()",
-      norms: "нормыSheet()", equipment: "equipSheet()", order: "открытьЗаказ()", menu: "открытьМеню()",
+      editService: "editService(DB.services[1].id)",
+      // в «Отливе» подробности работы — своя раскладка в общей шторке
+      work: "const w=DB.works[DB.works.length-1].id; отлив() ? Отлив.работа(w) : workSheet(w)", expense: "editExpense()",
+      norms: "нормыSheet()", equipment: "equipSheet()", order: "открытьЗаказ()", theme: "оформлениеSheet()",
       orderMarked: "открытьЗаказ(); Object.keys(_зак.выбор).forEach(k=>{_зак.выбор[k]=true;_зак.кол[k]=12;}); перерисоватьЗаказ()",
       supplierNew: "поставщикSheet(null,'Schwarzkopf','заказ')",
       supplierWa: "поставщикSheet(); каналПоставщика('wa')",
@@ -123,30 +161,21 @@ async (page) => {
       confirm: "confirmDo('Удалить ВСЕ данные учёта? На сервере они тоже будут стёрты. Отменить нельзя — только восстановить из копии.', ()=>{}, 'Удалить всё')",
     };
     for (const [k, js] of Object.entries(sheets)) {
-      await page.evaluate(`closeSheet(); closeConfirm(); закрытьМеню(); go('stock'); ${js}`);
+      await page.evaluate(`closeSheet(); closeConfirm(); go('stock'); { ${js} }`);
       await page.waitForTimeout(650);
+      const key = W + ' шторка ' + k;
       for (let s = 0; s < 10; s++) {
-        (await check()).forEach(x => (res[W + ' шторка ' + k] = res[W + ' шторка ' + k] || new Set()).add(x));
+        учесть(key, await check(), true);
         const more = await page.evaluate(() => { const s = document.getElementById('sheetBody'); const y = s.scrollTop; s.scrollTop += 400; return s.scrollTop > y; });
         if (!more) break; await page.waitForTimeout(120);
       }
     }
     await page.evaluate(() => closeConfirm());
   }
-  // сообщение поверх шапки — в отдельном окне без подмены даты (с ней анимации замирают)
-  const ctx2 = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
-  const p2 = await ctx2.newPage(); await p2.goto(page.url()); await p2.waitForTimeout(800);
-  for (const W of [375, 390, 430]) {
-    await p2.setViewportSize({ width: W, height: 844 });
-    await p2.evaluate(() => { closeSheet(); go('works'); }); await p2.waitForTimeout(800);
-    await p2.evaluate(() => toast('Формула распознана, уточните 2 строки')); await p2.waitForTimeout(500);
-    const t = await p2.evaluate(() => { const a = document.getElementById('toast').getBoundingClientRect(), b = document.querySelector('.top').getBoundingClientRect();
-      return { covers: a.top <= b.top && a.bottom >= b.bottom && a.left <= b.left + 4 && a.right >= b.right - 4, a: [a.top, a.bottom], b: [b.top, b.bottom] }; });
-    if (!t.covers) res[W + ' сообщение'] = new Set(['не закрывает шапку: ' + JSON.stringify(t)]);
-  }
-  await ctx2.close();
-  await page.evaluate(() => { closeSheet(); закрытьМеню(); });
+  await page.evaluate(() => { closeSheet(); closeConfirm(); go('stock'); });
   await page.setViewportSize({ width: 390, height: 844 });
+  const итог = `проверено ${N} элементов, ${экраны.size} экранов, ${шторки.size} шторок`;
+  if (N < 50) return 'ПРОВЕРКА СЛЕПАЯ: ' + итог + ' — селекторы не совпали с разметкой, результат ничего не значит';
   const o = {}; for (const k in res) if (res[k].size) o[k] = [...res[k]];
-  return Object.keys(o).length ? JSON.stringify(o, null, 1) : 'НАРУШЕНИЙ НЕТ';
+  return итог + '\n' + (Object.keys(o).length ? JSON.stringify(o, null, 1) : 'НАРУШЕНИЙ НЕТ');
 }

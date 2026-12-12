@@ -152,7 +152,12 @@ header.top .o-date{order:-1}
 .strand i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;min-width:6px;
   background:linear-gradient(180deg,var(--c2),var(--c) 55%,var(--c1));box-shadow:0 1px 1px rgb(0 0 0 / .15)}
 .mc .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;min-width:0}
-.mc .st{flex:1 1 auto;text-align:right;font-size:12.5px;color:var(--ink);white-space:nowrap}
+/* подпись переносится, а не режется многоточием: в «хватит на 10 меся…» пропал бы сам срок.
+   Не влезла рядом с граммами — уходит целиком на свою строку (.row переносится), и только там,
+   если и строки мало (карточка в полэкрана на 375–390), делится на две. Подпись, зажатая рядом
+   с граммами, на 375 рассыпалась бы столбиком в три строки «хватит / на 10 / месяцев».
+   balance делит поровну: «хватит на / 10 месяцев», а не «хватит на 10 / месяцев» */
+.mc .st{flex:1 1 auto;text-align:right;font-size:12.5px;color:var(--ink);text-wrap:balance}
 .mc.low .st,.mc.gone .st{color:var(--ink);font-weight:600}
 .mc.gone .code .num,.mc.gone .g{color:var(--slate)}
 .mc.gone .strand i{display:none}

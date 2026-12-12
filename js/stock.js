@@ -435,5 +435,5 @@ function saveMaterialW(id){
   _stockOpen[obj.тип]=true; _stockQuery='';
   save(); closeSheet(); go('stock'); toast('Сохранено');
 }
-function delMaterial(id){ confirmDo('Удалить расходник?', ()=>{
+function delMaterial(id){ confirmDo('Удалить материал?', ()=>{
   DB.materials=DB.materials.filter(m=>m.id!==id); save(); closeSheet(); go('stock'); toast('Удалено'); }); }

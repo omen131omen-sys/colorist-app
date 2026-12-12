@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const ЦЕХА = ['core', 'costing', 'store', 'parser', 'stock', 'order', 'sync', 'otliv'];
+const ЦЕХА = ['core', 'costing', 'store', 'parser', 'stock', 'order', 'expenses', 'sync', 'otliv'];
 
 function loadApp(db) {
   const mem = {};

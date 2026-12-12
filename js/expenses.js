@@ -27,7 +27,7 @@ function renderExpenses(){
     <span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a3.7 3.7 0 0 0-5 5l-6 6 2 2 6-6a3.7 3.7 0 0 0 5-5l-2.2 2.2-2-2Z"/></svg></span>
     <div class="grow"><div class="title">Оборудование</div><div class="sm muted">${(DB.equipment||[]).length} поз. · вложено ${money(equipTotal())}</div></div>
     <span style="color:var(--muted)">›</span></div>`;
-  if(!list.length) return h+`<div class="empty"><div class="em">🧾</div><div class="sm">За период трат нет. Нажми «＋ Добавить расход».</div></div>`;
+  if(!list.length) return h+`<div class="empty"><div class="em">🧾</div><div class="sm">За период трат нет</div></div>`;
   // группировка по дням
   const byDay={}; list.forEach(e=>{ (byDay[e.дата]=byDay[e.дата]||[]).push(e); });
   Object.keys(byDay).sort((a,b)=>b.localeCompare(a)).forEach(day=>{

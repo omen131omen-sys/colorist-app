@@ -32,14 +32,12 @@ js/                 код по цехам, порядок подключени�
 sw.js               service worker: офлайн-кэш; список ASSETS и номер CACHE
 manifest.json       манифест PWA; icon180/512.png — иконки
 voice-test.html     отдельная страница «формула голосом» (⚙️ → Тест голоса); данные только читает
-fonts/              шрифты офлайн (README.md внутри): Onest и Prata — «Отлив»;
-                    Jost и Manrope — только demo/ и proto/, приложение их не грузит
+fonts/              шрифты офлайн (README.md внутри): Onest и Prata — «Отлив»
 tests/              автотесты логики (node --test) + tests/ui/layout-check.js — проверка вёрстки
                     через Playwright (не node --test), см. development.md
 demo/               демо для показа ссылкой: своя старая «стеклянная» оболочка (skin.*), выдуманные
                     данные, сборка node demo/build.js → demo/dist/ (вне git)
-proto/              HTML-макеты дизайна Склада и «Отлива» (sklad-v3…v11b, otliv.html, compare.html),
-                    reels-notes.md — заметки по дизайну. Не часть приложения
+макеты дизайна — в ветке `макеты`
 server/             серверная часть: server/sync/server.js (Node, одна база по ключу), unit-файл,
                     nginx-конфиг, install-nginx.sh; см. workshops/server.md
 docs/               эта документация; docs/plans/ — ТЗ прошлых этапов
@@ -48,9 +46,10 @@ docs/               эта документация; docs/plans/ — ТЗ про
 data/backups/       JSON-копии базы мастерицы (реальные данные); data/proto.json — база для макетов;
                     data/sheets/ — исходные Excel склада
 private/            деловые заметки (business.md), скриншоты экранов, записи
-archive/            монолит index.html и sw.js до разбиения (2026-10-30), эталон поведения
+archive/            монолит index.html и sw.js до разбиения (2026-10-30), эталон поведения;
+                    glass-app-2026-11/ — копия «стеклянной» версии приложения
 server/onecommand.txt  доступ к серверу
-demo/dist/, proto/_glass/  сборка демо и копия «стеклянной» версии приложения
+demo/dist/          сборка демо
 .playwright-mcp/    скрипты и логи консоли от проверок в браузере
 ```
 

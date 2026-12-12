@@ -4,8 +4,6 @@
 
 | Файл | Шрифт | Начертания | Источник |
 |---|---|---|---|
-| `jost-cyrillic.woff2`, `jost-latin.woff2` | Jost (цифры, заголовки) | 200–500, вариативный | Google Fonts |
-| `manrope-cyrillic.woff2`, `manrope-latin.woff2` | Manrope (текст) | 400–700, вариативный | Google Fonts |
 | `onest-cyrillic.woff2`, `onest-latin.woff2` | Onest (текст оформления «Отлив») | 200–800, вариативный | Google Fonts |
 | `prata-cyrillic.woff2`, `prata-latin.woff2` | Prata (крупные цифры «Отлива») | 400 | Google Fonts |
 
@@ -14,5 +12,5 @@
 
 В приложении шрифты грузит только `css/otliv.css` — Onest и Prata, его `unicode-range` совпадает
 с этими подмножествами; розовое (`css/app.css`) на системных шрифтах, `@font-face` в нём нет.
-Jost и Manrope приложение не грузит: их используют только `demo/` (берёт их с Google Fonts,
-см. `demo/build.js`) и макеты `proto/` (Manrope отсюда — `proto/sklad-*.html`).
+Jost и Manrope приложение не грузит: их файлы переехали в ветку `макеты` вместе с макетами дизайна;
+`demo/` берёт оба шрифта с Google Fonts (см. `demo/build.js`).

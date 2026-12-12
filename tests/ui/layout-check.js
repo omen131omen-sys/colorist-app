@@ -7,7 +7,9 @@
    Ловит: текст вылезает/обрезан/налезает, плашки вплотную, кнопки в ряд разной высоты —
    на всех экранах и шторках, ширины 375/390/430. Правило «сообщение закрывает шапку» было
    у «стекла»; в розовом и «Отливе» сообщение нарочно внизу экрана — правило снято.
-   Ответ — строка «проверено N элементов, M экранов, K шторок», затем «НАРУШЕНИЙ НЕТ» или список.
+   Ответ — строка «проверено N элементов, M экранов, K шторок из L», затем «НАРУШЕНИЙ НЕТ» или список.
+   L — все шторки из sheets на всех ширинах; не открывшаяся — нарушение «не открылась шторка …»
+   под ключом ширины (с текстом ошибки, если вызов упал).
    Если элементов меньше 50 — «ПРОВЕРКА СЛЕПАЯ»: селекторы разошлись с разметкой, «нарушений нет»
    ничего бы не значило. Некоторые шторки ищут материалы с её данных («шаг 1»).
 
@@ -116,7 +118,7 @@ async (page) => {
     return { out: [...new Set(out)], n: leaf.length, окно };
   });
   const res = {};
-  let N = 0; const экраны = new Set(), шторки = new Set();
+  let N = 0, всегоШторок = 0; const экраны = new Set(), шторки = new Set();
   const учесть = (key, r, шторка) => {
     r.out.forEach(x => (res[key] = res[key] || new Set()).add(x));
     N += r.n; if (r.n) (шторка ? (r.окно && шторки.add(key)) : экраны.add(key));
@@ -160,21 +162,28 @@ async (page) => {
       server: "localStorage.setItem('colorist_sync', JSON.stringify({url:'https://sync.invalid', key:'x'})); серверSheet(); localStorage.removeItem('colorist_sync')",
       confirm: "confirmDo('Удалить ВСЕ данные учёта? На сервере они тоже будут стёрты. Отменить нельзя — только восстановить из копии.', ()=>{}, 'Удалить всё')",
     };
+    всегоШторок += Object.keys(sheets).length;
     for (const [k, js] of Object.entries(sheets)) {
-      await page.evaluate(`closeSheet(); closeConfirm(); go('stock'); { ${js} }`);
+      // вызов с опечаткой в имени функции бросает ошибку — ловим, иначе падает вся проверка
+      const ошибка = await page.evaluate(`closeSheet(); closeConfirm(); go('stock'); { ${js} }`).then(() => '', e => e.message.split('\n')[0]);
       await page.waitForTimeout(650);
       const key = W + ' шторка ' + k;
+      let открылась = false;
       for (let s = 0; s < 10; s++) {
-        учесть(key, await check(), true);
+        const r = await check(); if (r.окно) открылась = true;
+        учесть(key, r, true);
         const more = await page.evaluate(() => { const s = document.getElementById('sheetBody'); const y = s.scrollTop; s.scrollTop += 400; return s.scrollTop > y; });
         if (!more) break; await page.waitForTimeout(120);
       }
+      // без этого не открывшаяся шторка (переименовали функцию, в копии нет «шаг 1») лишь тихо
+      // уменьшала бы число в итоге
+      if (!открылась) (res[W] = res[W] || new Set()).add('не открылась шторка ' + k + (ошибка ? ': ' + ошибка : ''));
     }
     await page.evaluate(() => closeConfirm());
   }
   await page.evaluate(() => { closeSheet(); closeConfirm(); go('stock'); });
   await page.setViewportSize({ width: 390, height: 844 });
-  const итог = `проверено ${N} элементов, ${экраны.size} экранов, ${шторки.size} шторок`;
+  const итог = `проверено ${N} элементов, ${экраны.size} экранов, ${шторки.size} шторок из ${всегоШторок}`;
   if (N < 50) return 'ПРОВЕРКА СЛЕПАЯ: ' + итог + ' — селекторы не совпали с разметкой, результат ничего не значит';
   const o = {}; for (const k in res) if (res[k].size) o[k] = [...res[k]];
   return итог + '\n' + (Object.keys(o).length ? JSON.stringify(o, null, 1) : 'НАРУШЕНИЙ НЕТ');

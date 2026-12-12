@@ -131,8 +131,9 @@ function delWork(id){
     const w=DB.works.find(x=>x.id===id);
     // возврат на склад — только если работа реально списывалась
     if(w && !w.без_склада){
-      (w.шаги||[]).forEach(s=>{ const m=mById(s.материал_id); if(m)m.остаток_г=округлиГ(m.остаток_г+спис(s));
-        const ox=mById(s.оксид_id); if(ox)ox.остаток_г=округлиГ(ox.остаток_г+(s.факт_оксида||0)); });
+      вернутьШаги(w.шаги, DB.materials);
+      // легаси-шаги «краска + оксид» (issues №15): оксид возвращает только удаление
+      (w.шаги||[]).forEach(s=>{ const ox=mById(s.оксид_id); if(ox)ox.остаток_г=округлиГ(ox.остаток_г+(s.факт_оксида||0)); });
     }
     DB.works=DB.works.filter(x=>x.id!==id); save(); closeSheet(); go('works'); toast((w&&w.без_склада)?'Удалено':'Удалено, склад пополнен');
   });
@@ -304,9 +305,7 @@ function saveWork(){
   if(_nw._editId){
     const orig=DB.works.find(x=>x.id===_nw._editId);
     if(orig){
-      if(!orig.без_склада){
-        (orig.шаги||[]).forEach(st=>{ const m=mById(st.материал_id); if(m)m.остаток_г=округлиГ(m.остаток_г+спис(st)); });
-      }
+      if(!orig.без_склада) вернутьШаги(orig.шаги, DB.materials);
       DB.works=DB.works.filter(x=>x.id!==_nw._editId);
     }
   }
@@ -316,16 +315,8 @@ function saveWork(){
     нормы, цена:_nw.цена||0, формула:_nw.формула||'', без_склада:noStock };
   w.себестоимость=calcCost({шаги, нормы}, DB.materials);
   w.маржа=w.цена-w.себестоимость;
-  let zeroed=0;
-  if(!noStock){
-    // Запоминаем, сколько ушло СО СКЛАДА, а не сколько просила формула: при нехватке
-    // остаток упирается в ноль. Без этого удаление работы вернуло бы полную цифру
-    // и дорисовало на склад граммы, которых там никогда не было.
-    шаги.forEach(st=>{ const m=mById(st.материал_id); if(!m){ st.списано=0; return; }
-      if(st.факт_граммы>m.остаток_г) zeroed++;
-      st.списано=Math.min(st.факт_граммы, m.остаток_г);
-      m.остаток_г=округлиГ(m.остаток_г-st.списано); });
-  }
+  // в шагах остаётся `списано` — сколько ушло со склада на деле (см. списатьШаги в costing.js)
+  const zeroed = noStock ? 0 : списатьШаги(шаги, DB.materials);
   const wasEdit=!!_nw._editId;
   const былП=_wPeriod, былМ=_monthOff;   // работа задним числом иначе пропала бы из фильтра
   _wPeriod=periodShowing(w.дата, _wPeriod);

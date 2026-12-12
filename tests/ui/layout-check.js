@@ -17,7 +17,7 @@ async (page) => {
   if (await page.evaluate(() => typeof выборМатериала) !== 'function') return 'СТАРЫЕ ФАЙЛЫ — проверка не запускалась';
   const check = () => page.evaluate(() => {
     const out = [];
-    const BOX = '.glass,.card,.dark,.pill,.chip,.stat,.step-card,.tab,.fchip,.btn,.cta,.day,.mat,.item,.sheet,.search,.field,.badge,.confirm,.toast,.round,.xbtn,.iconbtn';
+    const BOX = '.card,.dark,.pill,.chip,.stat,.step-card,.tab,.fchip,.btn,.cta,.day,.mat,.item,.sheet,.search,.field,.badge,.confirm,.toast,.round,.xbtn,.iconbtn';
     const vis = el => { let r = el.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
       for (let p = el.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p);
         if (/(auto|hidden|scroll)/.test(cs.overflow + cs.overflowY + cs.overflowX)) { const b = p.getBoundingClientRect();

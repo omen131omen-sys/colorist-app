@@ -76,8 +76,11 @@ node --test
 ## Проверка в браузере
 
 ```
-python -m http.server 8793
+python -c "import http.server as h; h.ThreadingHTTPServer.request_queue_size=64; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, port=8793, bind='127.0.0.1')"
 ```
+
+Очередь — 64 соединения: голый `python -m http.server` держит 5, и на Windows часть из 13 скриптов
+отбивается (`ERR_CONNECTION_REFUSED`, «… is not defined») — похоже на поломку приложения, а это сервер.
 
 → http://127.0.0.1:8793/ → ⚙️ → «Восстановить из копии» → файл из `data/backups/`.
 Service worker на http не регистрируется — это нормально. Порт 8765 на этой машине занят другим проектом.

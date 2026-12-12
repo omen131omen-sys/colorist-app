@@ -10,5 +10,9 @@
 | `prata-cyrillic.woff2`, `prata-latin.woff2` | Prata (крупные цифры «Отлива») | 400 | Google Fonts |
 
 Все шрифты — под лицензией SIL Open Font License 1.1 (https://openfontlicense.org): можно встраивать
-и распространять вместе с приложением. Подмножества — кириллица и латиница, как их отдаёт Google Fonts;
-`unicode-range` в `css/app.css` и `css/otliv.css` совпадает с этими подмножествами.
+и распространять вместе с приложением. Подмножества — кириллица и латиница, как их отдаёт Google Fonts.
+
+В приложении шрифты грузит только `css/otliv.css` — Onest и Prata, его `unicode-range` совпадает
+с этими подмножествами; розовое (`css/app.css`) на системных шрифтах, `@font-face` в нём нет.
+Jost и Manrope приложение не грузит: их используют только `demo/` (берёт их с Google Fonts,
+см. `demo/build.js`) и макеты `proto/` (Manrope отсюда — `proto/sklad-*.html`).

@@ -183,6 +183,15 @@ async function syncNow(){
 function базаПуста(db){
   return !db || !((db.materials||[]).length || (db.works||[]).length || (db.services||[]).length);
 }
+/* «Подключить» заменяет базу телефона серверной. Молча — только когда терять нечего: на телефоне
+   пусто (новый телефон), на сервере пусто, или это одна и та же база. Иначе спрашиваем: копия,
+   восстановленная без интернета, пропадала при подключении без вопроса. Метка времени — не
+   содержание: та же копия, сохранённая в другой момент, остаётся той же. */
+function нужноСпроситьПриПодключении(local, remote){
+  if(базаПуста(local) || базаПуста(remote)) return false;
+  const без=db=>{ const x={...db}; delete x._updatedAt; return x; };
+  return !_same(без(local), без(remote));
+}
 /* Заменить свою базу серверной. Без save(): метка и база остаются серверными, а scheduleSync
    тут же отправил бы её обратно. */
 function взятьСервер(remote){
@@ -216,14 +225,18 @@ async function connectSync(){
   if(location.protocol==='https:' && /^http:\/\//i.test(url))
     url='https://'+url.slice(7);                                  // http с https-страницы браузер заблокирует
   toast('Проверяю связь…');
-  localStorage.removeItem(SYNC_FORCE_KEY); localStorage.removeItem(SYNC_BASE_KEY);   // новое подключение — с чистого листа
+  // Настройки сервера пишем, только когда подключаемся: отказ на вопросе ничего не должен менять.
+  const подключить=()=>{
+    localStorage.removeItem(SYNC_FORCE_KEY); localStorage.removeItem(SYNC_BASE_KEY);   // новое подключение — с чистого листа
+    localStorage.setItem(SYNC_KEY, JSON.stringify({url,key}));
+  };
   // При подключении сервер — источник истины: если там есть данные, берём их
   // (иначе свежеустановленное приложение затёрло бы учёт своей пустой базой).
   try{
     const r=await fetch(url+'/data', {headers:{'X-Key':key}});
     if(r.status===401) throw new Error('неверный ключ');
     if(r.status===404){ // сервер пуст — заливаем своё
-      localStorage.setItem(SYNC_KEY, JSON.stringify({url,key}));
+      подключить();
       const ok=await pushSync();
       if(!ok) throw new Error(_sync.err||'нет связи');
       toast('Подключено, данные сохранены на сервер ✓'); go('settings'); return;
@@ -231,11 +244,32 @@ async function connectSync(){
     if(!r.ok) throw new Error('HTTP '+r.status);
     const remote=await r.json();
     if(!remote || !remote.db || !Array.isArray(remote.db.materials)) throw new Error('на сервере не данные учёта');
-    localStorage.setItem(SYNC_KEY, JSON.stringify({url,key}));
-    DB=remote.db; мигрируй();
-    localStorage.setItem(KEY, JSON.stringify(DB));
-    markSynced(JSON.stringify(remote.db));
-    go('settings'); toast('Подключено, данные загружены с сервера ✓');
+    const взять=()=>{
+      подключить();
+      DB=remote.db; мигрируй();
+      localStorage.setItem(KEY, JSON.stringify(DB));
+      markSynced(JSON.stringify(remote.db));
+      go('settings'); toast('Подключено, данные загружены с сервера ✓');
+    };
+    if(!нужноСпроситьПриПодключении(DB, remote.db)) return взять();
+    const s=remote.db, n=a=>(a||[]).length;
+    const сколько=(k,a,b,c)=>n(s[k])+' '+plural(n(s[k]),a,b,c);
+    let взяли=false;
+    confirmDo(`На сервере уже есть учёт: ${сколько('materials','материал','материала','материалов')}, ${
+      сколько('works','работа','работы','работ')}, ${сколько('expenses','трата','траты','трат')}. Взять его? Текущие данные на телефоне заменятся.`,
+      ()=>{ взяли=true; взять(); closeSheet(); }, 'Взять с сервера');
+    // Об отмене confirmDo не сообщает (core.js общий для всех окон): окно закрылось, а «Взять» не
+    // нажали — значит, отмена. Шторка с адресом и ключом остаётся: кнопка закрывает её, только
+    // когда сервер подключён, — передумает, нажмёт «Подключить» ещё раз, не вводя заново.
+    const bg=document.getElementById('confirmBg');
+    if(bg){
+      const послеКлика=()=>{
+        if(bg.classList.contains('open')) return;          // нажали в окне мимо кнопок
+        bg.removeEventListener('click', послеКлика);
+        if(!взяли) toast('Не подключено');
+      };
+      bg.addEventListener('click', послеКлика);
+    }
   }catch(e){
     _sync.err=(e&&e.message)||'нет связи';
     go('settings'); toast('Не удалось: '+_sync.err);

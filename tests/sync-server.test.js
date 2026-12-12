@@ -122,3 +122,67 @@ test('флаг «взять с сервера» ставится только п
   без.run('load()');
   assert.equal(без.run('localStorage.getItem("colorist_sync_take")'), null, 'сервер не подключён');
 });
+
+/* ---------- «Подключить»: спросить, прежде чем заменить непустую базу телефона ---------- */
+const ТЕЛЕФОН = emptyDB({
+  _updatedAt: 300,
+  materials: [mat('m9', 'HS', 'Краска 9.2', 'краска', 93, 892, 70)],
+  works: [{ id: 'w9', дата: '2026-09-23', шаги: [], цена: 2500 }],
+});
+
+test('решение «спрашивать»: пусто тут или там — нет; то же по содержанию — нет; иначе — да', () => {
+  const app = loadApp();
+  const спросить = (l, r) => app.run('нужноСпроситьПриПодключении(__arg.l, __arg.r)', { l, r });
+  assert.equal(спросить(emptyDB(), СЕРВЕР), false, 'на телефоне пусто — терять нечего');
+  assert.equal(спросить(ТЕЛЕФОН, emptyDB()), false, 'на сервере пусто');
+  assert.equal(спросить({ ...СЕРВЕР, _updatedAt: 999 }, СЕРВЕР), false, 'та же база, другая метка');
+  assert.equal(спросить(ТЕЛЕФОН, СЕРВЕР), true);
+});
+
+/* Не подключённое приложение с базой local; «Подключить» с подставным confirmDo:
+   да — нажали «Взять с сервера», нет — «Отмена». */
+function подключение(server, local, да) {
+  const запросы = [];
+  const fetch = async (url, opts = {}) => {
+    const method = opts.method || 'GET';
+    запросы.push({ method });
+    if (method === 'PUT') return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify({ updatedAt: server._updatedAt, db: server })) };
+  };
+  const app = loadApp(undefined, { fetch, setTimeout: () => 0, clearTimeout: () => {} });
+  app.run('go=function(){}; TAB="settings"; toast=function(){}; closeSheet=function(){}; 0');
+  app.run('document.getElementById=id=>({sy_url:{value:"https://sync.test"}, sy_key:{value:"k"}})[id]||null; 0');
+  app.run('var спросили=[]; confirmDo=function(msg,cb,yes){ спросили.push({msg,yes}); if(__да) cb(); }; var __да=' + (да ? 'true' : 'false') + '; 0');
+  app.run('localStorage.setItem(KEY, JSON.stringify(__arg)); load()', local);
+  return { app, запросы };
+}
+
+test('«Подключить» при своей базе: спросили с числами сервера, «Взять с сервера» — база серверная', async () => {
+  const { app } = подключение(СЕРВЕР, ТЕЛЕФОН, true);
+  await app.runAsync('connectSync()');
+  const с = app.run('спросили');
+  assert.equal(с.length, 1);
+  assert.equal(с[0].yes, 'Взять с сервера');
+  assert.match(с[0].msg, /1 материал, 1 работа, 0 трат/);
+  assert.deepEqual(app.run('DB.materials.map(m=>m.id)'), ['m1']);
+  assert.deepEqual(app.run('JSON.parse(localStorage.getItem(KEY)).works.map(w=>w.id)'), ['w1']);
+  assert.equal(app.run('syncCfg().url'), 'https://sync.test');
+});
+
+test('«Подключить» при своей базе, «Отмена» — база прежняя, сервер не подключён, PUT не было', async () => {
+  const { app, запросы } = подключение(СЕРВЕР, ТЕЛЕФОН, false);
+  await app.runAsync('connectSync()');
+  assert.equal(app.run('спросили').length, 1);
+  assert.deepEqual(app.run('DB.materials.map(m=>m.id)'), ['m9']);
+  assert.deepEqual(app.run('JSON.parse(localStorage.getItem(KEY)).works.map(w=>w.id)'), ['w9']);
+  assert.equal(app.run('localStorage.getItem(SYNC_KEY)'), null);
+  assert.deepEqual(пут(запросы), []);
+});
+
+test('«Подключить» на пустом телефоне — без вопроса берёт серверную, как раньше', async () => {
+  const { app } = подключение(СЕРВЕР, emptyDB(), true);
+  await app.runAsync('connectSync()');
+  assert.equal(app.run('спросили').length, 0);
+  assert.deepEqual(app.run('DB.materials.map(m=>m.id)'), ['m1']);
+  assert.equal(app.run('syncCfg().url'), 'https://sync.test');
+});

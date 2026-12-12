@@ -24,8 +24,11 @@ function слитьЗапись(b, l, r, нашаСвежее, целиком){
   new Set([...Object.keys(b), ...Object.keys(l), ...Object.keys(r)]).forEach(k=>{
     const мы=!_same(l[k],b[k]), они=!_same(r[k],b[k]);
     let v = они && !мы ? r[k] : l[k];
+    // Без прижатия к нулю: ниже нуля сумма бывает до поправки по работам (обе стороны списали
+    // больше, чем было в общей точке), а поправка возвращает лишнее. Прижатый заранее ноль плюс
+    // поправка рисовал граммы, которых нет. Прижимаем один раз — в слитьБазы, после поправки.
     if(мы && они && SYNC_COUNTERS.includes(k) && typeof b[k]==='number')
-      v = Math.max(0, округлиГ((+l[k]||0)+(+r[k]||0)-b[k]));
+      v = округлиГ((+l[k]||0)+(+r[k]||0)-b[k]);
     if(v!==undefined) out[k]=v;
   });
   return out;
@@ -59,7 +62,9 @@ function слитьБазы(base, local, remote){
   if(base && Array.isArray(out.materials)){
     const п=поправкаСкладаПоРаботам(base.works, local.works, remote.works, out.works);
     out.materials.forEach(m=>{
-      if(m && п[m.id]) m.остаток_г=Math.max(0, округлиГ((+m.остаток_г||0)+п[m.id]));
+      if(!m) return;
+      if(п[m.id]) m.остаток_г=округлиГ((+m.остаток_г||0)+п[m.id]);
+      if(typeof m.остаток_г==='number' && m.остаток_г<0) m.остаток_г=0;   // ноль — один раз, в конце
     });
   }
   return out;

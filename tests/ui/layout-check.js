@@ -4,7 +4,8 @@
      python -c "import http.server as h; h.ThreadingHTTPServer.request_queue_size=64; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, port=8793, bind='127.0.0.1')"
    открыть http://127.0.0.1:8793/, загрузить копию её данных (⚙️ → «Восстановить из копии») и выбрать
    оформление (⚙️ → Оформление): проверяется то, что выбрано, — розовое и «Отлив» гонять отдельно.
-   Ловит: текст вылезает/обрезан/налезает, плашки вплотную, кнопки в ряд разной высоты —
+   Ловит: текст вылезает/обрезан/налезает, плашки вплотную, кнопки в ряд разной высоты,
+   кнопка без размера (видимая, но уже или ниже 20 px — нажать нечем) —
    на всех экранах и шторках, ширины 375/390/430. Правило «сообщение закрывает шапку» было
    у «стекла»; в розовом и «Отливе» сообщение нарочно внизу экрана — правило снято.
    Ответ — строка «проверено N элементов, M экранов, K шторок из L», затем «НАРУШЕНИЙ НЕТ» или список.
@@ -96,6 +97,14 @@ async (page) => {
       return alpha > 0.02 || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || тень;
     };
     const именем = el => (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : el.tagName.toLowerCase()) + ' «' + (el.textContent || '').trim().slice(0, 22) + '»';
+    // кнопка без размера: видна, а нажать некуда. У пустой кнопки (отметка, значок) нет текста —
+    // правила выше её не видят; так в «Отливе» отметки «Заказать» были 0×0: otliv.css не знал .box
+    все.filter(el => el.matches('button, .box, .btn, [onclick], [data-act]')).forEach(el => {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 20 || r.height < 20) out.push(`кнопка без размера (${Math.round(r.width)}×${Math.round(r.height)}): ${именем(el)}`);
+    });
     все.forEach(p => {
       const kids = [...p.children].filter(плашка);
       for (let i = 0; i < kids.length - 1; i++) {

@@ -247,6 +247,9 @@ label.chk > span{font-size:13.5px; font-weight:600; color:var(--ink); line-heigh
   font-size:12px;font-weight:600;color:var(--brand);margin:0 6px 6px 0}
 .hl{background:var(--brand-soft);color:var(--brand)}
 a.link{color:var(--brand);font-weight:600;text-decoration:none}
+/* текстовая кнопка («＋ строка», «вернуть»): строка текста — 17 px, пальцу мало; поля расширяют место нажатия,
+   отрицательный отступ их съедает — вёрстка не сдвигается */
+span.link{padding:6px 0;margin:-6px 0;cursor:pointer}
 
 /* ==================== ДОБАВЛЕНО ПОСЛЕ ОТКАТА ДИЗАЙНА (08.12) ====================
    Старый вид вернули, а новые части цехов остались: заказ поставщику, настройки группами строк,

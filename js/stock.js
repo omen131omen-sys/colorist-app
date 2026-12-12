@@ -5,7 +5,6 @@
 
 /* ==================== СКЛАД ==================== */
 const ICN_ALERT='<path d="M12 3.6 2.6 20h18.8Z"/><path d="M12 10v4.2"/><path d="M12 17.2h.01"/>';
-const ICN_SAVE='<path d="M12 3v9.5M8.6 9.1 12 12.5l3.4-3.4"/><path d="M5 15.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2.5"/>';
 function alertChip(b, icon, title, sub, action){
   const c = b==='r'?'var(--red)':b==='a'?'var(--amber)':'var(--green)';
   const bg = b==='r'?'var(--red-soft)':b==='a'?'var(--amber-soft)':'var(--green-soft)';

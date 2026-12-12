@@ -51,7 +51,6 @@ function periodRange(p){
   }
   return {from:'0000-00-00', to:'9999-12-31'};
 }
-function periodFrom(p){ return periodRange(p).from; }
 function inPeriod(дата, p){ const r=periodRange(p); return дата>=r.from && дата<=r.to; }
 function monthLabel(){
   const n=new Date(); const m=new Date(n.getFullYear(), n.getMonth()+_monthOff, 1);

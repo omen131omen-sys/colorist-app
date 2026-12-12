@@ -59,7 +59,7 @@ const MATERIALS = [
 ];
 
 const emptyDB = (over = {}) => ({
-  materials: [], pieces: [], services: [], works: [], purchases: [], expenses: [],
+  materials: [], services: [], works: [], purchases: [], expenses: [],
   equipment: [], _v: 4, ...over,
 });
 

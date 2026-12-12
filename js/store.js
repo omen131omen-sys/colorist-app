@@ -6,7 +6,7 @@
 function seed(){
   // Пустой старт: демо-данных нет. Реальные остатки приходят через
   // «Восстановить из копии» или синхронизацию с сервером.
-  return {materials:[], pieces:[], services:[], works:[], purchases:[], expenses:[],
+  return {materials:[], services:[], works:[], purchases:[], expenses:[],
           equipment:[], нормы:нормыПоУмолчанию(), поставщики:[], _v:4};
 }
 
@@ -71,8 +71,12 @@ function мигрируй(){
     if(s.цена_от==null){ s.цена_от=s.цена||0; s.цена_до=0; }
     delete s.цена; delete s.формула;
   });
+  // Штучный склад (перчатки, фольга) убран 12.12: мелочь уже учтена нормами расхода фиксированной
+  // суммой, а до штучных в интерфейсе было не добраться — записей нет. Старые копии и сервер ещё
+  // присылают пустые поля — снимаем их, иначе синхронизация таскала бы мёртвый список туда-обратно.
+  delete DB.pieces;
+  (DB.works||[]).forEach(w=>{ delete w.штучные; });
 }
 function save(){ DB._updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB)); scheduleSync(); }
 function mById(id){ return DB.materials.find(m=>m.id===id); }
-function pById(id){ return DB.pieces.find(p=>p.id===id); }
 function sById(id){ return DB.services.find(s=>s.id===id); }

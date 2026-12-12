@@ -10,7 +10,7 @@ function migrated(db) {
 }
 
 test('пустые разделы создаются, нормы — по умолчанию', () => {
-  const app = migrated({ materials: [], pieces: [], services: [], works: [] });
+  const app = migrated({ materials: [], services: [], works: [] });
   const db = app.run('DB');
   for (const k of ['purchases', 'expenses', 'equipment']) assert.deepEqual(db[k], []);
   assert.deepEqual(db.нормы.map(n => n.id), ['nsh', 'nma', 'nko', 'nme', 'nmo']);
@@ -52,6 +52,20 @@ test('миграция идемпотентна: второй прогон ни�
   const once = app.run('DB');
   app.run('мигрируй()');
   assert.deepEqual(app.run('DB'), once);
+});
+
+test('штучный склад убран: pieces и штучные в работах снимаются, повторно ничего не меняется', () => {
+  const app = migrated(emptyDB({ pieces: [], materials: [mat('m', 'Londa', 'Краска 7.0', 'краска', 56, 400, 80)],
+    works: [{ id: 'w', дата: '2026-10-05', услуга_id: 's', услуга_назв: 'Тонирование', цена: 3000,
+      шаги: [{ материал_id: 'm', факт_граммы: 30, списано: 30 }], штучные: [], нормы: [], себестоимость: 214, маржа: 2786 }] }));
+  const db = app.run('DB');
+  assert.ok(!('pieces' in db));
+  assert.ok(!('штучные' in db.works[0]));
+  // остальное не тронуто: остаток и себестоимость как были
+  assert.equal(db.materials[0].остаток_г, 80);
+  assert.equal(db.works[0].себестоимость, 214);
+  app.run('мигрируй()');
+  assert.deepEqual(app.run('DB'), db);
 });
 
 // На складе sortMats вызывается для каждой группы типа отдельно — так и проверяем.

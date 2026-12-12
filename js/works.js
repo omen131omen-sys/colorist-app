@@ -69,7 +69,6 @@ function workSheet(id){
       ${ox?`<div class="kv"><span class="k">${esc(ox.название)}</span><span class="v">${s.факт_оксида} г</span></div>`:''}
     </div>`;
   }).join('');
-  const pieces=(w.штучные||[]).map(p=>`<div class="kv"><span class="k">${esc(p.название)}</span><span class="v">${p.кол_во} шт</span></div>`).join('');
   const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(n.название)}${
     n.ед==='раб'?'':' · '+fmtG(n.кол)+' '+ЕД[n.ед]}${n.накидка?` <span class="xs">+${n.накидка}%</span>`:''
     }</span><span class="v">${money(нормаСумма(n))}</span></div>`).join('');
@@ -77,7 +76,6 @@ function workSheet(id){
     <div class="sm muted" style="margin-bottom:10px">${fmtDate(w.дата)} · ${esc(w.услуга_назв)}</div>
     ${w.формула?`<div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)"><div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:4px">ФОРМУЛА ИЗ DIKIDI</div><div class="sm mono">${esc(w.формула)}</div></div>`:''}
     ${steps}
-    ${pieces?`<div class="card">${pieces}</div>`:''}
     ${нормы?`<div class="section-title"><span>Типовой расход</span></div><div class="card">${нормы}</div>`:''}
     <div class="card">
       ${w.остаток_смеси_г?`<div class="kv"><span class="k">Остаток смеси (в отход)</span><span class="v">${w.остаток_смеси_г} г</span></div>`:''}
@@ -97,7 +95,6 @@ function editWork(id){
   if(!w.без_склада) (w.шаги||[]).forEach(s=>{ orig[s.материал_id]=(orig[s.материал_id]||0)+спис(s); });
   _nw={услуга_id:w.услуга_id,
     lines:(w.шаги||[]).map(s=>({материал_id:s.материал_id, граммы:s.факт_граммы})),
-    штучные:(w.штучные||[]).map(p=>({id:p.id, кол_во:p.кол_во})),
     // у старых работ норм нет — подставлять задним числом не будем, себестоимость уехала бы
     нормы:(w.нормы||[]).map(n=>({id:n.норма_id, кол:n.кол})),
     остаток:w.остаток_смеси_г||0, формула:w.формула||'', цена:w.цена||0, время:w.время||(sById(w.услуга_id)||{}).время_мин||0,
@@ -136,7 +133,6 @@ function delWork(id){
     if(w && !w.без_склада){
       (w.шаги||[]).forEach(s=>{ const m=mById(s.материал_id); if(m)m.остаток_г=Math.round((m.остаток_г+спис(s))*10)/10;
         const ox=mById(s.оксид_id); if(ox)ox.остаток_г+=s.факт_оксида; });
-      (w.штучные||[]).forEach(p=>{ const pp=pById(p.id); if(pp)pp.остаток_шт+=списШт(p); });
     }
     DB.works=DB.works.filter(x=>x.id!==id); save(); closeSheet(); go('works'); toast((w&&w.без_склада)?'Удалено':'Удалено, склад пополнен');
   });
@@ -147,7 +143,7 @@ let _nw=null;
 function matName(id){ const m=mById(id); return m?m.название:'—'; }
 function newWork(svcId){
   if(!DB.services.length) return toast('Сначала добавьте услугу');
-  _nw={услуга_id:svcId||DB.services[0].id, lines:[], штучные:[], нормы:[], остаток:0, формула:'',
+  _nw={услуга_id:svcId||DB.services[0].id, lines:[], нормы:[], остаток:0, формула:'',
        _date:todayISO(), _noStock:false};
   loadNwLines();
   drawNewWork();
@@ -266,14 +262,9 @@ function нормыБлок(){
     ${убрали.length?`<div class="sm muted" style="margin:-2px 2px 10px">Убрано из работы: ${
       убрали.map(x=>esc((нById(x.id)||{}).название)).join(', ')} · <span class="link" onclick="_nw.нормы=нормыУслуги(sById(_nw.услуга_id));drawNewWork()">вернуть</span></div>`:''}`;
 }
-function addNwPiece(id){
-  if(_nw.штучные.find(x=>x.id===id)) return;
-  _nw.штучные.push({id, кол_во:1}); drawNewWork();
-}
 function nwCost(){
   const шаги=_nw.lines.filter(l=>l.материал_id).map(l=>({материал_id:l.материал_id, факт_граммы:l.граммы, факт_оксида:0}));
-  const штучные=_nw.штучные.map(p=>{const pp=pById(p.id);return {...p, цена_за_штуку:pp?pp.цена_за_штуку:0};});
-  return calcCost({шаги, штучные, нормы:снимокНорм(_nw.нормы)}, DB.materials);
+  return calcCost({шаги, нормы:снимокНорм(_nw.нормы)}, DB.materials);
 }
 function recalcNw(){
   const cost=nwCost();
@@ -303,14 +294,12 @@ function saveWork(){
   const шаги=_nw.lines.filter(l=>l.материал_id).map(l=>({название:matName(l.материал_id), материал_id:l.материал_id, факт_граммы:l.граммы, оксид_id:null, факт_оксида:0}));
   // Формула необязательна: у консультации, укладки и подобных материалов нет вовсе.
   // Пустая работа = чистый доход без себестоимости, это законный случай.
-  const штучные=_nw.штучные.map(p=>{const pp=pById(p.id);return {id:p.id, название:pp?pp.название:'?', кол_во:p.кол_во, цена_за_штуку:pp?pp.цена_за_штуку:0};});
   // Режим редактирования: возвращаем на склад старую работу (только если она списывалась), потом списываем новую
   if(_nw._editId){
     const orig=DB.works.find(x=>x.id===_nw._editId);
     if(orig){
       if(!orig.без_склада){
         (orig.шаги||[]).forEach(st=>{ const m=mById(st.материал_id); if(m)m.остаток_г=Math.round((m.остаток_г+спис(st))*10)/10; });
-        (orig.штучные||[]).forEach(p=>{ const pp=pById(p.id); if(pp)pp.остаток_шт+=списШт(p); });
       }
       DB.works=DB.works.filter(x=>x.id!==_nw._editId);
     }
@@ -319,8 +308,8 @@ function saveWork(){
   const нормы=снимокНорм(_nw.нормы);
   const w={ id:_nw._editId||uid('w'), дата:_nw._date||today, услуга_id:_nw.услуга_id, услуга_назв,
     шаги, остаток_смеси_г:_nw.остаток||0, время:_nw.время||0,
-    штучные, нормы, цена:_nw.цена||0, формула:_nw.формула||'', без_склада:noStock };
-  w.себестоимость=calcCost({шаги, штучные, нормы}, DB.materials);
+    нормы, цена:_nw.цена||0, формула:_nw.формула||'', без_склада:noStock };
+  w.себестоимость=calcCost({шаги, нормы}, DB.materials);
   w.маржа=w.цена-w.себестоимость;
   let zeroed=0;
   if(!noStock){
@@ -331,9 +320,6 @@ function saveWork(){
       if(st.факт_граммы>m.остаток_г) zeroed++;
       st.списано=Math.min(st.факт_граммы, m.остаток_г);
       m.остаток_г=Math.round((m.остаток_г-st.списано)*10)/10; });
-    штучные.forEach(p=>{ const pp=pById(p.id); if(!pp){ p.списано=0; return; }
-      p.списано=Math.min(p.кол_во, pp.остаток_шт);
-      pp.остаток_шт-=p.списано; });
   }
   const wasEdit=!!_nw._editId;
   const былП=_wPeriod, былМ=_monthOff;   // работа задним числом иначе пропала бы из фильтра

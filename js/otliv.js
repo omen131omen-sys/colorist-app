@@ -188,12 +188,11 @@ const Отлив = (()=>{
     const w=DB.works.find(x=>x.id===id); if(!w) return; const мн=margCounted(w);
     const шаги=(w.шаги||[]).map(s=>{ const m=mById(s.материал_id), ox=s.оксид_id?mById(s.оксид_id):null;
       return `<div class="kv">${m?`<span class="dot" style="${vars(цвет(m))}"></span>`:''}<span class="k">${esc(m?m.название:(s.название||'материал'))}${ox?`<small>${esc(ox.название)} · ${fmtG(s.факт_оксида)} г</small>`:''}</span><b>${fmtG(s.факт_граммы)}<small>г</small></b></div>`; }).join('');
-    const штуки=(w.штучные||[]).map(p=>`<div class="kv"><span class="k">${esc(p.название)}</span><b>${p.кол_во}<small>шт</small></b></div>`).join('');
     const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(n.название)}${n.ед==='раб'?'':`<small>${fmtG(n.кол)} ${ЕД[n.ед]}</small>`}</span><b>${руб(нормаСумма(n))}</b></div>`).join('');
     const pct=w.цена?Math.round(w.маржа/w.цена*100):0, плохо=мн&&margLevel(w.маржа,w.цена).b!=='g';
     openSheet(esc(w.услуга_назв), `<p class="cap">${fmtDateFull(w.дата)}${w.без_склада?' · внесена задним числом':''}</p>
       ${w.формула?`<div class="blk"><span class="lab">Формула</span><p>${esc(w.формула)}</p></div>`:''}
-      ${шаги||штуки?`<p class="lab ttl">Материалы</p><div class="blk" style="margin-top:6px">${шаги}${штуки}</div>`:''}
+      ${шаги?`<p class="lab ttl">Материалы</p><div class="blk" style="margin-top:6px">${шаги}</div>`:''}
       ${нормы?`<p class="lab ttl">Типовой расход</p><div class="blk" style="margin-top:6px">${нормы}</div>`:''}
       <div class="blk" style="margin-top:16px">${w.остаток_смеси_г?`<div class="kv"><span class="k">Остаток смеси в отход</span><b>${fmtG(w.остаток_смеси_г)}<small>г</small></b></div>`:''}
         <div class="kv"><span class="k">Чек</span><b>${руб(w.цена)}</b></div>
@@ -256,7 +255,7 @@ const Отлив = (()=>{
     } else h+='<div class="empty-w in">За период работ нет</div>';
     const allRev=DB.works.reduce((s,w)=>s+w.цена,0), allSp=(DB.expenses||[]).reduce((s,e)=>s+(e.сумма||0),0);
     const matSp=(DB.expenses||[]).filter(e=>e.категория==='материалы').reduce((s,e)=>s+e.сумма,0);
-    const склад=DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0)+(DB.pieces||[]).reduce((s,p)=>s+p.остаток_шт*p.цена_за_штуку,0);
+    const склад=DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0);
     h+=`<div class="rt"><span class="cap">Итоги за всё время</span></div><div class="rk up">${kv('Общая выручка',руб(allRev))}${kv('Общий расход',руб(allSp))}${kv('Из них закуп материалов',руб(matSp))}
       ${kv('Прибыль (касса)',(allRev-allSp<0?'−':'')+руб(Math.abs(allRev-allSp)),allRev-allSp<0?'warn':'')}${kv('Склад на сумму',руб(склад))}${kv('Вложено в оборудование',руб(equipTotal()))}</div>`;
     const вМинус=works.filter(margCounted).filter(w=>w.маржа<0).length; let wg=0, wr=0;

@@ -90,7 +90,7 @@ function renderReport(){
   const allRev=DB.works.reduce((s,w)=>s+w.цена,0);
   const allSpend=(DB.expenses||[]).reduce((s,e)=>s+(e.сумма||0),0);
   const matSpend=(DB.expenses||[]).filter(e=>e.категория==='материалы').reduce((s,e)=>s+e.сумма,0);
-  const stockVal=DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0)+DB.pieces.reduce((s,p)=>s+p.остаток_шт*p.цена_за_штуку,0);
+  const stockVal=DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0);
   h+=`<div class="section-title"><span>Итоги за всё время</span></div>
     <div class="card">
       <div class="kv"><span class="k">Общая выручка</span><span class="v">${money(allRev)}</span></div>

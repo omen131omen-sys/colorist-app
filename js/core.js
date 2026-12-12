@@ -17,7 +17,6 @@ const LINE_ICONS = {
   пудра:'<path d="M12 4.2l1.5 4.3 4.3 1.5-4.3 1.5L12 15.8l-1.5-4.3L6.2 10l4.3-1.5Z"/><path d="M17.6 15.4l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6Z"/>',
   уход:'<path d="M5.5 18.5C5.5 10.5 11.5 5.5 19 5.5c0 7.5-5.5 13-13 13a5 5 0 0 1-.5-.02Z"/><path d="M6 18C9 14.5 12.8 11.6 16.5 9.8"/>',
   смывка:'<path d="M9.4 3.4h5.2v3l1.6 2.2c.5.7.8 1.5.8 2.4v6.4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-6.4c0-.9.3-1.7.8-2.4L9.4 6.4Z"/><path d="M7 13.2h10"/>',
-  pieces:'<path d="M12 3.4 4.5 7.2v9.6L12 20.6l7.5-3.8V7.2Z"/><path d="M4.5 7.2 12 11l7.5-3.8"/><path d="M12 11v9.6"/>',
 };
 function gico(k){ return `<span class="gico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${LINE_ICONS[k]||''}</svg></span>`; }
 /* Иконки услуг — линейный набор. Ключ хранится в service.иконка. */

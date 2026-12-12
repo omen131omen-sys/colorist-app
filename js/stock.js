@@ -36,17 +36,6 @@ function matCardHtml(m){
     </div>
   </div>`;
 }
-function pieceCardHtml(p){
-  const low = p.остаток_шт<=10;
-  return `<div class="card tap gcard" onclick="pieceSheet('${p.id}')">
-    <div class="title ell" style="font-size:13.5px;line-height:1.25">${esc(p.название)}</div>
-    <div class="xs muted" style="margin-top:2px">${money1(p.цена_за_штуку)}/шт</div>
-    <div class="row between" style="margin-top:8px;align-items:flex-end">
-      <span class="mono"><b style="font-size:20px;color:${low?'var(--red)':'var(--ink)'}">${p.остаток_шт}</b> <span class="xs muted">шт</span></span>
-      ${low?`<span class="badge r" style="padding:2px 7px">Мало</span>`:''}
-    </div>
-  </div>`;
-}
 function onStockSearch(el){ _stockQuery=el.value; document.getElementById('sbClear').style.display=el.value?'':'none'; document.getElementById('stockBody').innerHTML=renderStockBody(); }
 function clearStockSearch(){ _stockQuery=''; const i=document.getElementById('stockSearch'); if(i){i.value='';i.focus();} document.getElementById('sbClear').style.display='none'; document.getElementById('stockBody').innerHTML=renderStockBody(); }
 function renderStock(){
@@ -159,20 +148,6 @@ function matSheet(id){
       `<button class="btn ghost" onclick="editMaterial('${id}')">✏️ Изменить</button>`,
     ]);
 }
-function pieceSheet(id){
-  const p = pById(id);
-  openSheet(esc(p.название), `
-    <div class="card">
-      <div class="kv"><span class="k">В упаковке</span><span class="v">${p.кол_во} шт</span></div>
-      <div class="kv"><span class="k">Цена за штуку</span><span class="v">${money1(p.цена_за_штуку)}</span></div>
-      <div class="kv"><span class="k">Остаток</span><span class="v">${p.остаток_шт} шт</span></div>
-      <div class="kv"><span class="k">Стоимость остатка</span><span class="v">${money(p.остаток_шт*p.цена_за_штуку)}</span></div>
-    </div>`,
-    [
-      `<button class="btn soft" onclick="restockPiece('${id}')">📥 Приход</button>`,
-      `<button class="btn ghost" onclick="editPiece('${id}')">✏️ Изменить</button>`,
-    ]);
-}
 function restockMat(id){
   const m = mById(id);
   openSheet('Приход · '+esc(m.название), `
@@ -223,30 +198,6 @@ function doRestockMat(id){
                            цена_до:ценаДо, цена_после:m.цена_упаковки});
   save(); closeSheet(); go('stock');
   toast('Приход +'+fmtG(add)+' г'+(вРасход?' · в расход '+money(сумма)+' ('+fmtDay(дата)+')':' · без расхода'));
-}
-function restockPiece(id){
-  const p=pById(id);
-  openSheet('Приход · '+esc(p.название), `
-    <div class="fld-row">
-      <label class="fld"><span>Сколько добавить, шт</span>
-        <input id="rq" type="number" inputmode="numeric" value="${p.кол_во}"
-          oninput="const s=document.getElementById('rs'); if(s) s.value=Math.round((+this.value||0)*${p.цена_за_штуку})"></label>
-      <label class="fld"><span>Сумма покупки, ₽</span>
-        <input id="rs" type="number" inputmode="numeric" value="${Math.round(p.кол_во*p.цена_за_штуку)}"></label>
-    </div>
-    <div class="sm muted">Текущий остаток: ${p.остаток_шт} шт</div>`,
-    [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
-     `<button class="btn" onclick="doRestockPiece('${id}')">Добавить</button>`]);
-}
-function doRestockPiece(id){
-  const p=pById(id); const q=+document.getElementById('rq').value||0;
-  if(q<=0) return toast('Укажите количество');
-  const сумма=+document.getElementById('rs').value||0;
-  p.остаток_шт += q;
-  const newPer = сумма/q;
-  if(сумма>0 && Math.abs(newPer-p.цена_за_штуку)>=0.5) p.цена_за_штуку = Math.round(newPer*10)/10;
-  logPurchase({материал_id:p.id, название:p.название, кол:q+' шт', граммы:0, сумма});
-  save(); closeSheet(); go('stock'); toast('Приход +'+q+' шт · закупка '+money(сумма));
 }
 function logPurchase(o){
   if(!DB.expenses) DB.expenses=[];
@@ -432,45 +383,26 @@ function doIncoming(){
 
 function editMaterial(id){
   const m = id?mById(id):null;
-  openSheet(m?'Изменить материал':'Новый материал', `<div id="matForm"></div>`, []);
-  matKind('w', m);
-}
-function matKind(k, m){
-  document.querySelectorAll('#matKind button').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
-  const f = document.getElementById('matForm');
-  const foot = document.getElementById('sheetFoot');
-  foot.style.display='flex';   // openSheet скрыл подвал (кнопки пришли пустыми) — возвращаем
-  if(k==='w'){
-    f.innerHTML = `
-      <label class="fld"><span>Название</span><input id="f_name" value="${m?esc(m.название):''}" placeholder="Краска 6.0"></label>
-      <label class="fld"><span>Бренд</span><input id="f_brand" value="${m?esc(m.бренд):''}" placeholder="Helen Seward"></label>
-      <label class="fld"><span>Тип</span><select id="f_type">
-        ${Object.keys(TYPE).map(t=>`<option value="${t}" ${m&&m.тип===t?'selected':''}>${TYPE[t]}</option>`).join('')}
-      </select></label>
-      <div class="fld-row">
-        <label class="fld"><span>Объём упаковки, мл</span><input id="f_ml" type="number" inputmode="numeric" value="${m&&m.объём_мл?m.объём_мл:''}" placeholder="100" oninput="autoNet(this)"></label>
-        <label class="fld"><span>Цена упаковки, ₽</span><input id="f_price" type="number" inputmode="numeric" value="${m?m.цена_упаковки:''}" placeholder="620"></label>
-      </div>
-      <div class="fld-row">
-        <label class="fld"><span>Грамм в упаковке</span><input id="f_net" type="number" inputmode="numeric" value="${m?m.нетто_г:''}" placeholder="100"></label>
-        <label class="fld"><span>Пустая тара, г</span><input id="f_tare" type="number" inputmode="numeric" value="${m&&m.тара_г?m.тара_г:''}" placeholder="—"></label>
-      </div>
-      <div class="fld-row">
-        <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="numeric" value="${m?m.остаток_г:''}" placeholder="84"></label>
-        <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
-      </div>`;
-    foot.innerHTML = (m?`<button class="btn danger wauto" onclick="delMaterial('${m.id}')">🗑</button>`:'')+
-      `<button class="btn" onclick="saveMaterialW('${m?m.id:''}')">Сохранить</button>`;
-  } else {
-    f.innerHTML = `
-      <label class="fld"><span>Название</span><input id="f_name" value="${m&&m.остаток_шт!=null?esc(m.название):''}" placeholder="Перчатки"></label>
-      <div class="fld-row">
-        <label class="fld"><span>В упаковке, шт</span><input id="f_qty" type="number" inputmode="numeric" placeholder="100"></label>
-        <label class="fld"><span>Цена за штуку, ₽</span><input id="f_pp" type="number" inputmode="numeric" placeholder="5"></label>
-      </div>
-      <label class="fld"><span>Остаток, шт</span><input id="f_rest" type="number" inputmode="numeric" placeholder="80"></label>`;
-    foot.innerHTML = `<button class="btn" onclick="saveMaterialP('')">Сохранить</button>`;
-  }
+  openSheet(m?'Изменить материал':'Новый материал', `
+    <label class="fld"><span>Название</span><input id="f_name" value="${m?esc(m.название):''}" placeholder="Краска 6.0"></label>
+    <label class="fld"><span>Бренд</span><input id="f_brand" value="${m?esc(m.бренд):''}" placeholder="Helen Seward"></label>
+    <label class="fld"><span>Тип</span><select id="f_type">
+      ${Object.keys(TYPE).map(t=>`<option value="${t}" ${m&&m.тип===t?'selected':''}>${TYPE[t]}</option>`).join('')}
+    </select></label>
+    <div class="fld-row">
+      <label class="fld"><span>Объём упаковки, мл</span><input id="f_ml" type="number" inputmode="numeric" value="${m&&m.объём_мл?m.объём_мл:''}" placeholder="100" oninput="autoNet(this)"></label>
+      <label class="fld"><span>Цена упаковки, ₽</span><input id="f_price" type="number" inputmode="numeric" value="${m?m.цена_упаковки:''}" placeholder="620"></label>
+    </div>
+    <div class="fld-row">
+      <label class="fld"><span>Грамм в упаковке</span><input id="f_net" type="number" inputmode="numeric" value="${m?m.нетто_г:''}" placeholder="100"></label>
+      <label class="fld"><span>Пустая тара, г</span><input id="f_tare" type="number" inputmode="numeric" value="${m&&m.тара_г?m.тара_г:''}" placeholder="—"></label>
+    </div>
+    <div class="fld-row">
+      <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="numeric" value="${m?m.остаток_г:''}" placeholder="84"></label>
+      <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
+    </div>`,
+    [ ...(m?[`<button class="btn danger wauto" onclick="delMaterial('${m.id}')">🗑</button>`]:[]),
+      `<button class="btn" onclick="saveMaterialW('${m?m.id:''}')">Сохранить</button>`]);
 }
 /* На этикетке пишут мл, работаем в граммах. Плотность НЕ равна 1:
    замер по тюбику краски — 108 г брутто − 15 г тара = 93 г на заявленные 100 мл (0.93).
@@ -497,33 +429,5 @@ function saveMaterialW(id){
   _stockOpen[obj.тип]=true; _stockQuery='';
   save(); closeSheet(); go('stock'); toast('Сохранено');
 }
-function saveMaterialP(id){
-  const g=x=>document.getElementById(x).value;
-  const name=g('f_name').trim(); if(!name) return toast('Введите название');
-  const obj={ название:name, кол_во:+g('f_qty')||1, цена_за_штуку:+g('f_pp')||0, остаток_шт:+g('f_rest')||0 };
-  DB.pieces.push({id:uid('p'),...obj});
-  save(); closeSheet(); go('stock'); toast('Сохранено');
-}
-function editPiece(id){
-  const p=pById(id);
-  openSheet('Изменить расходник', `
-    <label class="fld"><span>Название</span><input id="f_name" value="${esc(p.название)}"></label>
-    <div class="fld-row">
-      <label class="fld"><span>В упаковке, шт</span><input id="f_qty" type="number" inputmode="numeric" value="${p.кол_во}"></label>
-      <label class="fld"><span>Цена за штуку, ₽</span><input id="f_pp" type="number" inputmode="numeric" value="${p.цена_за_штуку}"></label>
-    </div>
-    <label class="fld"><span>Остаток, шт</span><input id="f_rest" type="number" inputmode="numeric" value="${p.остаток_шт}"></label>`,
-    [`<button class="btn danger wauto" onclick="delPiece('${id}')">🗑</button>`,
-     `<button class="btn" onclick="savePiece('${id}')">Сохранить</button>`]);
-}
-function savePiece(id){
-  const g=x=>document.getElementById(x).value;
-  const p=pById(id);
-  p.название=g('f_name').trim()||p.название; p.кол_во=+g('f_qty')||1;
-  p.цена_за_штуку=+g('f_pp')||0; p.остаток_шт=+g('f_rest')||0;
-  save(); closeSheet(); go('stock'); toast('Сохранено');
-}
 function delMaterial(id){ confirmDo('Удалить расходник?', ()=>{
   DB.materials=DB.materials.filter(m=>m.id!==id); save(); closeSheet(); go('stock'); toast('Удалено'); }); }
-function delPiece(id){ confirmDo('Удалить расходник?', ()=>{
-  DB.pieces=DB.pieces.filter(p=>p.id!==id); save(); closeSheet(); go('stock'); toast('Удалено'); }); }

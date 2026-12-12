@@ -37,7 +37,7 @@ tests/              автотесты логики (node --test) + tests/ui/lay
                     через Playwright (не node --test), см. development.md
 demo/               демо для показа ссылкой: своя старая «стеклянная» оболочка (skin.*), выдуманные
                     данные, сборка node demo/build.js → demo/dist/ (вне git)
-макеты дизайна — в ветке `макеты`
+(макеты дизайна)   не здесь: ветка `макеты` без общей истории — proto/, шрифты Jost и Manrope
 server/             серверная часть: server/sync/server.js (Node, одна база по ключу), unit-файл,
                     nginx-конфиг, install-nginx.sh; см. workshops/server.md
 docs/               эта документация; docs/plans/ — ТЗ прошлых этапов

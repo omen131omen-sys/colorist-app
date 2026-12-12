@@ -70,3 +70,77 @@ test('без общей точки: объединение, при расхож�
   assert.equal(out.expenses[0].сумма, 111);
   assert.deepEqual(out.works.map(w => w.id), ['wR']);
 });
+
+/* ===== Работа — неделимая запись, склад — под оставленную версию =====
+   Оксид: 1000 г в упаковке, на складе после работы 100 г; работа списала 84 г. */
+const РАБОТА = {
+  id: 'w1', дата: '2026-11-24', услуга_id: 's1', услуга_назв: 'Тонирование',
+  шаги: [{ название: 'Оксид 6%', материал_id: 'ox', факт_граммы: 84, оксид_id: null, факт_оксида: 0, списано: 84 }],
+  нормы: [], цена: 5000, себестоимость: 76, маржа: 4924, без_склада: false,
+};
+const W_BASE = emptyDB({
+  _updatedAt: 100,
+  materials: [mat('ox', 'HS', 'Оксид 6% · HS', 'оксид', 1000, 900, 100), mat('m2', 'HS', 'Краска 6.2', 'краска', 93, 892, 50)],
+  works: [РАБОТА],
+});
+const остаток = (db, id) => db.materials.find(m => m.id === id).остаток_г;
+// Правка граммов на устройстве: как saveWork — вернуть списанное, списать новое, пересчитать.
+function правьГраммы(db, г) {
+  const w = db.works.find(x => x.id === 'w1'), m = db.materials.find(x => x.id === 'ox');
+  m.остаток_г += w.шаги[0].списано; m.остаток_г -= г;
+  w.шаги[0].факт_граммы = г; w.шаги[0].списано = г;
+  w.себестоимость = Math.round(г * 0.9); w.маржа = w.цена - w.себестоимость;
+}
+
+test('удалили работу, на другом устройстве поправили ей цену: работа остаётся, граммы списаны один раз', () => {
+  const l = clone(W_BASE), r = clone(W_BASE);
+  l.works = []; l.materials[0].остаток_г = 184;            // удаление вернуло 84 г
+  r.works[0].цена = 6000; r.works[0].маржа = 5924;         // правка цены
+  l._updatedAt = 200; r._updatedAt = 300;
+  const out = слить(W_BASE, l, r);
+  assert.deepEqual(out.works, r.works);
+  assert.equal(остаток(out, 'ox'), 100, 'работа на месте — её 84 г по-прежнему списаны');
+});
+
+test('граммы одной строки поправили на обоих устройствах: остаётся наша работа, склад под неё', () => {
+  const l = clone(W_BASE), r = clone(W_BASE);
+  правьГраммы(l, 100); правьГраммы(r, 120);                // склад: 84 и 64
+  l._updatedAt = 200; r._updatedAt = 300;
+  const out = слить(W_BASE, l, r);
+  assert.deepEqual(out.works, l.works);
+  assert.equal(остаток(out, 'ox'), 84, 'было 100 + 84 возвращено − 100 по нашей версии');
+});
+
+test('цену поправили тут, граммы там: работа целиком с одной стороны, маржа = цена − себестоимость', () => {
+  const l = clone(W_BASE), r = clone(W_BASE);
+  l.works[0].цена = 6000; l.works[0].маржа = 5924;
+  правьГраммы(r, 100);                                     // склад 84, себестоимость 90
+  l._updatedAt = 200; r._updatedAt = 300;
+  const out = слить(W_BASE, l, r), w = out.works[0];
+  assert.deepEqual(w, l.works[0]);
+  assert.equal(w.маржа, w.цена - w.себестоимость);
+  assert.equal(остаток(out, 'ox'), 100, 'оставлена версия с 84 г — склад как до правки граммов');
+});
+
+test('удалили одну работу на обоих устройствах: граммы возвращаются один раз', () => {
+  const l = clone(W_BASE), r = clone(W_BASE);
+  l.works = []; l.materials[0].остаток_г = 184;
+  r.works = []; r.materials[0].остаток_г = 184;
+  l._updatedAt = 200; r._updatedAt = 300;
+  const out = слить(W_BASE, l, r);
+  assert.deepEqual(out.works, []);
+  assert.equal(остаток(out, 'ox'), 184);
+});
+
+test('тут списали новой работой, там приход той же краски — оба учтены, как и раньше', () => {
+  const l = clone(W_BASE), r = clone(W_BASE);
+  const нов = { ...clone(РАБОТА), id: 'w2', шаги: [{ название: 'Краска 6.2', материал_id: 'm2', факт_граммы: 14, оксид_id: null, факт_оксида: 0, списано: 14 }] };
+  l.works.push(нов); l.materials[1].остаток_г = 36;
+  r.materials[1].остаток_г = 236;                          // +2 упаковки
+  l._updatedAt = 200; r._updatedAt = 300;
+  const out = слить(W_BASE, l, r);
+  assert.deepEqual(out.works.map(w => w.id), ['w1', 'w2']);
+  assert.deepEqual(out.works[1], нов);
+  assert.equal(остаток(out, 'm2'), 222);
+  assert.equal(остаток(out, 'ox'), 100);
+});

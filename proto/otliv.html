@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F6F4F0">
+<title>Учёт колориста · «Отлив»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@200..800&family=Prata&display=swap">
+<!-- 10.12: палитра — тёплая, слегка молочная (была холодная серо-голубая с пина, потом молоко — «менее молочно»). -->
+<!-- «Отлив»: море ушло — остался мокрый белый песок с рябью, пена застыла пузырьками, на песке лежат цветные стёклышки.
+     Поверхность холодная серо-голубая, объём мягким светом (одна пара теней: белая и чернильная 23 %, сдвиг 5/10/20
+     при размытии 10/20/40). Интерфейс цвета не имеет: единственный цвет на экране — стеклянные капли красок.
+     Фон — круги на воде тиснением из правого верхнего угла: сверху густо, книзу сходят на нет. -->
+<style>
+:root{
+  --s:#F6F4F0; --s2:#ECE8E2; --mist:#CCC6BE; --slate:#8A8279; --ink:#1F1A16;
+  --ink-2:#59524C;                           /* второстепенное — тёмный шифер: капитель, иконки, шкала, подсказки; #8A8279 для текста бледен */ /* туман #CCC6BE на фоне не читается — только для украшений, текст и иконки не красить */
+  --card:var(--s); --floor:var(--s); --blast:none; --page:#ECE8E2;
+  --hi:#FFFEFB; --sh:rgb(64 57 50 / .23);
+  --low:-5px -5px 10px var(--hi),5px 5px 10px var(--sh);
+  --mid:-10px -10px 20px var(--hi),10px 10px 20px var(--sh);
+  --high:-20px -20px 40px var(--hi),20px 20px 40px var(--sh);
+  --in:inset -5px -5px 10px var(--hi),inset 5px 5px 10px var(--sh);
+  --in-sm:inset -2px -2px 4px var(--hi),inset 2px 2px 4px var(--sh);
+  --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --fd:"Prata",Georgia,serif;                /* крупные цифры — Prata, выбор пользователя 08.12: сумма, уровни, номера оттенков */
+  --dimple-bg:var(--s2);--dimple:inset 3px 4px 6px rgb(64 57 50 / .38),inset 1px 1px 2px rgb(64 57 50 / .22),inset -2px -2px 3px rgb(255 255 255 / .55);
+  --gr1:rgb(64 57 50 / .16);--gr2:#FFFEFB;--veil:rgb(64 57 50 / .22);
+  --warn:#A94F39;                          /* коралл — только для «плохо» */
+  --acc:#4F7F76; --acc-t:#4F7F76;            /* морское стекло — фирменный акцент активного (выбран 12.12): заливка и текст */
+  --dock-f:drop-shadow(-1px -1px 0 rgb(255 255 255 / .95)) drop-shadow(1px 1px 0 rgb(64 57 50 / .22)) drop-shadow(2px 3px 2px rgb(64 57 50 / .16)) drop-shadow(6px 10px 10px rgb(64 57 50 / .14));
+  --gone-glass:radial-gradient(circle at 50% 50%,#FAF9F6 0,#ECE8E2 70%,#DEDAD4 100%);
+  --rule-a:rgb(64 57 50 / .16); --rule-b:#FFFEFB; --gh-a:rgb(255 255 255 / .9); --gh-b:rgb(64 57 50 / .1);
+  /* переменные розового приложения: модули подставляют их прямо в разметку окон — переводим на палитру «Отлива».
+     Хорошее — без цвета, плохое и «внимание» — коралл, фирменное — морское стекло */
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2359524C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --soft:var(--s2); --brand:var(--acc-t); --brand-soft:var(--soft); --brand-line:var(--gr1); --line:var(--gr1); --muted:var(--ink-2); --bg:var(--s);
+  --red:var(--warn); --amber:var(--warn); --green:var(--ink); --red-soft:var(--soft); --amber-soft:var(--soft); --green-soft:var(--soft);
+  --radius:16px; --shadow:var(--low); --font-display:var(--f); --font-ui:var(--f);
+  color-scheme:light;
+}
+/* Тёмная тема — спейс-грей: анодированный алюминий, пескоструй, алмазные фаски. Включается в настройках (data-theme) */
+html[data-theme="dark"]{
+  --s:#2B2D31;                               /* фон: спейс-грей, анодированный алюминий */
+  --card:#34373C;                            /* плашка: тот же металл, чуть светлее — ближе к свету */
+  --floor:#232528;                           /* дно выемок: поиск, дорожка остатка */
+  --mist:#5C626A; --slate:#8A9099;           /* туман — только украшения; шифер — закончившаяся краска */
+  --ink:#F2F3F5; --ink-2:#AEB4BC;            /* текст светлый; второстепенное — светло-серое, читается на тёмном */
+  /* фаска: светлая грань 1 px сверху-слева и тёмная снизу-справа; тень глубокая и мягкая — металл тяжёлый */
+  --chamfer:inset 1px 1px 0 rgb(255 255 255 / .13),inset -1px -1px 0 rgb(0 0 0 / .35);
+  --low:var(--chamfer),0 1px 1px rgb(0 0 0 / .45),4px 8px 16px -2px rgb(0 0 0 / .5);
+  --mid:var(--chamfer),0 1px 1px rgb(0 0 0 / .5),8px 14px 26px -4px rgb(0 0 0 / .55);
+  --high:inset 1px 1px 0 rgb(255 255 255 / .15),0 1px 1px rgb(0 0 0 / .5),12px 22px 40px -6px rgb(0 0 0 / .65);
+  /* выемка: тень у верхне-левой стенки, нижне-правая кромка ловит свет */
+  --in:inset 2px 3px 5px rgb(0 0 0 / .6),inset 1px 1px 0 rgb(0 0 0 / .5),inset -1px -1px 0 rgb(255 255 255 / .07),0 1px 0 rgb(255 255 255 / .06);
+  --in-sm:inset 1px 2px 3px rgb(0 0 0 / .6),inset -1px -1px 0 rgb(255 255 255 / .07);
+  /* пескоструй: мелкое ровное зерно, без пятен — только чтобы поверхность читалась металлом, а не заливкой */
+  --blast:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --fd:"Prata",Georgia,serif;                /* крупные цифры — Prata, выбор пользователя 08.12: сумма, уровни, номера оттенков */
+  --dimple-bg:var(--floor);--dimple:inset 3px 4px 6px rgb(0 0 0 / .7),inset 1px 1px 2px rgb(0 0 0 / .45),inset -2px -2px 3px rgb(255 255 255 / .18);
+  --gr1:rgb(0 0 0 / .55);--gr2:rgb(255 255 255 / .08);--veil:rgb(0 0 0 / .45);
+  --warn:#E89A84;                          /* коралл — только для «плохо» */
+  --page:#1E1F22;
+  --acc:#4F7F76; --acc-t:#8CC0B4;            /* на тёмном текстовый акцент светлее — иначе не читается */
+  --dock-f:drop-shadow(0 -1px 0 rgb(255 255 255 / .12)) drop-shadow(0 1px 1px rgb(0 0 0 / .5)) drop-shadow(6px 12px 14px rgb(0 0 0 / .55));
+  --gone-glass:radial-gradient(circle at 50% 50%,#2E3135 0,#232528 70%,#1B1C1F 100%);
+  --rule-a:rgb(0 0 0 / .55); --rule-b:rgb(255 255 255 / .08); --gh-a:rgb(0 0 0 / .45); --gh-b:rgb(255 255 255 / .06);
+  --soft:var(--floor);
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AEB4BC' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--page);-webkit-text-size-adjust:100%;scrollbar-width:none}
+html::-webkit-scrollbar{display:none} /* макет смотрят в рамке на Windows: полоса прокрутки съедала ширину, на телефоне её нет */
+body{font-family:var(--f);color:var(--ink-2);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--slate);outline-offset:3px;border-radius:12px}
+.app{position:relative;z-index:1;overflow:hidden;max-width:430px;min-height:100vh;margin:0 auto;background:transparent;
+  padding:calc(16px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom))}
+/* круги на воде под всем содержимым: сверху густо, книзу сходят на нет; на самих плашках их нет */
+.foam{position:fixed;left:50%;top:0;height:100vh;width:min(430px,100%);transform:translateX(-50%);pointer-events:none;z-index:0;background-color:var(--s);background-image:var(--blast)}
+.app>*{position:relative}
+.up{background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
+.up.mid{box-shadow:var(--mid)}
+.in{background:var(--floor);box-shadow:var(--in)}
+.cap{font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+
+/* шапка: дата слева, настройки справа */
+.top{display:flex;justify-content:space-between;align-items:center;height:48px}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.round svg{width:19px;height:19px}
+/* сводка: тонкая крупная цифра */
+.hero{margin-top:14px;position:relative}
+.hero .sum{display:flex;align-items:baseline;gap:6px;margin-top:4px;position:relative}
+.hero .sum b{font-family:var(--fd);font-size:34px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.hero .sum>span{font-size:16px;font-weight:400;color:var(--ink-2)}
+.order{display:inline-flex;align-items:center;gap:6px;margin-top:0;min-height:32px;font-size:15px;font-weight:600;color:var(--ink)}
+.order svg{width:14px;height:14px}
+
+/* поиск — вдавленная капсула */
+.find{display:flex;align-items:center;gap:10px;height:50px;margin-top:22px;padding:0 8px 0 18px;border-radius:25px}
+.find svg{width:18px;height:18px;flex:none;color:var(--ink-2)}
+.find input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+.find input::placeholder{color:var(--ink-2)}
+.find input::-webkit-search-cancel-button{-webkit-appearance:none}
+.find .x{width:36px;height:36px;border-radius:50%;color:var(--ink-2)}
+.find .x[hidden]{display:none}
+
+/* блоки: Краска, Оксид / активатор, Порошок, Смывка, Уход — заголовок типографикой, без плашки:
+   название крупно и тонко, число мелко туманом, справа «N мало»; свёрнутые блоки разделяет тиснёная черта */
+.list{padding:0 18px}
+.grp{margin-top:6px}
+.grp:first-child{margin-top:22px}
+.gh{display:flex;align-items:baseline;gap:10px;width:100%;min-height:56px;padding:12px 4px 10px;text-align:left;border-radius:12px}
+.gh .t{font-size:24px;font-weight:400;letter-spacing:-.01em;color:var(--ink)}
+.gh .n{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);flex:1;min-width:0}
+.gh .low{flex:none;font-size:13px;font-weight:600;color:var(--ink)}
+.gh svg{flex:none;width:14px;height:14px;color:var(--ink-2);align-self:center;transition:transform .2s ease-out}
+.gh[aria-expanded="true"] svg{transform:rotate(90deg)}
+.grp+.grp .gh{box-shadow:0 -1px 0 var(--gh-a),0 -2px 0 var(--gh-b)} /* тиснёная черта над следующим блоком */
+.grp.open+.grp{margin-top:22px}
+.gb{padding-top:16px}
+/* полки уровней без крупных цифр: между ними вдавленная линия — тёмная черта и светлая кромка под ней; уровень виден на шкале справа */
+.shelf{margin-top:18px;padding-top:18px}
+.shelf:first-child{margin-top:4px;padding-top:0}
+.shelf:not(:first-child)::before{content:"";display:block;height:2px;margin:-18px 4px 18px;border-top:1px solid var(--rule-a);border-bottom:1px solid var(--rule-b)}
+.found{margin:22px 16px 12px;font-size:13px}
+.lvl{display:flex;align-items:center;margin:0 2px 12px}
+.lvl .n{font-family:var(--fd);font-size:40px;font-weight:400;letter-spacing:-.03em;line-height:.9;color:var(--ink)}
+.lvl .n.w{font-family:var(--f);font-size:20px;font-weight:300;letter-spacing:0}
+
+/* карточка: капля и номер сверху, прядь остатка, внизу граммы и статус */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mc{display:flex;flex-direction:column;gap:7px;padding:10px 12px 10px 10px;border-radius:16px;text-align:left;min-width:0}
+.mc .hd{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:9px;align-items:center;min-width:0}
+/* стёклышко: насыщенный цвет внутри, блик сверху-слева, свет на дне, цветной отсвет на песке */
+.glass{width:36px;height:36px;border-radius:50%;position:relative;
+  background-image:radial-gradient(circle at 66% 72%,rgb(255 255 255 / .55) 0 4%,rgb(255 255 255 / .18) 14%,transparent 34%),
+    radial-gradient(circle at 62% 66%,var(--c2) 0,var(--c) 48%,var(--c1) 100%);
+  box-shadow:var(--dimple)}
+/* закончилась — прозрачное стёклышко без цвета */
+.mc.gone .glass{background-image:var(--gone-glass);
+  box-shadow:var(--dimple)}
+.mc .code{display:flex;flex-direction:column;min-width:0;line-height:1.05}
+.mc .code .num{font-family:var(--fd);font-size:19px;font-weight:400;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .code .nm{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mc .code.long .num{font-family:var(--f);font-size:13.5px;font-weight:500;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mc .g{font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap}
+.mc .g small{font-size:12px;font-weight:400;color:var(--ink);margin-left:3px}
+.strand{position:relative;height:6px;border-radius:3px;overflow:hidden;background:var(--s)}
+.strand .tick{position:absolute;top:0;bottom:0;width:1px;background:rgb(64 57 50 / .3)}
+.strand i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;min-width:6px;
+  background:linear-gradient(180deg,var(--c2),var(--c) 55%,var(--c1));box-shadow:0 1px 1px rgb(0 0 0 / .15)}
+.mc .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;min-width:0}
+.mc .st{flex:1 1 auto;text-align:right;font-size:12.5px;color:var(--ink);white-space:nowrap}
+.mc.low .st,.mc.gone .st{color:var(--ink);font-weight:600}
+.mc.gone .code .num,.mc.gone .g{color:var(--slate)}
+.mc.gone .strand i{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.empty{padding:36px 6px;font-size:15px}
+.rail{position:fixed;right:max(0px,calc(50% - 215px));top:50%;transform:translateY(-54%);display:flex;flex-direction:column;align-items:center;z-index:5}
+.rail button{width:36px;height:26px;font-size:12px;font-weight:600;color:var(--ink-2);border-radius:13px}
+.rail button[aria-current="true"]{color:var(--ink);background:var(--floor);box-shadow:var(--in-sm)}
+.rail[hidden]{display:none}
+
+/* меню — «плавающая выемка»: активная иконка выпрыгивает кружком над полоской, в полоске под ней — круглая выемка,
+   подпись появляется только у выбранной вкладки. Кружок и выемка едут вместе за одной переменной --x. */
+@property --x{syntax:'<length>';inherits:true;initial-value:39px}
+@property --nr{syntax:'<length>';inherits:true;initial-value:24px} /* радиус выемки — мельчает, пока кружок в воздухе */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(390px,calc(100% - 40px));
+  height:62px;z-index:6;--x:39px;--nr:24px;transition:--x .46s cubic-bezier(.65,0,.35,1); /* перемещение — плавно в обе стороны */
+  /* тень рисуем фильтром по силуэту — тогда она обходит и выемку; box-shadow её бы не заметил */
+  filter:var(--dock-f)}
+.dock .bar{position:absolute;inset:0;border-radius:14px;background-color:var(--card);background-image:var(--blast);
+  -webkit-mask-image:radial-gradient(circle var(--nr) at var(--x) 9px,transparent calc(var(--nr) - 1px),#000 var(--nr));mask-image:radial-gradient(circle var(--nr) at var(--x) 9px,transparent calc(var(--nr) - 1px),#000 var(--nr))}
+.dock .row{position:relative;display:flex;height:100%;padding:0 6px}
+.dock button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink-2);border-radius:10px}
+.dock button svg{width:22px;height:22px;transition:opacity .22s ease-out,transform .22s ease-out} /* старая вкладка: иконка возвращается сразу */
+.dock button[aria-current="page"] svg{opacity:0;transform:translateY(-6px) scale(.8);transition:opacity .14s ease-in .32s,transform .14s ease-in .32s} /* новая: прячется, когда кружок сел */
+.dock button:active svg{transform:scale(.86);transition-duration:.08s} /* отклик под пальцем */
+.dock .lb{position:absolute;bottom:8px;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  opacity:0;transform:translateY(4px);transition:opacity .12s ease-in,transform .12s ease-in} /* уход — быстро, с ускорением */
+.dock button[aria-current="page"] .lb{opacity:1;transform:none;transition:opacity .26s ease-out .38s,transform .26s ease-out .38s} /* появление — после посадки */
+.dock .puck{position:absolute;top:-9px;left:calc(var(--x) - 18px);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink);pointer-events:none}
+.dock .puck svg{width:17px;height:17px;grid-area:1/1}
+@media (prefers-reduced-motion:reduce){ .dock,.dock *{transition:none!important;animation:none!important} }
+
+/* ===== Услуги — просто прайс-лист: иконка, название, цена; внизу «Новая услуга». Маржу, чек и число работ не показываем ===== */
+.scr[hidden]{display:none}
+.svc-list{display:flex;flex-direction:column;gap:12px;margin-top:4px;padding-bottom:64px} /* снизу место под плавающую кнопку */
+.sv{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;min-height:64px;padding:12px 14px 12px 12px;border-radius:16px;text-align:left}
+/* иконка вдавлена в плашку, как капли краски: впадина без ободка */
+.sv .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.sv .ico svg{width:22px;height:22px;overflow:visible} /* +15 % к прежним 19 px */
+.sv .nm{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)} /* название переносится, а не обрезается многоточием */
+.sv .pr{text-align:right;white-space:nowrap}
+.sv .pr b{font-family:var(--fd);font-size:18px;font-weight:400;letter-spacing:-.01em;color:var(--ink)}
+.sv .pr small{font-size:12px;color:var(--ink-2);margin-left:3px}
+.addsvc{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));width:min(350px,calc(100% - 40px));height:50px;border-radius:25px;
+  display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;color:var(--ink);z-index:5}
+.addsvc[hidden]{display:none}
+.addsvc svg{width:18px;height:18px}
+
+/* ===== Работы: как в розовом — месяц, выручка и маржа, работы по дням; из коричневого — сводка за день ===== */
+.seg{display:flex;gap:4px;padding:4px;border-radius:22px;margin-top:2px}
+.seg button{flex:1;height:36px;border-radius:18px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.seg button.up{color:var(--ink)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:16px 0 0}
+.mnav .t{font-size:24px;font-weight:400;color:var(--ink)}
+.mnav .arr{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.mnav .arr svg{width:16px;height:16px}
+.mnav .arr[disabled]{opacity:.35;box-shadow:none;cursor:default}
+/* итог месяца: две цифры на одной выпуклой плашке, между ними врезанная черта */
+.msum{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;padding:14px 16px;border-radius:16px}
+.msum>div+div{padding-left:16px;box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2)}
+.msum b{display:block;margin-top:6px;font-family:var(--fd);font-size:26px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.msum b small,.day b small,.wk .ft b small,.sh .kv b small{font-family:var(--f);font-size:13px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
+/* сводка дня — вдавлена в лист, работы дня — выпуклые плашки под ней: глубина сразу отделяет итог от записей */
+.day{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px 12px;margin-top:26px;padding:14px 16px;border-radius:16px}
+.day .c{font-size:13px;color:var(--ink-2);margin-top:5px}
+.day .r{text-align:right}
+.day b{font-family:var(--fd);font-size:28px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.day .r span{display:block;font-size:12.5px;color:var(--ink-2);margin-top:5px}
+/* карточка работы: услуга и корзина; внизу материалы, чек, маржа */
+.wk{display:block;width:100%;margin-top:12px;padding:12px;border-radius:16px;text-align:left;cursor:pointer}
+.wk .hd{display:grid;grid-template-columns:34px minmax(0,1fr) 36px;column-gap:10px;align-items:center}
+.wk .ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.wk .ico svg{width:18px;height:18px}
+.wk .nm{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)}
+.wk .del{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.wk .del:active{box-shadow:var(--in-sm)}
+.wk .del svg{width:18px;height:18px}
+.wk .ft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding-top:11px;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.wk .ft span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wk .ft span:nth-child(2){align-items:center}
+.wk .ft span:last-child{align-items:flex-end}
+.wk .ft i,.sh .lab{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.wk .ft b{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);white-space:nowrap}
+.wk .ft b.warn,.sh .kv b.warn{font-family:var(--f);font-weight:700} /* низкая маржа или в минус — чёрным и жирно, без цвета, как «мало» на складе */
+.wk .ft b.na{font-family:var(--f);font-size:13px;color:var(--ink-2)}
+.empty-w{margin-top:26px;padding:22px 16px;border-radius:16px;text-align:center;font-size:15px;color:var(--ink-2)}
+/* шторка: подробности работы и подтверждение удаления */
+/* ===== Шторка, подтверждение, подсказка — общие для всех окон приложения (core.js: openSheet, confirmDo, toast) ===== */
+.sheet-bg{position:fixed;inset:0;z-index:40;background:var(--veil);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s ease-out}
+.sheet-bg.open{opacity:1;pointer-events:auto}
+.sheet{width:min(430px,100%);max-height:90vh;display:flex;flex-direction:column;border-radius:26px 26px 0 0;transform:translateY(28px);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet-bg.open .sheet{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:3px;margin:10px auto 2px;background:var(--soft);box-shadow:var(--in-sm);flex:none}
+.sheet-head{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 20px;flex:none}
+.sheet-head h2{flex:1;min-width:0;font-size:21px;font-weight:500;line-height:1.2;color:var(--ink)}
+.sheet-x{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.sheet-x:active{box-shadow:var(--in-sm)}
+.sheet-x svg{width:16px;height:16px}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 20px 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sheet-body::-webkit-scrollbar{display:none}
+.sheet-foot{display:flex;gap:10px;flex:none;padding:14px 20px calc(16px + env(safe-area-inset-bottom));box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.sheet-foot .btn{flex:1;margin-top:0}
+/* внутри окна: блоки вдавлены в шторку, строки «название — значение» разделены врезанной чертой */
+.sheet .card{padding:6px 14px;margin-bottom:12px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .card.tap{cursor:pointer;padding:12px 14px}
+.sheet .card.tap:active{transform:scale(.99)}
+.sheet .kv{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;padding:6px 0}
+.sheet .kv+.kv{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.sheet .kv .k{flex:1;min-width:0;font-size:14px;color:var(--ink-2)}
+.sheet .kv .v{font-weight:600;font-size:14.5px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.sheet .section-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 4px 8px;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sheet .section-title .muted,.sheet .section-title .mono{letter-spacing:0;text-transform:none;font-size:14px;color:var(--ink)}
+.sheet .title{font-size:16px;font-weight:500;line-height:1.25;color:var(--ink)}
+.sheet .sm{font-size:12.5px;line-height:1.35}
+.sheet .xs{font-size:11.5px;line-height:1.35}
+.sheet .muted{color:var(--ink-2)}
+.sheet .mono{font-variant-numeric:tabular-nums;font-weight:600}
+.sheet .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet .row{display:flex;align-items:center;gap:10px}
+.sheet .row.between{justify-content:space-between}
+.sheet .grow{flex:1;min-width:0}
+.sheet .divider{height:2px;margin:14px 0;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.sheet .empty{text-align:center;color:var(--ink-2);padding:24px 10px}
+.sheet .empty .em{display:none}
+/* поля ввода — вдавлены в шторку; в фокусе — тонкое кольцо морского стекла */
+.sheet label.fld{display:block;margin-bottom:14px}
+.sheet label.fld>span{display:block;margin:0 4px 6px;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.sheet label.fld>span .xs{letter-spacing:0;text-transform:none;font-weight:500}
+.sheet input:not([type=checkbox]):not([type=file]),.sheet select,.sheet textarea{display:block;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:14px;
+  background-color:var(--floor);box-shadow:var(--in);font:inherit;font-size:16px;color:var(--ink);outline:0;-webkit-appearance:none;appearance:none}
+.sheet select{padding-right:40px;background-image:var(--chev);background-repeat:no-repeat;background-position:right 14px center;background-size:14px}
+.sheet textarea{min-height:96px;resize:vertical;line-height:1.4}
+.sheet input:focus,.sheet select:focus,.sheet textarea:focus{box-shadow:var(--in),0 0 0 2px var(--acc-t)}
+.sheet input::placeholder,.sheet textarea::placeholder{color:var(--ink-2);opacity:.75}
+.sheet .fld-row{display:flex;gap:10px;align-items:flex-end}
+.sheet .fld-row>*{flex:1;min-width:0}
+/* галочка — вдавленный квадрат; отмеченная — залита морским стеклом */
+.sheet label.chk{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:40px;-webkit-user-select:none;user-select:none}
+.sheet label.chk input{-webkit-appearance:none;appearance:none;width:24px;height:24px;flex:none;margin:0;border-radius:7px;background:var(--floor);box-shadow:var(--in-sm);position:relative;cursor:pointer}
+.sheet label.chk input:checked{background:var(--acc);box-shadow:none}
+.sheet label.chk input:checked::after{content:"";position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sheet label.chk>span{font-size:14px;font-weight:500;line-height:1.3;color:var(--ink)}
+/* кнопки: главная — морское стекло; остальные — выпуклые плашки; удаление — коралловым текстом */
+.sheet .btn,.confirm .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:12px 18px;margin-top:4px;border:0;border-radius:25px;
+  font:inherit;font-size:15.5px;font-weight:600;color:#fff;background:var(--acc);box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -6px var(--acc);cursor:pointer;text-decoration:none}
+.sheet .btn.ghost,.sheet .btn.soft,.confirm .btn.ghost{color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
+.sheet .btn.danger,.confirm .btn.danger{color:var(--warn);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
+.sheet .btn.wauto{width:auto;flex:none;min-width:50px;padding:0 16px}
+.sheet .btn.sm{width:auto;min-height:38px;padding:0 14px;font-size:13.5px}
+.sheet .btn:active,.confirm .btn:active{transform:scale(.98)}
+.sheet .btn:disabled{opacity:.45;cursor:default}
+.sheet .iconbtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:var(--ink-2);cursor:pointer}
+.sheet .iconbtn:active{box-shadow:var(--in-sm)}
+.sheet .step-card{padding:10px 14px;margin-bottom:10px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .step-card>b{display:block;margin:2px 0 4px;font-weight:600;color:var(--ink)}
+.sheet .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:var(--ink-2);background:var(--floor);box-shadow:var(--in-sm)}
+.sheet .badge.r,.sheet .badge.a{color:var(--warn)}
+.sheet .stat{padding:12px 14px;margin-bottom:12px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .stat .lab{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sheet .stat .num{margin-top:6px;font-family:var(--fd);font-size:26px;font-weight:400;line-height:1;color:var(--ink)}
+.sheet .grid-stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .chip{display:inline-block;margin:0 6px 6px 0;padding:5px 11px;border-radius:14px;font-size:12.5px;color:var(--ink-2);background:var(--floor);box-shadow:var(--in-sm)}
+.sheet a.link,.sheet .link{color:var(--acc-t);font-weight:600;text-decoration:none;cursor:pointer}
+.sheet .gico{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.sheet .gico svg{width:19px;height:19px}
+.sheet .sico{display:inline-flex;width:18px;height:18px;color:var(--ink-2);vertical-align:-3px}
+.sheet .sico svg{width:18px;height:18px}
+.sheet .icrow{display:flex;flex-wrap:wrap;gap:10px}
+.sheet .icpick{width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);cursor:pointer}
+.sheet .icpick svg{width:22px;height:22px}
+.sheet .icpick.on{color:var(--acc-t);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.sheet .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .bchips{display:flex;flex-wrap:wrap;gap:8px}
+.sheet .seg2 button,.sheet .bchips button{padding:11px 14px;border:0;border-radius:22px;font:inherit;font-size:14px;font-weight:600;line-height:1.25;text-align:left;color:var(--ink);
+  background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);cursor:pointer}
+.sheet .seg2 button{text-align:center}
+.sheet .seg2 button.on,.sheet .bchips button.on{color:#fff;background:var(--acc);box-shadow:0 1px 1px rgb(0 0 0 / .2)}
+.sheet .bchips small{font-weight:500;font-size:12.5px;color:var(--ink-2)}
+.sheet .bchips button.on small{color:#fff;opacity:.85}
+.sheet .pick{position:relative;display:flex;align-items:center;min-height:48px;padding:10px 40px 10px 16px;border-radius:14px;background-color:var(--floor);box-shadow:var(--in);
+  background-image:var(--chev);background-repeat:no-repeat;background-position:right 14px center;background-size:14px}
+.sheet .pick-t{min-width:0;font-size:16px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+.sheet .pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;box-shadow:none;cursor:pointer}
+.sheet .qty{display:flex;align-items:center;gap:4px;flex:none}
+.sheet .qty button{width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);cursor:pointer}
+.sheet .qty b{min-width:46px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.sheet .gram{display:flex;align-items:center;gap:6px;flex:none}
+.sheet .gram input{width:84px;min-height:44px;padding:10px 8px;text-align:center}
+.sheet .gram span{font-weight:600;color:var(--ink-2)}
+.sheet .searchbar{display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;margin-bottom:12px;border-radius:24px;background:var(--floor);box-shadow:var(--in)}
+.sheet .searchbar input{box-shadow:none!important;background:none;padding:12px 0}
+.sheet .searchbar svg{width:18px;height:18px;flex:none;color:var(--ink-2)}
+.sheet .sb-clear{padding:8px;font-size:16px;color:var(--ink-2);cursor:pointer}
+/* подробности работы — своя раскладка поверх той же шторки */
+.sheet .blk{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .blk p{margin-top:6px;font-size:14px;line-height:1.4;color:var(--ink)}
+.sheet .blk .kv .k{color:var(--ink)}
+.sheet .blk .kv .k small{display:block;font-size:12px;color:var(--ink-2)}
+.sheet .blk .kv b{font-family:var(--fd);font-size:16px;font-weight:400;color:var(--ink);white-space:nowrap}
+.sheet .blk .kv b small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px}
+.sheet .blk .kv b.warn{font-family:var(--f);font-weight:700;color:var(--warn)}
+.sheet .dot{width:18px;height:18px;border-radius:50%;flex:none;background:radial-gradient(circle at 62% 66%,var(--c2) 0,var(--c) 48%,var(--c1) 100%);box-shadow:var(--dimple)}
+.sheet .lab{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sheet .ttl{margin:16px 4px 0}
+/* подтверждение — плашка по центру, над шторкой */
+.confirm-bg{position:fixed;inset:0;z-index:70;padding:24px;background:var(--veil);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .18s ease-out}
+.confirm-bg.open{opacity:1;pointer-events:auto}
+.confirm{width:100%;max-width:340px;padding:22px 20px 20px;border-radius:22px;transform:scale(.96);transition:transform .18s ease-out}
+.confirm-bg.open .confirm{transform:none}
+.confirm-msg{margin-bottom:18px;font-size:16px;font-weight:500;line-height:1.4;color:var(--ink)}
+.confirm-btns{display:flex;gap:10px}
+.confirm-btns .btn{flex:1;margin-top:0}
+/* подсказка — плашка над меню, сама исчезает */
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:80;max-width:min(360px,calc(100% - 40px));padding:12px 18px;border-radius:22px;
+  font-size:14px;font-weight:500;text-align:center;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--mid);
+  opacity:0;pointer-events:none;transform:translate(-50%,16px);transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+/* кнопки внизу экрана: на складе — «Приход списком» и «＋ материал», на остальных — одна главная */
+.fab-st{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));width:min(350px,calc(100% - 40px));display:flex;gap:10px;z-index:5}
+.fab-st[hidden]{display:none}
+.fab-st .addsvc{position:static;transform:none;flex:1;width:auto}
+.fab-st .plus{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.fab-st .plus svg{width:20px;height:20px}
+#scr-sklad{padding-bottom:64px}
+/* ===== Настройки: группы строк, как в розовом; первая строка — оформление ===== */
+.set-t{margin:8px 4px 0;font-size:24px;font-weight:400;color:var(--ink)}
+.sg{margin-top:16px;padding:2px 0;border-radius:16px}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px 10px 12px;text-align:left}
+.srow+.srow{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.srow .ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.srow .ico svg{width:19px;height:19px}
+.srow .t{flex:1;min-width:0;font-size:15.5px;font-weight:500;color:var(--ink)}
+.srow .v{max-width:48%;font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow>svg{width:14px;height:14px;flex:none;color:var(--ink-2)}
+.srow.danger .t,.srow.danger .ico{color:var(--warn)}
+.srow.theme{flex-wrap:wrap;row-gap:10px}
+.srow.theme .seg{flex:none;width:calc(100% - 48px);margin:0 0 4px 48px}
+.srow .seg button{height:32px;font-size:13px}
+.sver{margin-top:20px;text-align:center;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+/* ===== Расход: как в розовом — месяц, расход за период, оборудование, траты по дням ===== */
+.esum{margin-top:14px;padding:14px 16px;border-radius:16px}
+.esum>b{display:block;margin-top:6px;font-family:var(--fd);font-size:30px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.esum>b small,.eq .s b small,.ex .sm b small,.eday b small{font-family:var(--f);font-size:13px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
+/* оборудование: строка-плашка, иконка вдавлена, как у услуг */
+.eq{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;column-gap:12px;align-items:center;width:100%;margin-top:12px;padding:12px 14px 12px 12px;border-radius:16px;text-align:left}
+.eq .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.eq .ico svg{width:20px;height:20px}
+.eq .t{font-size:16px;font-weight:500;color:var(--ink)}
+.eq .s{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.eq .s b{font-family:var(--fd);font-weight:400;font-size:15px;color:var(--ink)}
+.eq>svg{width:16px;height:16px;color:var(--ink-2)}
+/* день: дата и итог дня строкой, под ними траты */
+.eday{display:flex;justify-content:space-between;align-items:baseline;margin:26px 4px 0}
+.eday b{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--ink)}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;column-gap:10px;align-items:center;margin-top:10px;padding:12px 8px 12px 16px;border-radius:16px}
+.ex .t{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)}
+.ex .c{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.ex .sm b{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--ink);white-space:nowrap}
+.ex .del{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.ex .del:active{box-shadow:var(--in-sm)}
+.ex .del svg{width:18px;height:18px}
+
+/* ===== Отчёт: как в розовом — цифры периода, средние, расход по категориям, месяцы, услуги, итоги за всё время, внимание ===== */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border-radius:16px;overflow:hidden}
+.rgrid>div{padding:14px 16px}
+.rgrid>div:nth-child(2n){box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2)}
+.rgrid>div:nth-child(n+3){box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.rgrid>div:nth-child(4){box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2),inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.rgrid b{display:block;margin-top:6px;font-family:var(--fd);font-size:24px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink);white-space:nowrap}
+.rgrid b small,.rk b small,.rsv .r b small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
+.rgrid b.warn{font-family:var(--f);font-weight:700}
+.rt{display:flex;justify-content:space-between;align-items:baseline;margin:28px 4px 0}
+.rk{margin-top:10px;padding:4px 16px;border-radius:16px}
+.rk .kv{display:flex;align-items:center;gap:10px;min-height:44px}
+.rk .kv+.kv{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.rk .kv .k{flex:1;min-width:0;font-size:15px;color:var(--ink)}
+.rk .kv b{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);white-space:nowrap}
+.rk .kv b.warn{font-family:var(--f);font-weight:700}
+/* выручка по месяцам: одна серия — один тон; лучший месяц темнее; столбики растут от общей черты, верх скруглён */
+.mb{margin-top:10px;padding:14px 16px 12px;border-radius:16px}
+.mb .bars{display:flex;align-items:flex-end;gap:8px;height:128px}
+.mb .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.mb .bar .v{font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:5px;white-space:nowrap}
+.mb .bar .col{width:100%;max-width:44px;border-radius:4px 4px 0 0;background:var(--ink-2);opacity:.42}
+.mb .bar.best .col{background:var(--ink);opacity:.9}
+.mb .bar.best .v{color:var(--ink)}
+.mb .base{height:2px;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.mb .lbl{display:flex;gap:8px;margin-top:6px}
+.mb .lbl span{flex:1;text-align:center;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.mb .best-l{margin-top:10px;font-size:13px;color:var(--ink-2)}
+.mb .best-l b{color:var(--ink);font-weight:600}
+.rnote{margin:8px 4px 0;font-size:13px;line-height:1.4;color:var(--ink-2)}
+.rnote b{color:var(--ink);font-weight:600}
+/* услуга в отчёте: название и «N работ · ср. чек», справа выручка и маржа, внизу дорожка доли выручки */
+.rsv{margin-top:10px;padding:12px 16px 14px;border-radius:16px}
+.rsv .row1{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:start}
+.rsv .t{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)}
+.rsv .s{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.rsv .r{text-align:right}
+.rsv .r b{font-family:var(--fd);font-size:18px;font-weight:400;color:var(--ink);white-space:nowrap}
+.rsv .r span{display:block;font-size:12px;color:var(--ink-2);margin-top:3px}
+.rsv .r span.warn{color:var(--ink);font-weight:700}
+.rsv .trk{position:relative;height:6px;margin-top:10px;border-radius:3px;overflow:hidden}
+.rsv .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ink-2);opacity:.55}
+
+/* ===== Цвет по смыслу (12.12): коралл — только «плохо»: к заказу, мало, закончилась, маржа ниже нормы и в минус ===== */
+.day .r span.warn{font-weight:600}
+.order,.day .r span.warn,.gh .low,.mc.low .st,.mc.gone .st,.wk .ft b.warn,.sh .kv b.warn,.rgrid b.warn,.rk .kv b.warn,.rsv .r span.warn{color:var(--warn)}
+/* фирменный акцент активного — морское стекло (выбран 12.12): выбранная вкладка, выбранный период, главные кнопки */
+.dock .puck,.dock button[aria-current="page"] .lb,.seg button.up{color:var(--acc-t)}
+.addsvc{background:var(--acc);color:#fff;box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -4px var(--acc)}
+@media (hover:hover){ .order:hover{text-decoration:underline} }
+</style>
+</head>
+<body>
+<svg class="foam" id="foam" aria-hidden="true"></svg>
+<main class="app" id="app">
+  <div class="top"><span class="cap" id="date"></span>
+    <button class="round up mid" type="button" id="gear" aria-label="Настройки" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8M16 7h4"/><circle cx="14" cy="7" r="2.1"/><path d="M4 12h4M12 12h8"/><circle cx="10" cy="12" r="2.1"/><path d="M4 17h8M16 17h4"/><circle cx="14" cy="17" r="2.1"/></svg></button></div>
+  <div class="scr" id="scr-sklad">
+  <section class="hero" aria-label="Сводка"> <!-- сумма склада убрана 10.12: она будет в отчёте -->
+    <h1 class="sr">Склад</h1>
+    <button class="order" type="button" id="order"></button>
+  </section>
+  <label class="find in"><input id="q" name="q" type="search" placeholder="Оттенок, серия, бренд" autocomplete="off" spellcheck="false" aria-label="Поиск по складу">
+    <button class="x" type="button" id="qx" hidden aria-label="Очистить поиск">✕</button></label>
+  <div class="list" id="shelf" aria-live="polite"></div>
+  </div>
+  <div class="scr" id="scr-svc" hidden>
+    <h1 class="sr">Услуги</h1>
+    <div class="gh" role="heading" aria-level="2" style="cursor:default"><span class="t">Прайс-лист</span><span class="n" id="svcN"></span></div>
+    <div class="svc-list" id="svcs"></div>
+  </div>
+  <div class="scr" id="scr-exp" hidden>
+    <h1 class="sr">Расход</h1>
+    <div id="exps"></div>
+  </div>
+  <div class="scr" id="scr-rep" hidden>
+    <h1 class="sr">Отчёт</h1>
+    <div id="rep"></div>
+  </div>
+  <div class="scr" id="scr-set" hidden>
+    <h1 class="set-t">Настройки</h1>
+    <div id="set"></div>
+    <input id="backupFile" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
+  </div>
+  <div class="scr" id="scr-works" hidden>
+    <h1 class="sr">Работы</h1>
+    <div id="works"></div>
+  </div>
+</main>
+<div id="fabWrap">
+  <div class="fab-st" id="addstock"><button class="addsvc up mid" type="button" onclick="incomingSheet()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9.5M8.6 9.1 12 12.5l3.4-3.4"/><path d="M5 15.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2.5"/></svg>Приход списком</button>
+    <button class="plus up mid" type="button" onclick="editMaterial()" aria-label="Добавить материал"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <button class="addsvc up mid" type="button" id="addsvc" hidden onclick="editService()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Новая услуга</button>
+  <button class="addsvc up mid" type="button" id="addwork" hidden onclick="newWork()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Работа</button>
+  <button class="addsvc up mid" type="button" id="addexp" hidden onclick="editExpense()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить расход</button>
+</div>
+<div class="sheet-bg" id="sheetBg" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet up" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grab"></div>
+    <div class="sheet-head"><h2 id="sheetTitle"></h2><button type="button" class="sheet-x" onclick="closeSheet()" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-foot" id="sheetFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="confirm-bg" id="confirmBg" onclick="if(event.target===this)closeConfirm()">
+  <div class="confirm up" role="alertdialog" aria-modal="true" aria-labelledby="confirmMsg">
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-btns"><button type="button" class="btn ghost" onclick="closeConfirm()">Отмена</button><button type="button" class="btn danger" id="confirmYes" onclick="doConfirm()">Удалить</button></div>
+  </div>
+</div>
+<nav class="rail" id="rail" aria-label="Уровни тона"></nav>
+<nav class="dock" id="dock" aria-label="Разделы"><span class="bar"></span><div class="row">
+  <button type="button" aria-label="Склад" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.6" width="10" height="3.4" rx="1.4"/><rect x="5.6" y="6" width="12.8" height="15.4" rx="3.2"/><path d="M5.6 12h12.8"/></svg><span class="lb">Склад</span></button>
+  <button type="button" aria-label="Услуги"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6.6" r="2.6"/><circle cx="6" cy="17.4" r="2.6"/><path d="M8.3 8.1 20 18M8.3 15.9 20 6"/></svg><span class="lb">Услуги</span></button>
+  <button type="button" aria-label="Работы"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5" width="16.8" height="16" rx="3.2"/><path d="M3.6 9.4h16.8M8 3v3.2M16 3v3.2"/></svg><span class="lb">Работы</span></button>
+  <button type="button" aria-label="Расход"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="3"/><path d="M15.5 12.2h3.2v3h-3.2a1.5 1.5 0 0 1 0-3Z"/></svg><span class="lb">Расход</span></button>
+  <button type="button" aria-label="Отчёт"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20.2h16M6.5 17v-5M12 17V8M17.5 17V5"/></svg><span class="lb">Отчёт</span></button>
+</div><span class="puck up" id="puck" aria-hidden="true"></span></nav>
+<script src="../js/core.js"></script><script src="../js/costing.js"></script><script src="../js/parser.js"></script><script src="../js/stock.js"></script><script src="../js/services.js"></script><script src="../js/works.js"></script><script src="../js/expenses.js"></script><script src="../js/report.js"></script><script src="../js/store.js"></script><script src="../js/order.js"></script><script src="../js/settings.js"></script><script src="../js/sync.js"></script>
+<script src="_concept.js?v=2"></script>
+<script>
+/* круги на воде: расходятся из правого верхнего угла, от кнопки настроек, тиснением (тёмный штрих сверху-слева,
+   светлый снизу-справа), никакого шума. Сверху густо, книзу сходят на нет. */
+/* тема: светлая (молочная) или тёмная (спейс-грей). Выбор хранится в браузере отдельно от базы; ?theme=dark — для сравнения */
+const ТЕМА_КЛЮЧ='otliv_theme';
+function тема(t){ document.documentElement.dataset.theme=t==='dark'?'dark':'';
+  if(t!=='dark') delete document.documentElement.dataset.theme;
+  document.querySelector('meta[name=theme-color]').content=t==='dark'?'#2B2D31':'#F6F4F0';
+  кольца(); if(typeof рисуйНастройки==='function' && DB) рисуйНастройки(); }
+/* круги на воде: из правого верхнего угла, от кнопки настроек; сверху густо, книзу сходят на нет.
+   Светлая тема — тиснение на молоке; тёмная — проточка на металле: круги чаще и тоньше, с отливом света */
+function кольца(){ const svg=document.getElementById('foam'), dark=document.documentElement.dataset.theme==='dark';
+  /* размер — настоящий размер слоя на экране, иначе картинка с полями не сходится с окном */
+  const W=Math.round(svg.getBoundingClientRect().width)||390, H=Math.round(svg.getBoundingClientRect().height)||844;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio','none');
+  const cx=W*.86, cy=52; let d='';
+  for(let r=dark?20:22;r<H*1.1;r+=dark?9+r*.012:16+r*.02){ d+=`<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}"/>`; }
+  svg.innerHTML=`<defs><filter id="fb" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${dark?.4:.55}"/></filter>
+    <radialGradient id="sheen" cx="${cx}" cy="${cy}" r="${H*.75}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="#fff"/><stop offset=".72" stop-color="#000"/></linearGradient>
+    <mask id="mk"><rect width="${W}" height="${H}" fill="url(#fm)"/></mask></defs>
+    <g mask="url(#mk)" filter="url(#fb)" fill="none" stroke-linecap="round">${dark
+      ? `<rect width="${W}" height="${H}" fill="url(#sheen)"/>
+      <g stroke="#000" stroke-opacity=".42" stroke-width=".9" transform="translate(-.5,-.5)">${d}</g>
+      <g stroke="#fff" stroke-opacity=".09" stroke-width=".9" transform="translate(.6,.7)">${d}</g>`
+      : `<g stroke="#1F1A16" stroke-opacity=".15" stroke-width="1.1" transform="translate(-.7,-.7)">${d}</g>
+      <g stroke="#fff" stroke-opacity=".95" stroke-width="1.3" transform="translate(.8,.9)">${d}</g>`}</g>`; }
+тема(new URLSearchParams(location.search).get('theme')||localStorage.getItem(ТЕМА_КЛЮЧ)||'light');
+/* ?tab=services|works|expenses|report — открыть сразу нужный раздел (для сравнения) */
+(()=>{ const i={services:1,works:2,expenses:3,report:4}[new URLSearchParams(location.search).get('tab')]; if(!i) return;
+  const d=document.querySelectorAll('#dock button'); d[0].removeAttribute('aria-current'); d[i].setAttribute('aria-current','page'); })();
+document.querySelector('.find').insertAdjacentHTML('afterbegin',ЛУПА);
+let Q='';
+const СТРЕЛКА='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+function карточка(m){
+  const f=доля(m), cls=нет(m)?'gone':мало(m)?'low':'', st=статус(m), n=имя(m), sub=подпись(m), номер=m.тип==='краска'&&_matCode(m) || m.тип==='оксид'&&_matPct(m);
+  const порог=m.нетто_г&&m.мин_остаток_г>0&&m.мин_остаток_г<m.нетто_г ? (m.мин_остаток_г/m.нетто_г*100).toFixed(1) : null;
+  const цена=gpr(m)>0 ? NF.format(gpr(m))+' ₽/г' : '';
+  return `<button type="button" class="mc up ${cls}" data-mat="${m.id}" aria-label="${esc(sub)} ${esc(n)}, ${нет(m)?'нет':NF.format(m.остаток_г)+' г'}${st?', '+st:''}">
+    <span class="hd"><span class="glass" style="${vars(цвет(m))}" aria-hidden="true"></span>
+      <span class="code${номер?'':' long'}"><span class="num">${esc(n)}</span>${sub?`<span class="nm">${esc(sub)}</span>`:''}</span></span>
+    <span class="strand in" aria-hidden="true">${порог?`<b class="tick" style="left:${порог}%"></b>`:''}<i style="${vars(цвет(m))};width:${(f*100).toFixed(1)}%"></i></span>
+    <span class="row"><span class="g">${нет(m)?'0':NF.format(m.остаток_г)}<small>г</small></span>${st?`<span class="st">${st}</span>`:цена?`<span class="st">${цена}</span>`:''}</span></button>`;
+}
+const БЛОКИ=[{k:'краска',t:'Краска'},{k:'оксид',t:'Оксид / активатор'},{k:'пудра',t:'Порошок'},{k:'смывка',t:'Смывка'},{k:'уход',t:'Уход'}];
+const ОТКРЫТ={краска:true};
+const полкиHtml=П=>П.map(p=>`<section class="shelf" id="s-${esc(p.id)}" aria-label="${p.w?esc(p.n):'Уровень '+esc(p.n)}">${p.w?`<header class="lvl"><span class="n w">${esc(p.n)}</span></header>`:''}<div class="grid">${p.items.map(карточка).join('')}</div></section>`).join('');
+function draw(){
+  const q=Q.trim().toLowerCase(), rail=document.getElementById('rail'), box=document.getElementById('shelf');
+  if(q){ const list=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд).toLowerCase().includes(q))); rail.hidden=true;
+    box.innerHTML=list.length ? `<p class="found">Найдено: ${list.length}</p><div class="grid">${list.map(карточка).join('')}</div>` : '<div class="empty">Ничего не нашлось</div>'; return; }
+  let h='', П=[];
+  for(const g of БЛОКИ){
+    const items=DB.materials.filter(m=>m.тип===g.k); if(!items.length) continue;
+    const малоN=items.filter(m=>m.остаток_г<=m.мин_остаток_г).length, open=!!ОТКРЫТ[g.k];
+    h+=`<section class="grp${open?' open':''}" id="g-${g.k}"><button type="button" class="gh" data-g="${g.k}" aria-expanded="${open}"><span class="t">${g.t}</span><span class="n">${items.length}</span>${малоN?`<span class="low">${малоN} мало</span>`:''}${СТРЕЛКА}</button>`;
+    if(open){ if(g.k==='краска'){ П=полки(items); h+=`<div class="gb">${полкиHtml(П)}</div>`; } else h+=`<div class="gb"><div class="grid">${sortMats(items).map(карточка).join('')}</div></div>`; }
+    h+='</section>';
+  }
+  box.innerHTML=h; rail.hidden=!П.length;
+  rail.innerHTML=П.map(p=>`<button type="button" data-id="${p.id}" aria-label="${esc(p.n)}">${p.w?'…':p.n}</button>`).join('');
+  отметь();
+}
+/* цена: «3 000 – 5 000 ₽» — рубль один раз, в конце */
+const цена=s=>{ const a=svcFrom(s), b=svcTo(s), f=v=>Math.round(v).toLocaleString('ru-RU'); return (b>a?f(a)+' – '+f(b):f(a))+'<small>₽</small>'; };
+function услуги(){
+  document.getElementById('svcN').textContent=DB.services.length;
+  return DB.services.map(s=>`<button type="button" class="sv up" data-svc="${s.id}"><span class="ico" aria-hidden="true">${svcSvg(s)}</span>
+      <span class="nm">${esc(s.название)}</span><span class="pr"><b>${цена(s)}</b></span></button>`).join('');
+}
+/* какой экран показан: склад или услуги; остальные разделы ещё не нарисованы — экран не меняется */
+function экран(k){ if(!['Склад','Услуги','Работы','Расход','Отчёт','Настройки'].includes(k)) return;
+  const экраны={Склад:'scr-sklad',Услуги:'scr-svc',Работы:'scr-works',Расход:'scr-exp',Отчёт:'scr-rep',Настройки:'scr-set'};
+  Object.entries(экраны).forEach(([n,id])=>document.getElementById(id).hidden=n!==k);
+  document.getElementById('addstock').hidden=k!=='Склад'; document.getElementById('addsvc').hidden=k!=='Услуги';
+  document.getElementById('addwork').hidden=k!=='Работы'; document.getElementById('addexp').hidden=k!=='Расход';
+  document.getElementById('rail').style.display=k==='Склад'?'':'none';
+  document.getElementById('gear').setAttribute('aria-pressed',k==='Настройки');
+  if(k!=='Настройки') TAB=Object.keys(РАЗДЕЛ).find(t=>РАЗДЕЛ[t]===k);
+  if(k==='Отчёт') рисуйОтчёт(); if(k==='Расход') рисуйРасход(); if(k==='Работы') рисуйРаботы(); if(k==='Настройки') рисуйНастройки();
+  window.scrollTo(0,0); if(k==='Услуги') центрИконок(); }
+/* центровка: рисунки иконок в сетке 24×24 сдвинуты (расчёска выше центра, фен левее) — сдвигаем окно на центр контура,
+   масштаб у всех один. Мерить можно только на показанном экране: у скрытого контур нулевой */
+function центрИконок(){ document.querySelectorAll('.sv .ico svg:not([data-c])').forEach(svg=>{ const b=svg.getBBox(); if(!b.width) return;
+  const cx=b.x+b.width/2, cy=b.y+b.height/2; svg.setAttribute('viewBox',`${(cx-12).toFixed(2)} ${(cy-12).toFixed(2)} 24 24`); svg.dataset.c=1; }); }
+/* ===== Работы ===== */
+function mById(id){ return DB.materials.find(m=>m.id===id); }
+function pById(id){ return (DB.pieces||[]).find(p=>p.id===id); }
+function sById(id){ return DB.services.find(s=>s.id===id); }
+let период='month'; _monthOff=-1;          /* макет открывается на ноябре */
+const руб=v=>`${Math.round(v).toLocaleString('ru-RU')}<small>₽</small>`;
+const КОРЗИНА='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.5 7M10.2 11v6M13.8 11v6"/></svg>';
+const ВЛЕВО='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>';
+/* маржа — только по работам с себестоимостью (с 1 сентября), как в розовом */
+const маржаИтог=list=>{ const mw=list.filter(margCounted); return mw.length? {м:mw.reduce((s,w)=>s+w.маржа,0), в:mw.reduce((s,w)=>s+w.цена,0)} : null; };
+function карточкаРаботы(w){
+  const мн=margCounted(w), pct=w.цена?Math.round(w.маржа/w.цена*100):0, плохо=мн&&margLevel(w.маржа,w.цена).b!=='g';
+  return `<div class="wk up" role="button" tabindex="0" data-w="${w.id}">
+    <div class="hd"><span class="ico" aria-hidden="true">${svcSvg(sById(w.услуга_id))}</span><span class="nm">${esc(w.услуга_назв)}</span>
+      <button type="button" class="del" data-del="${w.id}" aria-label="Удалить работу">${КОРЗИНА}</button></div>
+    <div class="ft"><span><i>Материалы</i>${мн?`<b>${руб(w.себестоимость||0)}</b>`:'<b class="na">не считались</b>'}</span>
+      <span><i>Чек</i><b>${руб(w.цена)}</b></span>
+      <span><i>Маржа</i>${мн?`<b class="${плохо?'warn':''}">${String(pct).replace('-','−')} %</b>`:'<b class="na">—</b>'}</span></div></div>`;
+}
+function работы(){
+  const all=DB.works.filter(w=>inPeriod(w.дата,период)).sort((a,b)=>b.дата.localeCompare(a.дата));
+  const выр=all.reduce((s,w)=>s+w.цена,0), мг=маржаИтог(all);
+  let h=`<div class="seg in" role="group" aria-label="Период">${W_PERIODS.map(([k,l])=>`<button type="button" data-p="${k}" class="${период===k?'up':''}" aria-pressed="${период===k}">${l}</button>`).join('')}</div>`;
+  if(период==='month') h+=`<div class="mnav"><button type="button" class="arr up" data-m="-1" aria-label="Прошлый месяц">${ВЛЕВО}</button>
+    <span class="t">${monthLabel()}</span><button type="button" class="arr up" data-m="1" aria-label="Следующий месяц" ${_monthOff>=0?'disabled':''}>${ВЛЕВО.replace('m15 6-6 6 6 6','m9 6 6 6-6 6')}</button></div>`;
+  h+=`<div class="msum up mid"><div><span class="cap">Выручка</span><b>${руб(выр)}</b></div><div><span class="cap">Маржа</span><b>${мг?руб(мг.м):'—'}</b></div></div>`;
+  if(!all.length) return h+'<div class="empty-w in">За этот период работ нет</div>';
+  const дни={}; all.forEach(w=>(дни[w.дата]=дни[w.дата]||[]).push(w));
+  Object.keys(дни).sort((a,b)=>b.localeCompare(a)).forEach(d=>{ const list=дни[d], м=маржаИтог(list);
+    h+=`<section aria-label="${fmtDateFull(d)}"><div class="day in"><div><span class="cap">${fmtDateFull(d)}</span>
+      <div class="c">${list.length} ${plural(list.length,'работа','работы','работ')}</div></div>
+      <div class="r"><b>${руб(list.reduce((s,w)=>s+w.цена,0))}</b>${м?`<span class="${м.м<0?'warn':''}">маржа ${м.м<0?'−':''}${Math.round(Math.abs(м.м)).toLocaleString('ru-RU')} ₽</span>`:''}</div></div>
+      ${list.map(карточкаРаботы).join('')}</section>`; });
+  return h+'<div style="height:64px"></div>';
+}
+function рисуйРаботы(){ document.getElementById('works').innerHTML=работы(); }
+/* подробности работы — своя раскладка (материалы с цветом, итог) в общей шторке; кнопки — функции приложения:
+   изменить (editWork), удалить (delWork — спросит и вернёт списанное на склад), скопировать рецепт (copyRecipe) */
+function workSheet(id){
+  const w=DB.works.find(x=>x.id===id); if(!w) return; const мн=margCounted(w);
+  const шаги=(w.шаги||[]).map(s=>{ const m=mById(s.материал_id), ox=s.оксид_id?mById(s.оксид_id):null;
+    return `<div class="kv">${m?`<span class="dot" style="${vars(цвет(m))}"></span>`:''}<span class="k">${esc(m?m.название:(s.название||'материал'))}${ox?`<small>${esc(ox.название)} · ${fmtG(s.факт_оксида)} г</small>`:''}</span><b>${fmtG(s.факт_граммы)}<small>г</small></b></div>`; }).join('');
+  const штуки=(w.штучные||[]).map(p=>`<div class="kv"><span class="k">${esc(p.название)}</span><b>${p.кол_во}<small>шт</small></b></div>`).join('');
+  const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(n.название)}${n.ед==='раб'?'':`<small>${fmtG(n.кол)} ${ЕД[n.ед]}</small>`}</span><b>${руб(нормаСумма(n))}</b></div>`).join('');
+  const pct=w.цена?Math.round(w.маржа/w.цена*100):0, плохо=мн&&margLevel(w.маржа,w.цена).b!=='g';
+  openSheet(esc(w.услуга_назв), `<p class="cap">${fmtDateFull(w.дата)}${w.без_склада?' · внесена задним числом':''}</p>
+    ${w.формула?`<div class="blk"><span class="lab">Формула</span><p>${esc(w.формула)}</p></div>`:''}
+    ${шаги||штуки?`<p class="lab ttl">Материалы</p><div class="blk" style="margin-top:6px">${шаги}${штуки}</div>`:''}
+    ${нормы?`<p class="lab ttl">Типовой расход</p><div class="blk" style="margin-top:6px">${нормы}</div>`:''}
+    <div class="blk" style="margin-top:16px">${w.остаток_смеси_г?`<div class="kv"><span class="k">Остаток смеси в отход</span><b>${fmtG(w.остаток_смеси_г)}<small>г</small></b></div>`:''}
+      <div class="kv"><span class="k">Чек</span><b>${руб(w.цена)}</b></div>
+      ${мн?`<div class="kv"><span class="k">Материалы</span><b>${руб(w.себестоимость||0)}</b></div>
+      <div class="kv"><span class="k">Маржа</span><b class="${плохо?'warn':''}">${w.маржа<0?'−':''}${руб(Math.abs(w.маржа))} · ${String(pct).replace('-','−')} %</b></div>`
+      :`<div class="kv"><span class="k">Маржа не считается — работа до ${fmtDay(MARG_FROM)}</span></div>`}</div>
+    ${w.шаги&&w.шаги.length?`<button type="button" class="btn soft" style="margin-top:16px" onclick="copyRecipe('${id}')">Скопировать рецепт для DIKIDI</button>`:''}`,
+    [`<button type="button" class="btn danger wauto" onclick="delWork('${id}')" aria-label="Удалить работу">${КОРЗИНА}</button>`,
+     `<button type="button" class="btn ghost" onclick="editWork('${id}')">Изменить</button>`]);
+}
+document.getElementById('works').onclick=e=>{
+  const p=e.target.closest('[data-p]'); if(p){ период=p.dataset.p; рисуйРаботы(); return; }
+  const m=e.target.closest('[data-m]'); if(m){ const k=+m.dataset.m; if(_monthOff+k<=0){ _monthOff+=k; рисуйРаботы(); } return; }
+  const d=e.target.closest('[data-del]'); if(d){ delWork(d.dataset.del); return; }
+  const w=e.target.closest('[data-w]'); if(w) workSheet(w.dataset.w); };
+document.getElementById('works').onkeydown=e=>{ const w=e.target.closest('[data-w]'); if(w&&(e.key==='Enter'||e.key===' ')&&e.target===w){ e.preventDefault(); workSheet(w.dataset.w); } };
+/* ===== Расход ===== */
+let периодР='month';                       /* месяц общий с Работами, как в розовом (_monthOff) */
+const КЛЮЧ='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a3.7 3.7 0 0 0-5 5l-6 6 2 2 6-6a3.7 3.7 0 0 0 5-5l-2.2 2.2-2-2Z"/></svg>';
+const ВПРАВО='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+function расход(){
+  const list=(DB.expenses||[]).filter(e=>inPeriod(e.дата,периодР)).sort((a,b)=>b.дата.localeCompare(a.дата));
+  const итог=list.reduce((s,e)=>s+(e.сумма||0),0);
+  const обор=DB.equipment||[];
+  let h=`<div class="seg in" role="group" aria-label="Период">${W_PERIODS.map(([k,l])=>`<button type="button" data-p="${k}" class="${периодР===k?'up':''}" aria-pressed="${периодР===k}">${l}</button>`).join('')}</div>`;
+  if(периодР==='month') h+=`<div class="mnav"><button type="button" class="arr up" data-m="-1" aria-label="Прошлый месяц">${ВЛЕВО}</button>
+    <span class="t">${monthLabel()}</span><button type="button" class="arr up" data-m="1" aria-label="Следующий месяц" ${_monthOff>=0?'disabled':''}>${ВПРАВО}</button></div>`;
+  h+=`<div class="esum up mid"><span class="cap">Расход за период</span><b>${руб(итог)}</b></div>`; /* разбивку по категориям убрали 12.12 */
+  h+=`<button type="button" class="eq up" data-eq><span class="ico" aria-hidden="true">${КЛЮЧ}</span>
+    <span style="min-width:0"><div class="t">Оборудование</div><div class="s">${обор.length} ${plural(обор.length,'позиция','позиции','позиций')} · вложено <b>${руб(equipTotal())}</b></div></span>${ВПРАВО}</button>`;
+  if(!list.length) return h+'<div class="empty-w in">За этот период трат нет</div>';
+  const дни={}; list.forEach(e=>(дни[e.дата]=дни[e.дата]||[]).push(e));
+  Object.keys(дни).sort((a,b)=>b.localeCompare(a)).forEach(d=>{ const it=дни[d];
+    h+=`<section aria-label="${fmtDateFull(d)}"><div class="eday"><span class="cap">${fmtDateFull(d)}</span><b>${руб(it.reduce((s,e)=>s+e.сумма,0))}</b></div>
+      ${it.map(e=>{ const авто=e.категория==='материалы'&&e.материал_id;
+        return `<div class="ex up"${авто?'':` role="button" tabindex="0" data-xedit="${e.id}"`}><span style="min-width:0"><div class="t">${esc(e.заметка||EXP_CATS[e.категория]||'Расход')}</div>
+          <div class="c">${EXP_CATS[e.категория]||e.категория}${авто?' · со склада':''}</div></span>
+          <span class="sm"><b>${руб(e.сумма)}</b></span><button type="button" class="del" data-xdel="${e.id}" aria-label="Удалить расход">${КОРЗИНА}</button></div>`; }).join('')}</section>`; });
+  return h+'<div style="height:64px"></div>';
+}
+function рисуйРасход(){ document.getElementById('exps').innerHTML=расход(); }
+document.getElementById('exps').onclick=e=>{
+  const p=e.target.closest('[data-p]'); if(p){ периодР=p.dataset.p; рисуйРасход(); return; }
+  const m=e.target.closest('[data-m]'); if(m){ const k=+m.dataset.m; if(_monthOff+k<=0){ _monthOff+=k; рисуйРасход(); } return; }
+  if(e.target.closest('[data-eq]')){ equipSheet(); return; }
+  const d=e.target.closest('[data-xdel]'); if(d){ delExpense(d.dataset.xdel); return; }
+  const x=e.target.closest('[data-xedit]'); if(x) editExpense(x.dataset.xedit); };
+/* ===== Отчёт ===== */
+let периодО='month';                       /* месяц общий с Работами и Расходом, как в розовом */
+const рубли=v=>`${Math.round(v).toLocaleString('ru-RU')}<small>₽</small>`;
+const kv=(k,v,cls='')=>`<div class="kv"><span class="k">${k}</span><b class="${cls}">${v}</b></div>`;
+function отчёт(){
+  const works=DB.works.filter(w=>inPeriod(w.дата,периодО)), exps=(DB.expenses||[]).filter(e=>inPeriod(e.дата,периодО));
+  const rev=works.reduce((s,w)=>s+w.цена,0), spend=exps.reduce((s,e)=>s+(e.сумма||0),0), profit=rev-spend;
+  const hours=works.reduce((s,w)=>s+workHours(w),0);
+  let h=`<div class="seg in" role="group" aria-label="Период">${W_PERIODS.map(([k,l])=>`<button type="button" data-p="${k}" class="${периодО===k?'up':''}" aria-pressed="${периодО===k}">${l}</button>`).join('')}</div>`;
+  if(периодО==='month') h+=`<div class="mnav"><button type="button" class="arr up" data-m="-1" aria-label="Прошлый месяц">${ВЛЕВО}</button>
+    <span class="t">${monthLabel()}</span><button type="button" class="arr up" data-m="1" aria-label="Следующий месяц" ${_monthOff>=0?'disabled':''}>${ВПРАВО}</button></div>`;
+  h+=`<div class="rgrid up mid"><div><span class="cap">Выручка</span><b>${рубли(rev)}</b></div><div><span class="cap">Расход</span><b>${рубли(spend)}</b></div>
+    <div><span class="cap">Прибыль</span><b class="${profit<0?'warn':''}">${profit<0?'−':''}${рубли(Math.abs(profit))}</b></div><div><span class="cap">Работ</span><b>${works.length}</b></div></div>`;
+  h+=`<div class="rk up">${kv('Средний чек',рубли(works.length?rev/works.length:0))}${kv('Доход в час',рубли(hours?rev/hours:0)+'<small>/ч</small>')}${kv('Часов отработано',(Math.round(hours*10)/10).toLocaleString('ru-RU')+'<small>ч</small>')}</div>`;
+  // расход по категориям
+  const поКат={}; exps.forEach(e=>поКат[e.категория]=(поКат[e.категория]||0)+(e.сумма||0));
+  const кк=EXP_CAT_KEYS.filter(k=>поКат[k]).sort((a,b)=>поКат[b]-поКат[a]);
+  if(кк.length) h+=`<div class="rt"><span class="cap">Расход по категориям</span></div><div class="rk up">${кк.map(k=>kv(EXP_CATS[k],рубли(поКат[k]))).join('')}</div>`;
+  // выручка по месяцам — за всё время, последние 8
+  const pm={}; DB.works.forEach(w=>{ const k=w.дата.slice(0,7); pm[k]=(pm[k]||0)+w.цена; });
+  const mk=Object.keys(pm).sort().slice(-8);
+  if(mk.length>=2){ const max=Math.max(...mk.map(k=>pm[k])), best=mk.reduce((a,b)=>pm[b]>pm[a]?b:a,mk[0]);
+    h+=`<div class="rt"><span class="cap">Выручка по месяцам</span></div><div class="mb up" role="img" aria-label="Выручка по месяцам: ${mk.map(k=>MONTHS_SHORT[+k.slice(5)-1]+' '+Math.round(pm[k]).toLocaleString('ru-RU')+' ₽').join(', ')}">
+      <div class="bars">${mk.map(k=>`<div class="bar${k===best?' best':''}"><span class="v">${pm[k]>=1000?Math.round(pm[k]/1000)+' к':pm[k]}</span><span class="col" style="height:${Math.max(4,Math.round(pm[k]/max*100))}%"></span></div>`).join('')}</div>
+      <div class="base"></div><div class="lbl">${mk.map(k=>`<span>${MONTHS_SHORT[+k.slice(5)-1]}</span>`).join('')}</div>
+      <div class="best-l">Лучший месяц: <b>${MONTHS_SHORT[+best.slice(5)-1]} ${best.slice(0,4)}</b> · ${Math.round(pm[best]).toLocaleString('ru-RU')} ₽</div></div>`; }
+  // по услугам
+  const bs={}; works.forEach(w=>{ const o=bs[w.услуга_назв]=bs[w.услуга_назв]||{n:0,rev:0,marg:0,mn:0,mRev:0}; o.n++; o.rev+=w.цена; if(margCounted(w)){ o.mn++; o.mRev+=w.цена; o.marg+=(w.маржа||0); } });
+  const ks=Object.keys(bs);
+  if(ks.length){ const byRev=[...ks].sort((a,b)=>bs[b].rev-bs[a].rev), часто=[...ks].sort((a,b)=>bs[b].n-bs[a].n)[0], maxR=bs[byRev[0]].rev;
+    h+=`<div class="rt"><span class="cap">По услугам</span></div><p class="rnote">Больше всех приносит: <b>${esc(byRev[0])}</b> · чаще всего: <b>${esc(часто)}</b></p>`;
+    h+=byRev.map(k=>{ const o=bs[k], rp=o.mRev?Math.round(o.marg/o.mRev*100):0, плохо=o.mn&&margLevel(o.marg,o.mRev).b!=='g';
+      return `<div class="rsv up"><div class="row1"><span style="min-width:0"><div class="t">${esc(k)}</div><div class="s">${o.n} ${plural(o.n,'работа','работы','работ')} · ср. чек ${money(o.rev/o.n)}</div></span>
+        <span class="r"><b>${рубли(o.rev)}</b>${o.mn?`<span class="${плохо?'warn':''}">маржа ${String(rp).replace('-','−')} %</span>`:''}</span></div>
+        <div class="trk in"><i style="width:${Math.max(4,Math.round(o.rev/maxR*100))}%"></i></div></div>`; }).join('');
+  } else h+='<div class="empty-w in">За период работ нет</div>';
+  // итоги за всё время — здесь и сумма склада, которую убрали со Склада
+  const allRev=DB.works.reduce((s,w)=>s+w.цена,0), allSp=(DB.expenses||[]).reduce((s,e)=>s+(e.сумма||0),0);
+  const matSp=(DB.expenses||[]).filter(e=>e.категория==='материалы').reduce((s,e)=>s+e.сумма,0);
+  const склад=DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0)+(DB.pieces||[]).reduce((s,p)=>s+p.остаток_шт*p.цена_за_штуку,0);
+  h+=`<div class="rt"><span class="cap">Итоги за всё время</span></div><div class="rk up">${kv('Общая выручка',рубли(allRev))}${kv('Общий расход',рубли(allSp))}${kv('Из них закуп материалов',рубли(matSp))}
+    ${kv('Прибыль (касса)',(allRev-allSp<0?'−':'')+рубли(Math.abs(allRev-allSp)),allRev-allSp<0?'warn':'')}${kv('Склад на сумму',рубли(склад))}${kv('Вложено в оборудование',рубли(equipTotal()))}</div>`;
+  // внимание
+  const минус=works.filter(margCounted).filter(w=>w.маржа<0).length; let wg=0, wr=0;
+  works.forEach(w=>{ if(!w.остаток_смеси_г) return; let g=0,c=0; (w.шаги||[]).forEach(st=>{ const m=mById(st.материал_id); if(m){ g+=st.факт_граммы; c+=st.факт_граммы*gpr(m);
+    const ox=st.оксид_id?mById(st.оксид_id):null; if(ox){ g+=st.факт_оксида; c+=st.факт_оксида*gpr(ox); } } }); if(g>0){ wg+=w.остаток_смеси_г; wr+=w.остаток_смеси_г/g*c; } });
+  if(минус||wg) h+=`<div class="rt"><span class="cap">Внимание</span></div><div class="rk up">${kv('Работы в минус',минус?String(минус):'нет',минус?'warn':'')}${kv('Смесь в отход',fmtG(wg)+'<small>г</small> · '+Math.round(wr).toLocaleString('ru-RU')+'<small>₽</small>')}</div>`;
+  return h+'<div style="height:24px"></div>';
+}
+function рисуйОтчёт(){ document.getElementById('rep').innerHTML=отчёт(); }
+document.getElementById('rep').onclick=e=>{
+  const p=e.target.closest('[data-p]'); if(p){ периодО=p.dataset.p; рисуйОтчёт(); return; }
+  const m=e.target.closest('[data-m]'); if(m){ const k=+m.dataset.m; if(_monthOff+k<=0){ _monthOff+=k; рисуйОтчёт(); } } };
+/* ===== Оболочка макета ===== */
+/* go(tab) зовут функции приложения после сохранения: перерисовать всё и показать нужный раздел */
+let TAB='stock';
+const РАЗДЕЛ={stock:'Склад',services:'Услуги',works:'Работы',expenses:'Расход',report:'Отчёт',settings:'Настройки'};
+function перерисовать(){ draw(); document.getElementById('svcs').innerHTML=услуги(); рисуйРаботы(); рисуйРасход(); рисуйОтчёт(); рисуйНастройки();
+  const z=DB.materials.filter(срочно).length; document.getElementById('order').innerHTML=`${z} ${plural(z,'позиция','позиции','позиций')} к заказу${СТРЕЛКА}`;
+  if(!document.getElementById('scr-svc').hidden) центрИконок(); }
+function go(tab){ TAB=tab; перерисовать(); const k=РАЗДЕЛ[tab]; if(!k) return;
+  if(k==='Настройки'){ экран('Настройки'); return; }
+  const b=[...document.querySelectorAll('#dock button')].find(x=>x.getAttribute('aria-label')===k);
+  if(b && b.getAttribute('aria-current')!=='page') b.click(); else экран(k); }
+/* макет ничего не пишет в память браузера: база приложения (colorist_v7) там чужая — её читает розовый телефон в сравнении */
+function save(){ DB._updatedAt=Date.now(); перерисовать(); }
+/* обмен с сервером в макете выключен: тестовые данные не должны попасть в настоящую базу */
+function syncCfg(){ return null; }
+function scheduleSync(){}
+function pushSync(){ return Promise.resolve(false); }
+function syncNow(){ return Promise.resolve(false); }
+function disconnectSync(){}
+async function connectSync(){ toast('В макете сервер не подключается'); }
+/* Модули приложения пишут в окнах эмодзи («📥 Приход», «✏️ Изменить», «🗑»). В «Отливе» значков-картинок нет:
+   эмодзи убираем, а кнопку из одной корзины меняем на линейную иконку. Обёртка над openSheet/confirmDo/toast из core.js */
+const ЭМОДЗИ=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{25B6}\u{25C0}\u{FE0F}\u{200D}]\s*/gu;
+function безЭмодзи(root){
+  root.querySelectorAll('button,.btn,.iconbtn').forEach(b=>{ if(b.textContent.trim()==='🗑'){ b.innerHTML=КОРЗИНА; if(!b.getAttribute('aria-label')) b.setAttribute('aria-label','Удалить'); } });
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ if(ЭМОДЗИ.test(n.nodeValue)) n.nodeValue=n.nodeValue.replace(ЭМОДЗИ,''); ЭМОДЗИ.lastIndex=0; } }
+const _openSheet=openSheet, _confirmDo=confirmDo, _toast=toast;
+openSheet=function(t,b,f){ _openSheet(t,b,f); document.getElementById('sheetBody').scrollTop=0; безЭмодзи(document.getElementById('sheet')); };
+confirmDo=function(m,cb,y){ _confirmDo(m,cb,y); безЭмодзи(document.querySelector('.confirm')); };
+toast=function(m){ _toast(String(m).replace(ЭМОДЗИ,'').trim()); };
+/* мастер работы и приход перерисовывают куски окна сами — чистим и после них */
+[document.getElementById('sheet'),document.querySelector('.confirm')].forEach(el=>{ let идёт=false;
+  new MutationObserver(()=>{ if(идёт) return; идёт=true; безЭмодзи(el); идёт=false; }).observe(el,{childList:true,subtree:true}); });
+/* настройки — как в розовом, первой строкой — оформление */
+const ИК={
+  theme:'<circle cx="12" cy="12" r="8.2"/><path d="M12 3.8v16.4A8.2 8.2 0 0 0 12 3.8Z" fill="currentColor" stroke="none"/>',
+  order:'<path d="M3.5 4.5h2.2l2 10.2h10.4l1.9-7.2H6.6"/><circle cx="9.2" cy="18.6" r="1.4"/><circle cx="16.6" cy="18.6" r="1.4"/>',
+  care:'<path d="M12 3.2s6.4 7.2 6.4 11.4a6.4 6.4 0 0 1-12.8 0c0-4.2 6.4-11.4 6.4-11.4Z"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>',
+  cloud:'<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0 0 9Z"/>',
+  archive:'<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.8h5V7"/><path d="M6.5 7l.9 12.2A2 2 0 0 0 9.4 21h5.2a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10.5 11v6M13.5 11v6"/>'};
+const ик=k=>`<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ИК[k]}</svg></span>`;
+const строка=(k,t,v,act,cls='')=>`<button type="button" class="srow ${cls}" data-act="${act}">${ик(k)}<span class="t">${t}</span>${v!=null?`<span class="v">${v}</span>`:''}${cls?'':ВПРАВО}</button>`;
+function рисуйНастройки(){
+  const пп=DB.поставщики||[], нн=(DB.нормы||[]).length, тёмная=document.documentElement.dataset.theme==='dark';
+  document.getElementById('set').innerHTML=`
+    <div class="sg up"><div class="srow theme">${ик('theme')}<span class="t">Оформление</span>
+      <div class="seg in" role="group" aria-label="Оформление"><button type="button" data-tema="light" class="${тёмная?'':'up'}" aria-pressed="${!тёмная}">Светлое</button><button type="button" data-tema="dark" class="${тёмная?'up':''}" aria-pressed="${тёмная}">Тёмное</button></div></div></div>
+    <div class="sg up">${строка('order','Поставщики',пп.length?esc(пп.map(p=>p.название).join(', ')):'нет','поставщикиSheet')}${строка('care','Нормы расхода',нн+' '+plural(нн,'строка','строки','строк'),'нормыSheet')}${строка('mic','Тест голоса',null,'голос')}</div>
+    <div class="sg up">${строка('cloud','Сервер',syncStatusShort(),'серверSheet')}${строка('archive','Резервная копия',backupShort(),'копияSheet')}</div>
+    <div class="sg up">${строка('trash','Удалить все данные',null,'resetData','danger')}</div>
+    <p class="sver">Сборка ${APP_BUILD} · макет «Отлив»</p>`;
+}
+document.getElementById('set').onclick=e=>{
+  /* пометка кнопок — data-tema: data-theme носит сама страница, closest() нашёл бы её */
+  const t=e.target.closest('[data-tema]'); if(t){ localStorage.setItem(ТЕМА_КЛЮЧ,t.dataset.tema); тема(t.dataset.tema); рисуйНастройки(); return; }
+  const r=e.target.closest('[data-act]'); if(!r) return; const a=r.dataset.act;
+  if(a==='голос'){ location.href='../voice-test.html'; return; }
+  window[a](); };
+let доНастроек='Склад';
+document.getElementById('gear').onclick=()=>{ const открыты=!document.getElementById('scr-set').hidden;
+  if(открыты){ экран(доНастроек); return; }
+  доНастроек=document.querySelector('#dock [aria-current="page"]').getAttribute('aria-label'); TAB='settings'; экран('Настройки'); };
+document.getElementById('order').onclick=()=>открытьЗаказ();
+document.getElementById('svcs').onclick=e=>{ const b=e.target.closest('[data-svc]'); if(b) svcSheet(b.dataset.svc); };
+document.getElementById('shelf').onclick=e=>{ const c=e.target.closest('[data-mat]'); if(c){ matSheet(c.dataset.mat); return; } const b=e.target.closest('.gh'); if(!b) return; ОТКРЫТ[b.dataset.g]=!ОТКРЫТ[b.dataset.g]; draw(); };
+const qi=document.getElementById('q'), qx=document.getElementById('qx');
+qi.oninput=()=>{ Q=qi.value; qx.hidden=!Q; draw(); };
+qx.onclick=()=>{ Q=''; qi.value=''; qx.hidden=true; qi.focus(); draw(); };
+document.getElementById('rail').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const sec=document.getElementById('s-'+b.dataset.id); if(sec) window.scrollTo({top:sec.offsetTop-8,behavior:'smooth'}); };
+function отметь(){ const y=window.scrollY+120; let cur=null; document.querySelectorAll('.shelf').forEach(s=>{ if(s.offsetTop<=y) cur=s.id.slice(2); });
+  document.querySelectorAll('#rail button').forEach(b=>b.setAttribute('aria-current', b.dataset.id===cur?'true':'false')); }
+addEventListener('scroll',отметь,{passive:true});
+/* меню: кружок прыгает к нажатой вкладке, иконка переезжает в него, подпись появляется после прыжка */
+(()=>{ const dock=document.getElementById('dock'), puck=document.getElementById('puck');
+  const тихо=matchMedia('(prefers-reduced-motion: reduce)');
+  const к=b=>{ const r=b.getBoundingClientRect(), d=dock.getBoundingClientRect(); dock.style.setProperty('--x',(r.left-d.left+r.width/2)+'px'); };
+  const иконка=b=>b.querySelector('svg').outerHTML;
+  dock.onclick=e=>{ const b=e.target.closest('button'); if(!b || b.getAttribute('aria-current')) return;
+    dock.querySelectorAll('button').forEach(x=>x.removeAttribute('aria-current')); b.setAttribute('aria-current','page'); к(b); экран(b.getAttribute('aria-label'));
+    if(тихо.matches){ puck.innerHTML=иконка(b); return; }
+    const T=460;
+    /* прыжок по дуге: взлёт с замедлением, падение с ускорением, при посадке — лёгкое приплющивание и одна пружинка */
+    puck.animate([
+      {transform:'translateY(0) scale(1)',easing:'cubic-bezier(.2,.7,.3,1)'},
+      {transform:'translateY(-17px) scale(1.04)',offset:.46,easing:'cubic-bezier(.6,0,.9,.4)'},
+      {transform:'translateY(0) scale(1.1,.88)',offset:.8,easing:'ease-out'},
+      {transform:'translateY(0) scale(1)'}],{duration:T});
+    /* выемка мельчает, пока кружок в воздухе, и раскрывается под посадку */
+    dock.animate([{'--nr':'24px'},{'--nr':'8px',offset:.45},{'--nr':'24px',offset:.85},{'--nr':'24px'}],{duration:T,easing:'ease-in-out'});
+    /* иконка в кружке: старая гаснет на взлёте, в верхней точке меняется, новая проявляется к посадке */
+    const old=puck.firstElementChild;
+    if(old) old.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.6)'}],{duration:T*.4,easing:'ease-in',fill:'forwards'});
+    setTimeout(()=>{ puck.innerHTML=иконка(b);
+      puck.firstElementChild.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],{duration:T*.5,easing:'ease-out'}); }, T*.42);
+  };
+  const старт=()=>{ const b=dock.querySelector('[aria-current="page"]'); dock.style.transition='none'; к(b); puck.innerHTML=иконка(b); dock.offsetWidth; dock.style.transition=''; };
+  старт(); addEventListener('resize',старт); })();
+
+загрузи(()=>{ мигрируй(); document.getElementById('date').textContent=ДАТА(); перерисовать(); экран(document.querySelector('#dock [aria-current="page"]').getAttribute('aria-label'));
+  const z=DB.materials.filter(срочно).length; document.getElementById('order').innerHTML=`${z} ${plural(z,'позиция','позиции','позиций')} к заказу${СТРЕЛКА}`;
+  draw(); });
+</script>
+</body>
+</html>

@@ -16,41 +16,56 @@
 <style>
 :root{
   --s:#E6E7EA;                               /* фон: заметно темнее белого — иначе белый свет на нём не виден */
-  --card:#F3F4F6;                            /* плашка: чуть светлее фона, ровным тоном */
+  --card:#F7F8FA;                            /* плашка: заметно светлее фона, ровным тоном */
   --tint:222 14% 48%;                        /* тон тени — оттенок фона, темнее и глуше, а не серый с прозрачностью */
   --ink:#141518; --ink-2:#55575C; --ink-3:#8A8C91;   /* буквы чёрные, второстепенное — тёмно-серое */
   --warn:#A14E3C;                            /* единственный цвет интерфейса — приглушённая терракота, только для срочного: мало, закончилась, к заказу */
   --hi:rgba(255,255,255,.96); --sh:rgba(30,33,40,.16);
-  /* Тиснение — многослойные тени (приём Т. Алина и Дж. Комо): каждый слой вдвое дальше и мягче предыдущего.
-     Свет всегда сверху-слева. Ближний слой в 1 px даёт чёткую грань без обводки, дальние — мягкую глубину. */
+  /* Рельеф как у вырезанного в гипсе (референс — соты на Pinterest): у каждой плашки есть толщина.
+     Свет сверху-слева. Выпуклое: светлая грань 1 px сверху-слева, тёмная стенка 2 px снизу-справа,
+     контактная тень — резкая у края, и одна мягкая падающая тень подальше. Без белого ореола и без «мыла». */
   --raise:
-    -1px -1px 1px rgb(255 255 255 / .95),
-    -3px -3px 6px rgb(255 255 255 / .75),
-    -8px -8px 18px rgb(255 255 255 / .55),
-    1px 1px 1px hsl(var(--tint) / .22),
-    2px 3px 5px hsl(var(--tint) / .16),
-    5px 7px 12px hsl(var(--tint) / .13),
-    10px 14px 26px hsl(var(--tint) / .11),
-    18px 24px 44px hsl(var(--tint) / .08);
-  /* вдавлено: внутри — тень у верхне-левой стенки и свет у нижне-правой; снаружи — светлая кромка нижнего края лунки */
+    -1px -1px 0 rgb(255 255 255 / .95),
+    1px 1px 0 hsl(var(--tint) / .46),
+    2px 2px 0 hsl(var(--tint) / .34),
+    3px 4px 3px -1px hsl(var(--tint) / .30),
+    8px 12px 16px -4px hsl(var(--tint) / .20);
+  /* вырезано — та же физика, что у цифры уровня: дно темнее поверхности, у верхне-левой стенки резкая тень
+     и мягкая падающая внутрь, нижне-правая кромка изнутри светлая, снаружи у неё светлая губа */
+  --floor:#DCDEE2;                           /* дно выреза: лист толстый, дно в тени */
   --press:
-    inset 1px 1px 1px hsl(var(--tint) / .28),
-    inset 2px 3px 5px hsl(var(--tint) / .20),
-    inset 5px 7px 12px hsl(var(--tint) / .12),
-    inset -1px -1px 1px rgb(255 255 255 / .9),
-    inset -3px -4px 8px rgb(255 255 255 / .6),
-    1px 1px 1px rgb(255 255 255 / .9),
-    -1px -1px 1px hsl(var(--tint) / .14);
-  /* то же для мелких лунок: дорожка пряди, таблетка «мало», активные кнопки */
+    inset 1.5px 2px 0 hsl(var(--tint) / .44),
+    inset 4px 6px 6px -2px hsl(var(--tint) / .30),
+    inset -1px -1px 0 rgb(255 255 255 / .9),
+    1px 1px 0 rgb(255 255 255 / .95);
+  /* то же для мелких вырезов: дорожка пряди, таблетка «мало», активные кнопки */
   --press-sm:
-    inset 1px 1px 1px hsl(var(--tint) / .30),
-    inset 1px 2px 3px hsl(var(--tint) / .18),
-    inset -1px -1px 1px rgb(255 255 255 / .9),
-    1px 1px 1px rgb(255 255 255 / .85);
+    inset 1px 1.5px 0 hsl(var(--tint) / .44),
+    inset 2px 3px 3px -1px hsl(var(--tint) / .26),
+    inset -1px -1px 0 rgb(255 255 255 / .9),
+    1px 1px 0 rgb(255 255 255 / .9);
   --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   --fd:"Prata",Georgia,serif;                /* шрифт крупных цифр: сумма, уровни, номера оттенков */
   --wd:400;                                  /* у Prata одно начертание */
   color-scheme:light;
+}
+/* Темы — три прочтения одной концепции (одна светлая поверхность, глубина светом, цвет дают краски):
+   stone — бесцветный камень; sea — «тихая вода»; warm — «крем и латунь». Переключение: ?theme= */
+html[data-theme="sea"]{
+  --s:#DCE7E4; --card:#EEF5F2;               /* пена у кромки воды: белый с морским стеклом */
+  --tint:182 26% 38%;                        /* тени — не серые, а зеленоватые, как тень в мелкой воде */
+  --ink:#122B33; --ink-2:#4A6670; --ink-3:#86999F;   /* чернила — глубина, не чёрный: море слышно даже в шрифте */
+  --warn:#C9644B;                            /* коралл — для срочного */
+  --acc:#7FA9A3;                             /* морское стекло — единственный тихий акцент: точка, активный уровень */
+  --floor:#D0DCD9;
+}
+html[data-theme="warm"]{
+  --s:#EAE4DC; --card:#F6F2EC;               /* тёплая штукатурка и крем */
+  --tint:28 18% 44%;
+  --ink:#231C17; --ink-2:#675A50; --ink-3:#978A80;
+  --warn:#B4573F;                            /* терракота */
+  --acc:#B08E5E;                             /* латунь */
+  --floor:#DFD8CE;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:#D6D7DA;-webkit-text-size-adjust:100%}
@@ -65,14 +80,22 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .up{background-color:var(--card); /* белая плашка без градиента и окантовки; объём — тенями, поверхность — шлифованный металл */
   background-image:var(--metal,none);background-size:var(--metal-size,auto);background-blend-mode:soft-light;
   box-shadow:var(--raise)}
-.in{background:var(--s);box-shadow:var(--press)}
+.in{background:var(--floor);box-shadow:var(--press)}
 /* фактура бумаги — как у хлопковой бумаги под слепым тиснением: шум — это карта высот, его освещает свет сверху-слева
    (feDiffuseLighting), поэтому видны мягкие бугорки волокон, а не точки грязи. Фактура только на нетронутой бумаге —
    на фоне. Там, где прошёл штамп (плашки выдавлены, поиск и лунки вдавлены), волокна примяты и поверхность гладкая. */
 .app{background-color:var(--s);background-image:var(--paper,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.11 .16' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.1' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='225' elevation='55'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.0' intercept='-0.32'/%3E%3CfeFuncG type='linear' slope='1.0' intercept='-0.32'/%3E%3CfeFuncB type='linear' slope='1.0' intercept='-0.32'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23p%29'/%3E%3C/svg%3E"));background-size:var(--paper-size,300px 300px);background-blend-mode:soft-light}
 .strand.in,.low.in{box-shadow:var(--press-sm)}
+/* «тихая вода»: страница — водяной столб, книзу чуть глубже и темнее; светлые уровни у поверхности, тёмные на дне */
+html[data-theme="sea"] .app{background-image:var(--paper),linear-gradient(180deg,#E6EFEC 0,#DCE7E4 25%,#BFD2CE 100%);background-size:var(--paper-size,300px 300px),100% 100%;background-blend-mode:soft-light,normal}
+html[data-theme="warm"] .app{background-image:var(--paper),linear-gradient(180deg,#EDE8E1 0,#EAE4DC 40%,#E1D9CF 100%);background-size:var(--paper-size,300px 300px),100% 100%;background-blend-mode:soft-light,normal}
+/* акцент темы — одна крошечная точка, как голубая у Lentic: у текущего уровня на шкале и в кнопке очистки поиска */
+html[data-theme] .rail button[aria-current="true"]{color:var(--ink);box-shadow:var(--press-sm),inset 0 0 0 0 transparent}
+html[data-theme] .rail button[aria-current="true"]::after{content:"";position:absolute;right:4px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--acc)}
+html[data-theme] .rail button{position:relative}
+html[data-theme] .find svg{color:var(--acc)}
 /* тиснёная линия: тёмный волосок и светлый под ним */
-.rule{height:2px;border-top:1px solid hsl(var(--tint) / .2);border-bottom:1px solid rgb(255 255 255 / .95)} /* врезанная линия: тёмная черта и свет под ней */
+.rule{height:2px;border-top:1px solid hsl(var(--tint) / .3);border-bottom:1px solid rgb(255 255 255 / .95)} /* врезанная линия: тёмная черта и свет под ней */
 /* мелкие подписи капителью — как чертёжные пометки по углам */
 .cap{font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 
@@ -120,6 +143,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .lvl{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 10px} /* подпись — по центру высоты цифры */
 .lvl .n{font-family:var(--fd);font-size:40px;font-weight:var(--wd);letter-spacing:-.03em;line-height:.9;min-width:62px}
 .lvl .n.w{font-size:22px;font-weight:300;letter-spacing:0;font-family:var(--f)}
+/* цифра уровня вырезана окном в листе (референсы «Cut» и «9» с Pinterest): под ней дно чуть темнее поверхности,
+   у верхне-левой стенки — резкая тень и мягкая падающая внутрь, нижне-правая кромка снаружи ловит свет */
+.cutn{display:block;overflow:visible}
+.cutn text{font-family:var(--fd);font-size:50px;font-weight:var(--wd);letter-spacing:-.03em}
+.cutn .lip{fill:rgb(255 255 255 / .95)}
+.cutn .floor{fill:hsl(var(--tint) / .24)}
+.cutn .shade{fill:#000}
 .lvl .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
 .lvl .r .cap:first-child{color:var(--ink)}
 .lvl .r .cnt{color:var(--ink-2)}
@@ -132,8 +162,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     repeating-linear-gradient(168deg,rgba(0,0,0,.09) 0 1px,transparent 1px 3px,rgba(255,255,255,.12) 3px 4px,transparent 4px 7px),
     linear-gradient(160deg,var(--c2),var(--c) 45%,var(--c1));
   /* капля лежит на плашке: та же многослойная тень, только мельче */
-  box-shadow:-1px -1px 1px rgb(255 255 255 / .8),1px 1px 1px hsl(var(--tint) / .25),2px 3px 5px hsl(var(--tint) / .2),4px 6px 10px hsl(var(--tint) / .14)}
-.mc.gone .drop{background:var(--s);box-shadow:var(--press)} /* пустая лунка */
+  box-shadow:-1px -1px 0 rgb(255 255 255 / .8),1px 1px 0 hsl(var(--tint) / .3),2px 3px 3px -1px hsl(var(--tint) / .24),4px 6px 8px -2px hsl(var(--tint) / .16)}
+.mc.gone .drop{background:var(--floor);box-shadow:var(--press-sm)} /* пустая лунка */
 .mc .code{display:flex;flex-direction:column;min-width:0;line-height:1.05}
 .mc .code .num{font-family:var(--fd);font-size:19px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .code .nm{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -155,7 +185,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .empty{padding:36px 6px;color:var(--ink-2);font-size:15px}
 .rail{position:fixed;right:max(0px,calc(50% - 215px));top:50%;transform:translateY(-54%);display:flex;flex-direction:column;align-items:center;z-index:5}
 .rail button{width:36px;height:26px;font-size:12px;font-weight:600;color:var(--ink-2);border-radius:6px;font-variant-numeric:tabular-nums}
-.rail button[aria-current="true"]{color:var(--ink);background:var(--s);box-shadow:var(--press-sm)}
+.rail button[aria-current="true"]{color:var(--ink);background:var(--floor);box-shadow:var(--press-sm)}
 .rail[hidden]{display:none}
 
 /* меню — «плавающая выемка»: активная иконка выпрыгивает кружком над полоской, в полоске под ней — круглая выемка,
@@ -165,7 +195,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(390px,calc(100% - 40px));
   height:62px;--x:39px;--nr:24px;transition:--x .46s cubic-bezier(.65,0,.35,1); /* перемещение — плавно в обе стороны */
   /* тень рисуем фильтром по силуэту — тогда она обходит и выемку; box-shadow её бы не заметил */
-  filter:drop-shadow(-2px -2px 2px rgb(255 255 255 / .9)) drop-shadow(1px 2px 2px hsl(var(--tint) / .22)) drop-shadow(4px 8px 12px hsl(var(--tint) / .16))}
+  filter:drop-shadow(-1px -1px 0 rgb(255 255 255 / .95)) drop-shadow(1px 1px 0 hsl(var(--tint) / .3)) drop-shadow(2px 3px 2px hsl(var(--tint) / .18)) drop-shadow(6px 10px 10px hsl(var(--tint) / .14))}
 .dock .bar{position:absolute;inset:0;border-radius:14px;background-color:var(--card);background-image:var(--metal,none);background-size:var(--metal-size,auto);background-blend-mode:soft-light;
   -webkit-mask-image:radial-gradient(circle var(--nr) at var(--x) 9px,transparent calc(var(--nr) - 1px),#000 var(--nr));mask-image:radial-gradient(circle var(--nr) at var(--x) 9px,transparent calc(var(--nr) - 1px),#000 var(--nr))}
 .dock .row{position:relative;display:flex;height:100%;padding:0 6px}
@@ -183,6 +213,21 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- внутренняя тень выреза: всё вне контура заливаем тенью, сдвигаем внутрь к верхне-левой стенке, обрезаем контуром.
+       Два слоя: резкая стенка в 1–2 px и мягкая падающая; плюс светлая кромка у нижне-правой стенки изнутри -->
+  <filter id="cut-in" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feFlood flood-color="hsl(222 14% 24%)" flood-opacity=".78" result="d"/>
+    <feComposite in="d" in2="SourceAlpha" operator="out" result="o"/>
+    <feOffset in="o" dx="1.4" dy="1.8" result="o1"/><feGaussianBlur in="o1" stdDeviation=".45" result="wall"/>
+    <feOffset in="o" dx="4.5" dy="6.5" result="o2"/><feGaussianBlur in="o2" stdDeviation="3.4" result="cast"/>
+    <feFlood flood-color="#fff" flood-opacity=".9" result="w"/>
+    <feComposite in="w" in2="SourceAlpha" operator="out" result="wo"/>
+    <feOffset in="wo" dx="-1" dy="-1" result="wo1"/><feGaussianBlur in="wo1" stdDeviation=".3" result="rim"/>
+    <feMerge result="all"><feMergeNode in="cast"/><feMergeNode in="wall"/><feMergeNode in="rim"/></feMerge>
+    <feComposite in="all" in2="SourceAlpha" operator="in"/>
+  </filter>
+</defs></svg>
 <main class="app">
   <div class="top"><span class="cap" id="date"></span>
     <button class="round up" type="button" aria-label="Настройки"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h8M16 7h4"/><circle cx="14" cy="7" r="2.1"/><path d="M4 12h4M12 12h8"/><circle cx="10" cy="12" r="2.1"/><path d="M4 17h8M16 17h4"/><circle cx="14" cy="17" r="2.1"/></svg></button></div>
@@ -212,15 +257,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* фактура фона: по умолчанию камень; ?tex=felt|laid|brushed — для сравнения — шум служит картой высот,
    его освещает свет сверху-слева; на выходе серый вокруг середины, который фон смешивает мягким светом */
 (()=>{ const q=new URLSearchParams(location.search);
-  const t=q.get('tex')||'stone';      /* фон: выбран камень; войлок, верже и шлифовка — в запасе */
-  const pl=q.get('plate')||'brushed'; /* плашки: шлифованный металл */
+  const theme=q.get('theme')||'stone'; document.documentElement.dataset.theme=theme;
+  const t=q.get('tex')||'none';       /* поверхность гладкая матовая: глубину делают только тени; фактуры — в запасе: ?tex=stone|water|plaster… */
+  const pl=q.get('plate')||'none';    /* плашки гладкие; ?plate=brushed — шлифованный металл */
   const ВСЕ={
     cotton:{tile:300,scale:1.1,k:1.0,layers:[{f:'.11 .16',o:4,s:3}]},                 /* хлопковая: мелкие бугорки волокон */
     felt:{tile:420,scale:2.2,k:1.15,layers:[{f:'.035',o:5,s:7}]},                     /* войлочная: крупные мягкие холмы */
     laid:{tile:240,scale:1.5,k:1.05,stripes:{gap:4,chain:60},layers:[{f:'.09',o:3,s:5}]}, /* верже: частые линии сетки и редкие поперечные */
     linen:{tile:240,scale:1.3,k:1.1,layers:[{f:'.9 .03',o:2,s:2},{f:'.03 .9',o:2,s:6}]}, /* лён: переплетение нитей */
     brushed:{tile:420,scale:.9,k:1.0,layers:[{f:'.003 .7',o:2,s:4}]},                 /* шлифовка: тонкие горизонтальные штрихи */
-    stone:{tile:420,scale:1.6,k:1.0,layers:[{f:'.018',o:4,s:11,type:'turbulence'},{f:'.7',o:1,s:2}]} /* камень: пятна и поры */
+    stone:{tile:420,scale:1.6,k:1.0,layers:[{f:'.018',o:4,s:11,type:'turbulence'},{f:'.7',o:1,s:2}]}, /* камень: пятна и поры */
+    water:{tile:520,scale:2.6,k:.9,layers:[{f:'.009',o:2,s:9,type:'turbulence'}]},   /* вода: крупные мягкие блики, как свет на дне мелководья */
+    plaster:{tile:420,scale:1.3,k:1.0,layers:[{f:'.03',o:4,s:7}]}                    /* штукатурка: мягкие неровности шпателя */
   };
   /* на плашках штрихи мельче и тише, чем были бы на фоне: плашка маленькая, грубая фактура на ней шумит */
   ВСЕ.brushedPlate={tile:360,scale:1.1,k:1.6,layers:[{f:'.002 .55',o:3,s:8}]};
@@ -241,7 +289,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${w}'><filter id='p' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'>${f}</filter>${body}</svg>`;
   r.setProperty('--'+имя,`url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   r.setProperty('--'+имя+'-size',`${w}px ${w}px`); };
-  ставь(ВСЕ[t],'paper');
+  if(t!=='none') ставь(ВСЕ[t],'paper'); else r.setProperty('--paper','none');
   if(pl!=='none') ставь(ВСЕ[pl==='brushed'?'brushedPlate':pl],'metal');
 })();
 (()=>{ const q=new URLSearchParams(location.search), r=document.documentElement.style;
@@ -332,8 +380,10 @@ function полки(краска){
 const БЛОКИ=[{k:'краска',t:'Краска'},{k:'оксид',t:'Оксид / активатор'},{k:'пудра',t:'Порошок'},{k:'смывка',t:'Смывка'},{k:'уход',t:'Уход'}];
 const ОТКРЫТ={краска:true};
 const СТРЕЛКА='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+const ВЫРЕЗ=n=>{ const w=n.length>1?74:42;
+  return `<svg class="cutn" width="${w}" height="52" viewBox="0 0 ${w} 52" aria-hidden="true"><text class="lip" x="1" y="45">${n}</text><text class="floor" x="0" y="44">${n}</text><text class="shade" x="0" y="44" filter="url(#cut-in)">${n}</text></svg>`; };
 function полкиHtml(П){
-  return П.map(p=>`<section class="shelf" id="s-${esc(p.id)}" aria-label="${esc(p.n)}"><div class="rule"></div><header class="lvl"><span class="n${p.w?' w':''}">${esc(p.n)}</span></header>
+  return П.map(p=>`<section class="shelf" id="s-${esc(p.id)}" aria-label="${esc(p.n)}"><div class="rule"></div><header class="lvl">${p.w?`<span class="n w">${esc(p.n)}</span>`:`<span class="n">${ВЫРЕЗ(esc(p.n))}<span class="sr">${esc(p.n)}</span></span>`}</header>
     <div class="grid">${p.items.map(карточка).join('')}</div></section>`).join('');
 }
 function draw(){

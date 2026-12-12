@@ -90,7 +90,7 @@ function renderStockBody(){
   let h = '';
   // Компактные уведомления в один ряд.
   const alerts=[];
-  if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} на исходе`, 'открыть список', "orderSheet()"));
+  if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} на исходе`, 'открыть список', "открытьЗаказ()"));
   // Резервное копирование живёт в Настройках — на Складе не мозолит.
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
   const groups = [

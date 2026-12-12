@@ -140,7 +140,6 @@ function delWork(id){
 
 /* Мастер расчёта новой работы. Строка расхода = {материал_id, граммы}. */
 let _nw=null;
-function matName(id){ const m=mById(id); return m?m.название:'—'; }
 function newWork(svcId){
   if(!DB.services.length) return toast('Сначала добавьте услугу');
   _nw={услуга_id:svcId||DB.services[0].id, lines:[], нормы:[], остаток:0, формула:'',
@@ -168,8 +167,11 @@ function parseFormula(){
   toast(bad? `Распознано, уточните ${bad} ${plural(bad,'строку','строки','строк')}` : 'Формула распознана ✓');
 }
 function drawNewWork(){
+  const было=ценыИсходной(nwИсходная());
   const linesHtml=_nw.lines.map((ln,i)=>{
     const m=mById(ln.материал_id);
+    // при правке строка стоит по цене из работы — та же, что пойдёт в себестоимость
+    const цг=m ? (ln.материал_id in было ? было[ln.материал_id] : gpr(m)) : 0;
     const warn=!_nw._noStock && m && ln.граммы>availFor(ln.материал_id);
     // бренд в строке не тот, что у кандидата, — как нераспознанная, кандидат первым в списке
     const чуж=!ln.материал_id && !!ln.бренд;
@@ -190,7 +192,7 @@ function drawNewWork(){
           onchange="_nw.lines[${i}].граммы=+this.value;recalcNw()"><span>г</span></label>
         <div class="xs grow" style="${warn?'color:var(--red)':''}">${
           warn?`⚠ не хватает ${fmtG(ln.граммы-availFor(ln.материал_id))} г (есть ${fmtG(availFor(ln.материал_id))} г) — остаток уйдёт в 0`
-          :m?`<span class="muted">остаток ${fmtG(m.остаток_г)} г · ${money1(gpr(m))}/г<br>строка <b style="color:var(--ink)">${money(ln.граммы*gpr(m))}</b></span>`:''}</div>
+          :m?`<span class="muted">остаток ${fmtG(m.остаток_г)} г · ${money1(цг)}/г<br>строка <b style="color:var(--ink)">${money(ln.граммы*цг)}</b></span>`:''}</div>
         <span class="iconbtn" onclick="_nw.lines.splice(${i},1);drawNewWork()" aria-label="Убрать строку">✕</span>
       </div>
       ${amb?`<div class="xs" style="margin-top:8px;color:var(--amber)">«${esc(ln.raw||'')}»: ${ln.кандидаты.map(cid=>{const c=mById(cid);return c?esc(c.название):'';}).filter(Boolean).join(' / ')}</div>`:''}
@@ -265,17 +267,17 @@ function нормыБлок(){
     ${убрали.length?`<div class="sm muted" style="margin:-2px 2px 10px">Убрано из работы: ${
       убрали.map(x=>esc((нById(x.id)||{}).название)).join(', ')} · <span class="link" onclick="_nw.нормы=нормыУслуги(sById(_nw.услуга_id));drawNewWork()">вернуть</span></div>`:''}`;
 }
-function nwCost(){
-  const шаги=_nw.lines.filter(l=>l.материал_id).map(l=>({материал_id:l.материал_id, факт_граммы:l.граммы, факт_оксида:0}));
-  return calcCost({шаги, нормы:снимокНорм(_nw.нормы)}, DB.materials);
-}
+/* Правка: исходная работа ещё в базе до сохранения — по ней цены шагов и снимок норм. */
+function nwИсходная(){ return _nw._editId ? DB.works.find(x=>x.id===_nw._editId)||null : null; }
+function nwСостав(){ return составРаботы(_nw.lines, _nw.нормы, nwИсходная(), DB.materials); }
 function recalcNw(){
-  const cost=nwCost();
+  const состав=nwСостав();
+  const cost=calcCost(состав, DB.materials);
   const price=_nw.цена||0; const marg=price-cost;
   const lvl=margLevel(marg, price);
   const el=document.getElementById('nw_summary'); if(!el)return;
   const short=_nw._noStock?0:_nw.lines.filter(l=>{const m=mById(l.материал_id); return m && l.граммы>availFor(l.материал_id);}).length;
-  const нормыС=Math.round(снимокНорм(_nw.нормы).reduce((s,n)=>s+нормаСумма(n),0));
+  const нормыС=Math.round(состав.нормы.reduce((s,n)=>s+нормаСумма(n),0));
   el.innerHTML=`
     ${нормыС?`<div class="kv"><span class="k">Материалы по формуле</span><span class="v">${money(cost-нормыС)}</span></div>
     <div class="kv"><span class="k">Типовой расход</span><span class="v">${money(нормыС)}</span></div>`:''}
@@ -294,7 +296,8 @@ function saveWork(){
   if(!услуга_назв) return toast('Выберите услугу');
   const noStock=!!_nw._noStock;
   const bad=_nw.lines.filter(l=>!l.материал_id).length;
-  const шаги=_nw.lines.filter(l=>l.материал_id).map(l=>({название:matName(l.материал_id), материал_id:l.материал_id, факт_граммы:l.граммы, оксид_id:null, факт_оксида:0}));
+  // Цены шагов и снимок норм — с учётом исходной работы (см. составРаботы): собираем, пока она в базе.
+  const {шаги, нормы}=nwСостав();
   // Формула необязательна: у консультации, укладки и подобных материалов нет вовсе.
   // Пустая работа = чистый доход без себестоимости, это законный случай.
   // Режим редактирования: возвращаем на склад старую работу (только если она списывалась), потом списываем новую
@@ -308,7 +311,6 @@ function saveWork(){
     }
   }
   const today=todayISO();
-  const нормы=снимокНорм(_nw.нормы);
   const w={ id:_nw._editId||uid('w'), дата:_nw._date||today, услуга_id:_nw.услуга_id, услуга_назв,
     шаги, остаток_смеси_г:_nw.остаток||0, время:_nw.время||0,
     нормы, цена:_nw.цена||0, формула:_nw.формула||'', без_склада:noStock };

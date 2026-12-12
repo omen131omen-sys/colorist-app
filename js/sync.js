@@ -136,6 +136,12 @@ async function syncNow(){
     }
     const base=syncBase();
     const rAt=remote ? (+remote.updatedAt||+remote.db._updatedAt||0) : 0;
+    const заменить=!!localStorage.getItem(SYNC_FORCE_KEY);
+    // Пропал или побился localStorage — load() начал с пустой базы и сохранил её, и по меткам
+    // выходит «менялись мы». Отправь мы её — сервер затёр бы учёт (копия дня хранит только утро).
+    // Пустую базу на сервер с данными не шлём никогда: берём серверную, как при «Подключить».
+    // Кроме осознанной замены — «Удалить все данные» и «Восстановить из копии».
+    if(!заменить && remote && базаПуста(DB) && !базаПуста(remote.db)) return взятьСервер(remote);
     const мы = !base || (+DB._updatedAt||0)!==(+base._updatedAt||0);
     const они = !!remote && (!base || rAt!==(+base._updatedAt||0));
     const put=async()=>{
@@ -145,16 +151,10 @@ async function syncNow(){
       if(!p.ok) throw new Error('HTTP '+p.status);
       markSynced(json);
     };
-    if(localStorage.getItem(SYNC_FORCE_KEY) || !remote){ await put(); localStorage.removeItem(SYNC_FORCE_KEY); return true; }
+    if(заменить || !remote){ await put(); localStorage.removeItem(SYNC_FORCE_KEY); return true; }
     if(remote && rAt===(+DB._updatedAt||0)){ markSynced(JSON.stringify(remote.db)); return true; }  // уже одно и то же
     if(!они){ if(мы) await put(); else markSynced(JSON.stringify(remote.db)); return true; }
-    if(!мы){                                            // менялось только там — просто берём
-      DB=remote.db; мигрируй();
-      localStorage.setItem(KEY, JSON.stringify(DB));
-      markSynced(JSON.stringify(remote.db));
-      go(TAB); toast('Данные обновлены с сервера ✓');
-      return true;
-    }
+    if(!мы) return взятьСервер(remote);                 // менялось только там — просто берём
     DB=слитьБазы(base, DB, remote.db); мигрируй();      // менялись обе стороны
     DB._updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB));
     await put();
@@ -162,6 +162,19 @@ async function syncNow(){
     return true;
   }catch(e){ _sync.err=(e&&e.message)||'нет связи'; return false; }
   finally{ _sync.busy=false; if(TAB==='settings') go('settings'); }
+}
+/* Нет ни материалов, ни работ, ни услуг — так выглядит пустой старт (seed) и сброс. */
+function базаПуста(db){
+  return !db || !((db.materials||[]).length || (db.works||[]).length || (db.services||[]).length);
+}
+/* Заменить свою базу серверной. Без save(): метка и база остаются серверными, а scheduleSync
+   тут же отправил бы её обратно. */
+function взятьСервер(remote){
+  DB=remote.db; мигрируй();
+  localStorage.setItem(KEY, JSON.stringify(DB));
+  markSynced(JSON.stringify(remote.db));
+  go(TAB); toast('Данные обновлены с сервера ✓');
+  return true;
 }
 /* Коротко — для строки в Настройках: «2 мин назад ✓», «ошибка», «не подключён». */
 function _давно(ms){

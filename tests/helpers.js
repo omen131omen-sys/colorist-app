@@ -7,9 +7,12 @@ const vm = require('vm');
 
 const ЦЕХА = ['core', 'costing', 'store', 'parser', 'stock', 'order', 'expenses', 'sync', 'otliv'];
 
-function loadApp(db) {
+/* globals — что подставить в контекст до загрузки цехов: fetch с заготовленными ответами,
+   таймеры и т. п. (для обмена с сервером, см. sync-server.test.js). */
+function loadApp(db, globals = {}) {
   const mem = {};
   const ctx = vm.createContext({
+    ...globals,
     console,
     localStorage: {
       getItem: k => (k in mem ? mem[k] : null),
@@ -31,6 +34,12 @@ function loadApp(db) {
     run(expr, arg) {
       ctx.__arg = arg === undefined ? undefined : JSON.parse(JSON.stringify(arg));
       const v = vm.runInContext(expr, ctx);
+      return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+    },
+    // то же для выражения, которое возвращает обещание (syncNow)
+    async runAsync(expr, arg) {
+      ctx.__arg = arg === undefined ? undefined : JSON.parse(JSON.stringify(arg));
+      const v = await vm.runInContext(expr, ctx);
       return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
     },
     setDB(d) { app.run('DB = __arg', d); },

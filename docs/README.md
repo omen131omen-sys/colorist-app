@@ -68,12 +68,14 @@ demo/dist/, proto/_glass/  сборка демо и копия «стеклян�
 | [workshops/store.md](workshops/store.md) | Хранилище и миграции |
 | [workshops/parser.md](workshops/parser.md) | Распознавание формул и списков покупок |
 | [workshops/stock.md](workshops/stock.md) | Склад |
+| [workshops/order.md](workshops/order.md) | Заказ поставщику и поставщики |
 | [workshops/services.md](workshops/services.md) | Услуги |
 | [workshops/works.md](workshops/works.md) | Работы |
 | [workshops/expenses.md](workshops/expenses.md) | Расход и оборудование |
 | [workshops/report.md](workshops/report.md) | Отчёт |
 | [workshops/settings.md](workshops/settings.md) | Настройки и нормы |
 | [workshops/sync.md](workshops/sync.md) | Синхронизация и резервные копии |
+| [workshops/otliv.md](workshops/otliv.md) | Оформление «Отлив»: выбор, свои экраны поверх общих данных |
 | [workshops/app.md](workshops/app.md) | Оболочка: навигация, запуск, PWA |
 | [workshops/server.md](workshops/server.md) | Серверная часть |
 

@@ -178,8 +178,8 @@ function drawNewWork(){
     const чуж=!ln.материал_id && !!ln.бренд;
     const amb=!ln.материал_id && !чуж && ln.кандидаты && ln.кандидаты.length;
     const bad=!ln.материал_id && !amb;
-    const style = amb ? 'border-color:#f2ddb0;background:var(--amber-soft)'
-                : bad ? 'border-color:#f3bcbc;background:var(--red-soft)' : '';
+    const style = amb ? 'border-color:var(--amber-line);background:var(--amber-soft)'
+                : bad ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
     const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(ln)}</span>`
                 : amb ? '<span style="color:var(--amber)">найдено несколько — выберите серию</span>'
                 : bad ? '<span style="color:var(--red)">не распознано — выберите</span>' : '';

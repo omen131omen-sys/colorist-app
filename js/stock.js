@@ -290,8 +290,8 @@ function incRowHtml(r, i){
   // бренд в строке не тот, что у кандидата, — строка нераспознанная, кандидат первым в списке
   const чуж=!m && !!r.бренд;
   const amb=!m && !чуж && r.кандидаты && r.кандидаты.length;
-  const style = amb ? 'border-color:#f2ddb0;background:var(--amber-soft)'
-              : !m ? 'border-color:#f3bcbc;background:var(--red-soft)' : '';
+  const style = amb ? 'border-color:var(--amber-line);background:var(--amber-soft)'
+              : !m ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
   const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(r)}</span>`
               : amb ? '<span style="color:var(--amber)">найдено несколько — выберите</span>'
               : !m ? '<span style="color:var(--red)">не распознано — выберите</span>'

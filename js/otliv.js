@@ -27,7 +27,9 @@ function оформлениеSheet(){
 const Отлив = (()=>{
   /* ---------- цвет капли и подписи карточки ---------- */
   const NF=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
-  /* цвет пряди: уровень тона (1 чёрный … 12 суперблонд) + первое направление (.1 пепел, .3 золото…) */
+  /* цвет пряди: уровень тона (1 чёрный … 12 суперблонд) + первое направление (.1 пепел, .3 золото…).
+     Эти цвета не в :root, хоть правило «цвета — через палитру»: это не тема, а данные — оттенок краски
+     на волосах. Капля 6.3 одинаково золотисто-русая в светлом и тёмном, при любой будущей палитре. */
   const ТОН=['#1c1512','#2e211b','#432d23','#5a3e2d','#75523a','#93704d','#b18b63','#cba97f','#e0c59d','#efdcba','#f5e8cf','#f8efdf'];
   const НАПР={1:'#8c99ab',2:'#8d6fa3',3:'#d6a73c',4:'#c8682a',5:'#8f3535',6:'#b52530',7:'#6e5a38',8:'#6f86b4'};
   const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -347,7 +349,7 @@ const Отлив = (()=>{
       <mask id="mk"><rect width="${W}" height="${H}" fill="url(#fm)"/></mask></defs>
       <g mask="url(#mk)" filter="url(#fb)" fill="none" stroke-linecap="round">${dark
         ? `<rect width="${W}" height="${H}" fill="url(#sheen)"/><g stroke="#000" stroke-opacity=".42" stroke-width=".9" transform="translate(-.5,-.5)">${d}</g><g stroke="#fff" stroke-opacity=".09" stroke-width=".9" transform="translate(.6,.7)">${d}</g>`
-        : `<g stroke="#1F1A16" stroke-opacity=".15" stroke-width="1.1" transform="translate(-.7,-.7)">${d}</g><g stroke="#fff" stroke-opacity=".95" stroke-width="1.3" transform="translate(.8,.9)">${d}</g>`}</g>`; }
+        : `<g style="stroke:var(--ink)" stroke-opacity=".15" stroke-width="1.1" transform="translate(-.7,-.7)">${d}</g><g stroke="#fff" stroke-opacity=".95" stroke-width="1.3" transform="translate(.8,.9)">${d}</g>`}</g>`; }
 
   /* ---------- эмодзи в окнах: в «Отливе» значков-картинок нет ---------- */
   const ЭМОДЗИ=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{25B6}\u{25C0}\u{FE0F}\u{200D}]\s*/gu;

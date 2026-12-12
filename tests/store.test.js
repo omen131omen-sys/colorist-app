@@ -54,18 +54,26 @@ test('миграция идемпотентна: второй прогон ни�
   assert.deepEqual(app.run('DB'), once);
 });
 
-test('штучный склад убран: pieces и штучные в работах снимаются, повторно ничего не меняется', () => {
-  const app = migrated(emptyDB({ pieces: [], materials: [mat('m', 'Londa', 'Краска 7.0', 'краска', 56, 400, 80)],
+test('штучный склад убран: pieces — пустой (откат на сборку 33 читает его), штучные у работ снимаются', () => {
+  const app = migrated(emptyDB({ pieces: [{ id: 'p1', название: 'Перчатки', остаток_шт: 3, цена_за_штуку: 10 }],
+    materials: [mat('m', 'Londa', 'Краска 7.0', 'краска', 56, 400, 80)],
     works: [{ id: 'w', дата: '2026-10-05', услуга_id: 's', услуга_назв: 'Тонирование', цена: 3000,
       шаги: [{ материал_id: 'm', факт_граммы: 30, списано: 30 }], штучные: [], нормы: [], себестоимость: 214, маржа: 2786 }] }));
   const db = app.run('DB');
-  assert.ok(!('pieces' in db));
+  // ключ остаётся, но пустой: «Отчёт» сборки 33 делает DB.pieces.reduce(...) и без ключа падает
+  assert.deepEqual(db.pieces, []);
   assert.ok(!('штучные' in db.works[0]));
   // остальное не тронуто: остаток и себестоимость как были
   assert.equal(db.materials[0].остаток_г, 80);
   assert.equal(db.works[0].себестоимость, 214);
   app.run('мигрируй()');
   assert.deepEqual(app.run('DB'), db);
+});
+
+test('pieces: нет ключа или не список — заводится пустой; новая база тоже с пустым', () => {
+  assert.deepEqual(migrated(emptyDB()).run('DB').pieces, []);
+  assert.deepEqual(migrated(emptyDB({ pieces: null })).run('DB').pieces, []);
+  assert.deepEqual(loadApp(emptyDB()).run('seed()').pieces, []);
 });
 
 // На складе sortMats вызывается для каждой группы типа отдельно — так и проверяем.

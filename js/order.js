@@ -86,7 +86,7 @@ function orderSheet(){
       return `<div class="orow${on?'':' off'}">
         <button class="box${on?' on':''}" onclick="_зак.выбор['${m.id}']=!_зак.выбор['${m.id}'];перерисоватьЗаказ()" aria-label="${on?'Убрать из заказа':'Добавить в заказ'}"></button>
         <div class="nm"><div>${esc(позицияЗаказа(m))}</div><div style="color:${x.мало?'var(--red)':'var(--amber)'}">${esc(под)}</div></div>
-        <div class="qty"><button onclick="кол('${m.id}',-1)" aria-label="Меньше">−</button><b>${ед(_зак.кол[m.id])}</b><button onclick="кол('${m.id}',1)" aria-label="Больше">+</button></div>
+        <div class="qty"><button onclick="колЗаказа('${m.id}',-1)" aria-label="Меньше">−</button><b>${ед(_зак.кол[m.id])}</b><button onclick="колЗаказа('${m.id}',1)" aria-label="Больше">+</button></div>
       </div>`;
     }).join('');
     const кнопка = p
@@ -108,7 +108,7 @@ function перерисоватьЗаказ(){
   const тело=document.getElementById('sheetBody'), y=тело?тело.scrollTop:0;
   orderSheet(); if(тело) тело.scrollTop=y;
 }
-function кол(id, d){ _зак.кол[id]=Math.max(1, (_зак.кол[id]||1)+d); перерисоватьЗаказ(); }
+function колЗаказа(id, d){ _зак.кол[id]=Math.max(1, (_зак.кол[id]||1)+d); перерисоватьЗаказ(); }
 function _выбранные(g){ return g.позиции.filter(x=>_зак.выбор[x.m.id]).map(x=>({m:x.m, кол:_зак.кол[x.m.id]})); }
 function _скопировать(t, ок){
   if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(()=>ок&&toast(ок),()=>fallbackCopy(t));

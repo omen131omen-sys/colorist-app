@@ -116,12 +116,16 @@ function recipeText(w){
 }
 function copyRecipe(id){
   const w=DB.works.find(x=>x.id===id); const t=recipeText(w);
-  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(()=>toast('Рецепт скопирован'),()=>fallbackCopy(t)); }
-  else fallbackCopy(t);
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(()=>toast('Рецепт скопирован'),()=>fallbackCopy(t,'Рецепт скопирован')); }
+  else fallbackCopy(t,'Рецепт скопирован');
 }
-function fallbackCopy(t){
+/* Запасной путь, когда буфер обмена не дали. Тост — тот, что передал вызывающий: им пользуются и рецепт,
+   и заказ — раньше заказ тоже отвечал «Рецепт скопирован». Без тоста (ок пуст) — молча: так копирует
+   отправка заказа, у которой свой тост. execCommand при отказе чаще возвращает false, чем бросает. */
+function fallbackCopy(t, ок){
   const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select();
-  try{ document.execCommand('copy'); toast('Рецепт скопирован'); }catch(e){ toast('Скопируйте вручную'); }
+  let вышло=false; try{ вышло=document.execCommand('copy'); }catch(e){}
+  if(ок) toast(вышло ? ок : 'Не скопировалось');
   document.body.removeChild(ta);
 }
 function delWork(id){
@@ -142,7 +146,7 @@ function delWork(id){
 /* Мастер расчёта новой работы. Строка расхода = {материал_id, граммы}. */
 let _nw=null;
 function newWork(svcId){
-  if(!DB.services.length) return toast('Сначала добавьте услугу');
+  if(!DB.services.length) return toast('Нет услуг — работу не рассчитать');
   _nw={услуга_id:svcId||DB.services[0].id, lines:[], нормы:[], остаток:0, формула:'',
        _date:todayISO(), _noStock:false};
   loadNwLines();

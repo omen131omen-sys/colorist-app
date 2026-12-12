@@ -167,7 +167,7 @@ const Отлив = (()=>{
     return `<div class="wk up" role="button" tabindex="0" data-w="${w.id}">
       <div class="hd"><span class="ico" aria-hidden="true">${svcSvg(sById(w.услуга_id))}</span><span class="nm">${esc(w.услуга_назв)}</span>
         <button type="button" class="del" data-del="${w.id}" aria-label="Удалить работу">${КОРЗИНА}</button></div>
-      <div class="ft"><span><i>Материалы</i>${мн?`<b>${руб(w.себестоимость||0)}</b>`:'<b class="na">не считались</b>'}</span>
+      <div class="ft"><span><i>Себестоимость</i>${мн?`<b>${руб(w.себестоимость||0)}</b>`:'<b class="na">не считались</b>'}</span>
         <span><i>Чек</i><b>${руб(w.цена)}</b></span>
         <span><i>Маржа</i>${мн?`<b class="${плохо?'warn':''}">${минус(pct)} %</b>`:'<b class="na">—</b>'}</span></div></div>`;
   }
@@ -198,7 +198,7 @@ const Отлив = (()=>{
       ${нормы?`<p class="lab ttl">Типовой расход</p><div class="blk" style="margin-top:6px">${нормы}</div>`:''}
       <div class="blk" style="margin-top:16px">${w.остаток_смеси_г?`<div class="kv"><span class="k">Остаток смеси в отход</span><b>${fmtG(w.остаток_смеси_г)}<small>г</small></b></div>`:''}
         <div class="kv"><span class="k">Чек</span><b>${руб(w.цена)}</b></div>
-        ${мн?`<div class="kv"><span class="k">Материалы</span><b>${руб(w.себестоимость||0)}</b></div>
+        ${мн?`<div class="kv"><span class="k">Себестоимость</span><b>${руб(w.себестоимость||0)}</b></div>
         <div class="kv"><span class="k">Маржа</span><b class="${плохо?'warn':''}">${w.маржа<0?'−':''}${руб(Math.abs(w.маржа))} · ${минус(pct)} %</b></div>`
         :`<div class="kv"><span class="k">Маржа не считается — работа до ${fmtDay(MARG_FROM)}</span></div>`}</div>
       ${w.шаги&&w.шаги.length?`<button type="button" class="btn soft" style="margin-top:16px" onclick="copyRecipe('${id}')">Скопировать рецепт для DIKIDI</button>`:''}`,

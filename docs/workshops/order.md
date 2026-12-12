@@ -55,6 +55,7 @@
 
 ## Связи
 - Склад: `stockState`, `sortMats` ([stock.md](stock.md)). Экономика: `хватитДней`, `подписьХватит`
-  ([costing.md](costing.md)). Работы: `fallbackCopy` (works.js) — копирование там, где нет Clipboard API.
+  ([costing.md](costing.md)). Работы: `fallbackCopy(t, ок)` (works.js) — копирование там, где нет
+  Clipboard API; тост `ок` передаёт заказ свой («Заказ скопирован»), отправка — без тоста.
 - Хранилище: `мигрируй()` заводит пустой `DB.поставщики` у старых баз ([store.md](store.md)).
 - Синхронизация: `поставщики` входят в `SYNC_LISTS` и сливаются по id, как остальные списки ([sync.md](sync.md)).

@@ -91,7 +91,7 @@ function orderSheet(){
     }).join('');
     const кнопка = p
       ? (уп ? `<button class="btn" style="margin-top:12px" onclick="отправитьЗаказ(${gi})">Отправить${КНОПКА_КАНАЛА[p.канал]?' '+КНОПКА_КАНАЛА[p.канал]:''} · ${ед(уп)}</button>`
-            : `<button class="btn" style="margin-top:12px" disabled>Отметь, что заказать</button>`)
+            : `<button class="btn" style="margin-top:12px" disabled>Ничего не отмечено</button>`)
       : `<button class="btn soft" style="margin-top:12px" onclick="поставщикSheet(null,${esc(JSON.stringify(g.бренд))},'заказ')">Указать поставщика</button>`;
     return `<div class="card">
       <div class="row between" style="align-items:flex-start;margin-bottom:2px">
@@ -111,25 +111,25 @@ function перерисоватьЗаказ(){
 function колЗаказа(id, d){ _зак.кол[id]=Math.max(1, (_зак.кол[id]||1)+d); перерисоватьЗаказ(); }
 function _выбранные(g){ return g.позиции.filter(x=>_зак.выбор[x.m.id]).map(x=>({m:x.m, кол:_зак.кол[x.m.id]})); }
 function _скопировать(t, ок){
-  if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(()=>ок&&toast(ок),()=>fallbackCopy(t));
-  fallbackCopy(t);
+  if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(()=>ок&&toast(ок),()=>fallbackCopy(t, ок));
+  fallbackCopy(t, ок);
 }
 function отправитьЗаказ(gi){
   const g=группыЗаказа(DB.materials, DB.поставщики)[gi]; if(!g || !g.поставщик) return;
-  const строки=_выбранные(g); if(!строки.length) return toast('Отметь, что заказать');
+  const строки=_выбранные(g); if(!строки.length) return toast('Ничего не отмечено');
   const p=g.поставщик, текст=текстЗаказа(строки, p.подпись);
   // Текст — ещё и в буфер: если мессенджер не подставит его сам, останется вставить
   _скопировать(текст);
   const url=ссылкаЗаказа(p, текст);
   if(url){ toast('Открываю '+(КАНАЛЫ[p.канал]||'чат')+' — заказ уже набран'); setTimeout(()=>{ location.href=url; }, 350); return; }
-  if(p.канал!=='share') return toast('У поставщика не указан контакт — открой его в Настройках');
+  if(p.канал!=='share') return toast('У поставщика не указан контакт');
   if(navigator.share) navigator.share({text:текст}).catch(()=>{});
   else toast('Заказ скопирован');
 }
 function копироватьЗаказ(){
   const группы=группыЗаказа(DB.materials, DB.поставщики);
   const части=группы.map(g=>{ const с=_выбранные(g); return с.length ? (g.поставщик?g.поставщик.название:g.бренд)+':\n'+с.map(s=>`• ${позицияЗаказа(s.m)} — ${s.кол} уп.`).join('\n') : ''; }).filter(Boolean);
-  if(!части.length) return toast('Отметь, что заказать');
+  if(!части.length) return toast('Ничего не отмечено');
   _скопировать(части.join('\n\n'), 'Заказ скопирован');
 }
 

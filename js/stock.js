@@ -179,7 +179,7 @@ function doRestockMat(id){
   const packs=+document.getElementById('rq').value||0;
   if(g!==0){ // корректировка граммами, без денег. Минус — чтобы убрать лишнее (ошиблись в приходе)
     const было=m.остаток_г;
-    m.остаток_г = Math.max(0, Math.round((m.остаток_г+g)*10)/10);
+    m.остаток_г = Math.max(0, округлиГ(m.остаток_г+g));
     save(); closeSheet(); go('stock');
     return toast('Остаток '+fmtG(было)+' → '+fmtG(m.остаток_г)+' г (без денег)');
   }
@@ -188,7 +188,7 @@ function doRestockMat(id){
   const дата=document.getElementById('rd').value||todayISO();
   const вРасход=document.getElementById('rx').checked;
   const add = packs*m.нетто_г;
-  m.остаток_г += add;
+  m.остаток_г = округлиГ(m.остаток_г+add);
   // цена изменилась → запоминаем новую цену упаковки (себестоимость дальше по ней)
   const newPack = сумма/packs;
   const ценаДо = m.цена_упаковки;
@@ -355,7 +355,7 @@ function doIncoming(){
   rows.forEach(r=>{
     const m=mById(r.материал_id); if(!m) return;
     const add=r.граммы||0, packs=r.уп||0, сумма=r.сумма||0;
-    m.остаток_г=Math.round((m.остаток_г+add)*10)/10;
+    m.остаток_г=округлиГ(m.остаток_г+add);
     // цена изменилась → запоминаем новую; цену до/после храним для отката закупки
     const ценаДо=m.цена_упаковки;
     if(сумма>0 && packs>0){

@@ -19,7 +19,7 @@ function слитьЗапись(b, l, r, нашаСвежее){
     const мы=!_same(l[k],b[k]), они=!_same(r[k],b[k]);
     let v = они && !мы ? r[k] : l[k];
     if(мы && они && SYNC_COUNTERS.includes(k) && typeof b[k]==='number')
-      v = Math.max(0, Math.round(((+l[k]||0)+(+r[k]||0)-b[k])*10)/10);
+      v = Math.max(0, округлиГ((+l[k]||0)+(+r[k]||0)-b[k]));
     if(v!==undefined) out[k]=v;
   });
   return out;

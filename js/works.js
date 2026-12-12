@@ -131,8 +131,8 @@ function delWork(id){
     const w=DB.works.find(x=>x.id===id);
     // возврат на склад — только если работа реально списывалась
     if(w && !w.без_склада){
-      (w.шаги||[]).forEach(s=>{ const m=mById(s.материал_id); if(m)m.остаток_г=Math.round((m.остаток_г+спис(s))*10)/10;
-        const ox=mById(s.оксид_id); if(ox)ox.остаток_г+=s.факт_оксида; });
+      (w.шаги||[]).forEach(s=>{ const m=mById(s.материал_id); if(m)m.остаток_г=округлиГ(m.остаток_г+спис(s));
+        const ox=mById(s.оксид_id); if(ox)ox.остаток_г=округлиГ(ox.остаток_г+(s.факт_оксида||0)); });
     }
     DB.works=DB.works.filter(x=>x.id!==id); save(); closeSheet(); go('works'); toast((w&&w.без_склада)?'Удалено':'Удалено, склад пополнен');
   });
@@ -299,7 +299,7 @@ function saveWork(){
     const orig=DB.works.find(x=>x.id===_nw._editId);
     if(orig){
       if(!orig.без_склада){
-        (orig.шаги||[]).forEach(st=>{ const m=mById(st.материал_id); if(m)m.остаток_г=Math.round((m.остаток_г+спис(st))*10)/10; });
+        (orig.шаги||[]).forEach(st=>{ const m=mById(st.материал_id); if(m)m.остаток_г=округлиГ(m.остаток_г+спис(st)); });
       }
       DB.works=DB.works.filter(x=>x.id!==_nw._editId);
     }
@@ -319,7 +319,7 @@ function saveWork(){
     шаги.forEach(st=>{ const m=mById(st.материал_id); if(!m){ st.списано=0; return; }
       if(st.факт_граммы>m.остаток_г) zeroed++;
       st.списано=Math.min(st.факт_граммы, m.остаток_г);
-      m.остаток_г=Math.round((m.остаток_г-st.списано)*10)/10; });
+      m.остаток_г=округлиГ(m.остаток_г-st.списано); });
   }
   const wasEdit=!!_nw._editId;
   const былП=_wPeriod, былМ=_monthOff;   // работа задним числом иначе пропала бы из фильтра

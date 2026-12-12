@@ -8,30 +8,49 @@ PWA для парикмахера-колориста: склад красок и
 ## Карта проекта
 
 ```
-index.html          разметка-каркас: заставка, шапка, <main id="view">, таббар, шторка, тост, confirm
-css/app.css         все стили (палитра «Нюд-мокко» в :root)
-js/                 код, разбитый на цеха (порядок подключения важен, см. architecture.md)
+index.html          каркас: заставка, шапка, <main id="view">, таббар, шторка, тост, confirm;
+                    подключает цеха по порядку (см. architecture.md)
+css/app.css         стили розового оформления (палитра «Нюд-мокко» в :root)
+css/otliv.css       стили второго оформления «Отлив» (светлое/тёмное); подключён с disabled, включает otliv.js
+js/                 код по цехам, порядок подключения важен:
   core.js           ядро: форматирование, даты/периоды, иконки, шторка/тост/confirm
   costing.js        экономика: цена за грамм, маржа, нормы расхода, себестоимость
-  store.js          хранилище: DB, localStorage, миграции
-  parser.js         распознавание формул DIKIDI и накладных
-  stock.js          экран «Склад» + приход + заказ
+  store.js          хранилище: DB, localStorage['colorist_v7'], мигрируй(), APP_BUILD
+  parser.js         распознавание формул DIKIDI, накладных и голосовой диктовки
+  stock.js          экран «Склад» + приход + карточка материала
+  order.js          заказ поставщику: позиции «мало» по поставщикам → в мессенджер
   services.js       экран «Услуги» (прайс + типовой расход)
   works.js          экран «Работы» + мастер расчёта работы
   expenses.js       экран «Расход» + оборудование
   report.js         экран «Отчёт»
-  settings.js       экран «Настройки» + справочник норм
+  settings.js       экран «Настройки» + справочник норм + выбор оформления
   sync.js           синхронизация с сервером + резервные копии
+  otliv.js          оформление «Отлив»: свои экраны поверх общих данных и окон; выбор хранится
+                    на устройстве (colorist_skin), не в базе
   app.js            навигация, FAB, запуск (подключается последним)
-sw.js               service worker: офлайн-кэш
-manifest.json       манифест PWA (иконки, название)
-icon180/512.png     иконки
-tests/              автотесты логики (node --test), см. development.md
-server/             развёртывание серверной части (nginx + certbot), см. workshops/server.md
-data/backups/       выгрузки базы (JSON-копии из приложения)
-data/sheets/        исходные Excel-таблицы склада
-archive/            монолитный index.html до разбиения (2026-10-30), для сверки
-docs/               эта документация
+sw.js               service worker: офлайн-кэш; список ASSETS и номер CACHE
+manifest.json       манифест PWA; icon180/512.png — иконки
+voice-test.html     отдельная страница «формула голосом» (⚙️ → Тест голоса); данные только читает
+fonts/              шрифты офлайн (README.md внутри): Onest и Prata — «Отлив»;
+                    Jost и Manrope — только demo/ и proto/, приложение их не грузит
+tests/              автотесты логики (node --test) + tests/ui/layout-check.js — проверка вёрстки
+                    через Playwright (не node --test), см. development.md
+demo/               демо для показа ссылкой: своя старая «стеклянная» оболочка (skin.*), выдуманные
+                    данные, сборка node demo/build.js → demo/dist/ (вне git)
+proto/              HTML-макеты дизайна Склада и «Отлива» (sklad-v3…v11b, otliv.html, compare.html),
+                    reels-notes.md — заметки по дизайну. Не часть приложения
+server/             серверная часть: server/sync/server.js (Node, одна база по ключу), unit-файл,
+                    nginx-конфиг, install-nginx.sh; см. workshops/server.md
+docs/               эта документация; docs/plans/ — ТЗ прошлых этапов
+
+Вне git (.gitignore):
+data/backups/       JSON-копии базы мастерицы (реальные данные); data/proto.json — база для макетов;
+                    data/sheets/ — исходные Excel склада
+private/            деловые заметки (business.md), скриншоты экранов, записи
+archive/            монолит index.html и sw.js до разбиения (2026-10-30), эталон поведения
+server/onecommand.txt  доступ к серверу
+demo/dist/, proto/_glass/  сборка демо и копия «стеклянной» версии приложения
+.playwright-mcp/    скрипты и логи консоли от проверок в браузере
 ```
 
 ## Документы

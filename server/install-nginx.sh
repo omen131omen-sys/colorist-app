@@ -53,7 +53,7 @@ else
   echo "  Выполни вручную: curl -v https://${DOMAIN}/health"
 fi
 echo
-echo "  Впиши в приложении (Отчёт → Синхронизация с сервером):"
+echo "  Впиши в приложении (Настройки → Сервер):"
 echo
 echo "  Адрес:  https://${DOMAIN}"
 echo "  Ключ:   ${KEY}"

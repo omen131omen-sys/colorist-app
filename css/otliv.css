@@ -371,7 +371,9 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .sheet .box.on{background:var(--acc);box-shadow:none}
 .sheet .box.on::after{content:"";position:absolute;left:9px;top:5px;width:6px;height:11px;border:solid var(--on-acc);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .sheet .gram{display:flex;align-items:center;gap:6px;flex:none}
-.sheet .gram input{width:84px;min-height:44px;padding:10px 8px;text-align:center}
+/* [type=number] — не украшение: общее «.sheet input:not(…):not(…)» сильнее, чем «.sheet .gram input»,
+   и растягивало поле граммов во всю строку — колонка «остаток · ₽/г / строка» сжималась до слова в строке */
+.sheet .gram input[type=number]{width:84px;min-height:44px;padding:10px 8px;text-align:center}
 .sheet .gram span{font-weight:600;color:var(--ink-2)}
 .sheet .searchbar{display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;margin-bottom:12px;border-radius:24px;background:var(--floor);box-shadow:var(--in)}
 .sheet .searchbar input{box-shadow:none!important;background:none;padding:12px 0}

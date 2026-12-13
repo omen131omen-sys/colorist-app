@@ -259,10 +259,10 @@ const Отлив = (()=>{
         <div class="base"></div><div class="lbl">${мес.map(m=>`<span>${мн(m)}</span>`).join('')}</div>
         <div class="lbl pr">${мес.map(m=>`<span${m.прибыль<0?' class="warn"':''}>${кКратко(m.прибыль,true)}</span>`).join('')}</div>
         <div class="best-l">Лучший месяц: <b>${мн(best)} ${best.ключ.slice(0,4)}</b> · ${Math.round(best.выручка).toLocaleString('ru-RU')} ₽</div></div>`; }
-    // материалы за период (топМатериалов, report.js): справа — себестоимость работ периода; оксиды — серой полосой
+    // материалы за период (топМатериалов, report.js): справа — деньги по всем материалам (суммаМатериалов); оксиды — серой полосой
     const топ=топМатериалов(works, _repMat);
     if(топ.length){ const поР=_repMat==='руб', max=Math.max(...топ.map(o=>поР?o.руб:o.г))||1;
-      h+=`<div class="rt"><span class="cap">Материалы ${заПериод(_repPeriod)}</span><b class="rtv">${руб(works.reduce((s,w)=>s+(w.себестоимость||0),0))}</b></div>
+      h+=`<div class="rt"><span class="cap">Материалы ${заПериод(_repPeriod)}</span><b class="rtv">${руб(суммаМатериалов(works))}</b></div>
         <div class="seg in seg-sm" role="group" aria-label="Материалы">${[['г','по граммам'],['руб','по деньгам']].map(([k,l])=>`<button type="button" data-rm="${k}" class="${_repMat===k?'up':''}" aria-pressed="${_repMat===k}">${l}</button>`).join('')}</div>
         <div class="rk up mats">${топ.map(o=>{ const г=`${fmtG(o.г)} г`, р=`${o.руб.toLocaleString('ru-RU')} ₽`;
           return `<div class="mrow${o.оксид?' ox':''}"><div class="l"><span class="n">${esc(o.название)}</span><span class="r"><b>${поР?р:г}</b> · ${поР?г:р}</span></div><div class="trk in"><i style="width:${Math.max(2,Math.round((поР?o.руб:o.г)/max*100))}%"></i></div></div>`; }).join('')}</div>`; }

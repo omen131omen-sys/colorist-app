@@ -71,6 +71,10 @@ function топМатериалов(works, по='г', n=10){
   return Object.values(out).sort((x,y)=>y[а]-x[а] || y[б]-x[б] || x.название.localeCompare(y.название,'ru'))
     .slice(0,n).map(o=>({...o, г:округлиГ(o.г), руб:Math.round(o.руб)}));
 }
+/* Сумма справа у «Материалов за период» — деньги по всем материалам шагов, не только по топу: та же
+   величина, что строки «по деньгам», сложенные целиком. Себестоимость работ сюда не годится — в ней
+   ещё типовой расход (шампунь, мелочь), и сумма не сходилась со строками под ней. */
+function суммаМатериалов(works){ return топМатериалов(works, 'руб', Infinity).reduce((s,o)=>s+o.руб, 0); }
 /* Загрузка по дням недели, пн…вс: сколько работ и часов (workHours) пришлось на каждый день.
    максимум — индекс дня с наибольшим числом работ (акцент на графике; равные — первый), нет работ — −1. */
 function загрузкаПоДням(works){
@@ -140,11 +144,11 @@ function renderReport(){
       <div class="sm muted" style="margin-top:8px">Лучший месяц: <b style="color:var(--brand)">${MONTHS_SHORT[+best.ключ.slice(5)-1]} ${best.ключ.slice(0,4)}</b> · ${money(best.выручка)}</div></div>`;
   }
 
-  // Материалы за период: справа — себестоимость работ периода (материалы + типовой расход)
+  // Материалы за период: справа — деньги по всем материалам шагов (суммаМатериалов)
   const топ=топМатериалов(works, _repMat);
   if(топ.length){
     const поР=_repMat==='руб', max=Math.max(...топ.map(o=>поР?o.руб:o.г))||1;
-    h+=`<div class="section-title"><span>Материалы ${заПериод(_repPeriod)}</span><span class="mono st-v">${money(works.reduce((s,w)=>s+(w.себестоимость||0),0))}</span></div>
+    h+=`<div class="section-title"><span>Материалы ${заПериод(_repPeriod)}</span><span class="mono st-v">${money(суммаМатериалов(works))}</span></div>
       <div class="seg" style="margin-bottom:8px">${[['г','по граммам'],['руб','по деньгам']].map(([k,l])=>
         `<button class="${_repMat===k?'on':''}" onclick="setRepMat('${k}')">${l}</button>`).join('')}</div>
       <div class="card">${топ.map((o,i)=>{ const г=`${fmtG(o.г)} г`, р=money(o.руб);

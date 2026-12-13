@@ -145,7 +145,7 @@ header.top .o-date{order:-1}
   box-shadow:var(--dimple)}
 .mc .code{display:flex;flex-direction:column;min-width:0;line-height:1.05}
 .mc .code .num{font-family:var(--fd);font-size:19px;font-weight:400;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc .code .nm{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mc .code .nm{font-size:13px;font-weight:500;color:var(--ink);overflow:hidden;margin-top:2px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* длинное название — две строки, многоточие на второй: в одну строку 8 карточек были одинаковыми «Очень дли…» */
 .mc .code.long .num{font-family:var(--f);font-size:13.5px;font-weight:500;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .mc .g{font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap}
 .mc .g small{font-size:12px;font-weight:400;color:var(--ink);margin-left:3px}

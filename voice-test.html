@@ -78,7 +78,7 @@
   <div class="glass">
     <div class="cap" style="margin-bottom:6px"><span>Попытки</span><span class="pill" id="attN">0</span></div>
     <div id="atts" class="sm muted">Пока пусто.</div>
-    <button class="cta" style="margin-top:12px" onclick="отправить()">Отправить результаты Андрею</button>
+    <button class="cta" style="margin-top:12px" onclick="отправить()">Отправить результаты</button>
     <button class="btn ghost" style="margin-top:8px" onclick="очистить()">Очистить попытки</button>
   </div>
   <div class="sm muted" id="stockNote" style="padding:0 6px"></div>
@@ -146,7 +146,7 @@ async function отправить(){
   if(!попытки.length) return toast('Сначала попробуй надиктовать');
   const text=отчёт();
   if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
-  try{ await navigator.clipboard.writeText(text); toast('Скопировано — вставь Андрею в Telegram'); }
+  try{ await navigator.clipboard.writeText(text); toast('Скопировано — вставь в сообщение'); }
   catch(e){ document.getElementById('txt').value=text; toast('Текст в поле выше — выдели и скопируй'); }
 }
 function очистить(){ попытки=[]; текущая=null; сохранить(); рисоватьПопытки(); document.getElementById('res').hidden=true; }

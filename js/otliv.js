@@ -251,11 +251,11 @@ const Отлив = (()=>{
     const кк=EXP_CAT_KEYS.filter(k=>поКат[k]).sort((a,b)=>поКат[b]-поКат[a]);
     if(кк.length) h+=`<div class="rt"><span class="cap">Расход по категориям</span></div><div class="rk up">${кк.map(k=>kv(EXP_CATS[k],руб(поКат[k]))).join('')}</div>`;
     // выручка по месяцам — за всё время, последние 8 (месяцыОтчёта, report.js); одна серия — один тон,
-    // лучший месяц темнее, выбранный — акцентом; под месяцем — прибыль месяца
+    // выбранный — акцентом, лучший столбик — как остальные (назван строкой под графиком); под месяцем — прибыль месяца
     const мес=месяцыОтчёта(DB.works, DB.expenses||[], выбранныйМесяц(_repPeriod));
     if(мес.length>=2){ const max=Math.max(...мес.map(m=>m.выручка))||1, best=мес.find(m=>m.лучший), мн=m=>MONTHS_SHORT[+m.ключ.slice(5)-1];
       h+=`<div class="rt"><span class="cap">Выручка по месяцам</span></div><div class="mb up" role="img" aria-label="Выручка и прибыль по месяцам: ${мес.map(m=>мн(m)+' '+Math.round(m.выручка).toLocaleString('ru-RU')+' ₽, прибыль '+минус(Math.round(m.прибыль).toLocaleString('ru-RU'))+' ₽').join('; ')}">
-        <div class="bars">${мес.map(m=>`<div class="bar${m.лучший?' best':''}${m.текущий?' cur':''}"><span class="v">${кКратко(m.выручка)}</span><span class="col" style="height:${Math.max(4,Math.round(m.выручка/max*100))}%"></span></div>`).join('')}</div>
+        <div class="bars">${мес.map(m=>`<div class="bar${m.текущий?' cur':''}"><span class="v">${кКратко(m.выручка)}</span><span class="col" style="height:${Math.max(4,Math.round(m.выручка/max*100))}%"></span></div>`).join('')}</div>
         <div class="base"></div><div class="lbl">${мес.map(m=>`<span>${мн(m)}</span>`).join('')}</div>
         <div class="lbl pr">${мес.map(m=>`<span${m.прибыль<0?' class="warn"':''}>${кКратко(m.прибыль,true)}</span>`).join('')}</div>
         <div class="best-l">Лучший месяц: <b>${мн(best)} ${best.ключ.slice(0,4)}</b> · ${Math.round(best.выручка).toLocaleString('ru-RU')} ₽</div></div>`; }

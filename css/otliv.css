@@ -471,14 +471,12 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .rk .kv .k{flex:1;min-width:0;font-size:15px;color:var(--ink)}
 .rk .kv b{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);white-space:nowrap}
 .rk .kv b.warn{font-family:var(--f);font-weight:700}
-/* выручка по месяцам: одна серия — один тон; лучший месяц темнее; столбики растут от общей черты, верх скруглён */
+/* выручка по месяцам: одна серия — один тон, акцент — только выбранный месяц; столбики растут от общей черты, верх скруглён */
 .mb{margin-top:10px;padding:14px 16px 12px;border-radius:16px}
 .mb .bars{display:flex;align-items:flex-end;gap:8px;height:128px}
 .mb .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
 .mb .bar .v{font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:5px;white-space:nowrap}
 .mb .bar .col{width:100%;max-width:44px;border-radius:4px 4px 0 0;background:var(--ink-2);opacity:.42}
-.mb .bar.best .col{background:var(--ink);opacity:.9}
-.mb .bar.best .v{color:var(--ink)}
 .mb .base{height:2px;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
 .mb .lbl{display:flex;gap:8px;margin-top:6px}
 .mb .lbl span{flex:1;text-align:center;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}

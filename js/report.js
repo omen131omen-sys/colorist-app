@@ -132,7 +132,8 @@ function renderReport(){
   }
 
   // Выручка по месяцам (всё время): над столбиком выручка, под месяцем — прибыль месяца;
-  // выбранный месяц и лучший — заливкой бренда, у выбранного ещё и подпись месяца брендом
+  // выбранный месяц — заливкой и подписью брендом; лучший столбик — как остальные (два одинаково
+  // тёмных путались), он назван строкой «Лучший месяц» под графиком
   const мес=месяцыОтчёта(DB.works, DB.expenses||[], выбранныйМесяц(_repPeriod));
   if(мес.length>=2){
     const max=Math.max(...мес.map(m=>m.выручка))||1, best=мес.find(m=>m.лучший);
@@ -140,7 +141,7 @@ function renderReport(){
       <div class="card"><div class="mbars">${мес.map(m=>{
         const hp=Math.max(6, Math.round(m.выручка/max*100));
         return `<div class="mbar${m.текущий?' cur':''}"><div class="mbar-v">${кКратко(m.выручка)}</div>
-          <div class="mbar-t"><i style="height:${hp}%;background:${m.лучший||m.текущий?'var(--brand)':'var(--brand-soft)'}"></i></div>
+          <div class="mbar-t"><i style="height:${hp}%;background:${m.текущий?'var(--brand)':'var(--brand-soft)'}"></i></div>
           <div class="mbar-l">${MONTHS_SHORT[+m.ключ.slice(5)-1]}</div>
           <div class="mbar-p${m.прибыль<0?' neg':''}">${кКратко(m.прибыль,true)}</div></div>`;
       }).join('')}</div>

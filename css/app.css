@@ -252,6 +252,7 @@ label.chk > span{font-size:13.5px; font-weight:600; color:var(--ink); line-heigh
 .hero2 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .hero2 .two>div+div{padding-left:12px;border-left:1px solid var(--line)}
 .hero2 .two .num{font-size:21px}
+.hero2 .mfrom{margin-top:4px}   /* «по работам с 1 сентября»: в периоде есть работы до границы маржи */
 .hero2 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .hero2 .four .num{font-size:16px;white-space:nowrap}
 .hero2 .four .num small{font-size:10.5px;margin-left:2px}

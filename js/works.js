@@ -16,7 +16,7 @@ function renderWorks(){
 
   const works=all.filter(w=>inPeriod(w.дата,_wPeriod));
 
-  // сводка за период. Маржа — только по работам с себестоимостью (с 1 сентября).
+  // сводка за период. Маржа — только по работам с себестоимостью (margCounted).
   const rev=works.reduce((s,w)=>s+w.цена,0);
   const mw=works.filter(margCounted);
   const mRev=mw.reduce((s,w)=>s+w.цена,0);
@@ -82,7 +82,7 @@ function workSheet(id){
       <div class="kv"><span class="k">Цена</span><span class="v">${money(w.цена)}</span></div>
       ${margCounted(w)?`<div class="kv"><span class="k">Себестоимость</span><span class="v">${money(w.себестоимость)}</span></div>
       <div class="kv"><span class="k">Маржа</span><span class="v" style="color:${margLevel(w.маржа,w.цена).c}">${money(w.маржа)} · ${w.цена?Math.round(w.маржа/w.цена*100):0}%</span></div>`
-      :`<div class="sm muted" style="padding-top:8px">Маржа не считается — работа до ${fmtDay(MARG_FROM)}</div>`}
+      :`<div class="sm muted" style="padding-top:8px">Маржа не считается — работа до ${fmtDay(DB._маржа_с)}</div>`}
     </div>
     <button class="btn soft" onclick="copyRecipe('${id}')">📋 Скопировать рецепт</button>`,
     [`<button class="btn danger wauto" onclick="delWork('${id}')">🗑</button>`,

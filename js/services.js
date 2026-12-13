@@ -29,7 +29,7 @@ function svcStats(s){
   const ws=DB.works.filter(w=>w.услуга_id===s.id);
   if(!ws.length) return null;
   const rev=ws.reduce((x,w)=>x+(w.цена||0),0);
-  // маржа — только по работам с реальной себестоимостью (см. MARG_FROM)
+  // маржа — только по работам с реальной себестоимостью (граница — DB._маржа_с, см. margCounted)
   const mw=ws.filter(margCounted);
   const mRev=mw.reduce((x,w)=>x+(w.цена||0),0);
   const cost=mw.reduce((x,w)=>x+(w.себестоимость||0),0);
@@ -93,8 +93,8 @@ function svcSheet(id){
       <div class="kv"><span class="k">Всего выручки</span><span class="v">${money(st.rev)}</span></div>
       ${st.mn?`<div class="kv"><span class="k">Материалы съели</span><span class="v">${money(st.cost)}</span></div>
       <div class="kv"><span class="k">Заработано чистыми</span><span class="v" style="color:${margLevel(st.marg,st.mRev).c}">${money(st.marg)} · ${st.margPct}%</span></div>
-      ${st.mn<st.n?`<div class="sm muted" style="padding-top:8px">Маржа — по ${st.mn} ${plural(st.mn,'работе','работам','работам')} с ${fmtDay(MARG_FROM)}</div>`:''}`
-      :`<div class="sm muted" style="padding-top:8px">Маржа считается с ${fmtDay(MARG_FROM)}</div>`}
+      ${st.mn<st.n&&DB._маржа_с?`<div class="sm muted" style="padding-top:8px">Маржа — по ${st.mn} ${plural(st.mn,'работе','работам','работам')} с ${fmtDay(DB._маржа_с)}</div>`:''}`
+      :DB._маржа_с?`<div class="sm muted" style="padding-top:8px">Маржа считается с ${fmtDay(DB._маржа_с)}</div>`:''}
     </div>`
     :`<div class="sm muted" style="margin:2px 2px 12px">Работ ещё не было</div>`}
     <button class="btn" onclick="closeSheet();newWork('${id}')">▶️ Провести работу</button>`,

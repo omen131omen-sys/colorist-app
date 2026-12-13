@@ -9,6 +9,46 @@ function migrated(db) {
   return app;
 }
 
+/* Граница маржи (DB._маржа_с): у кого есть работы раньше 1 сентября 2026 (Варя: август внесён
+   задним числом без себестоимости) — граница 1 сентября, у остальных её нет. */
+const раб = (id, дата) => ({ id, дата, услуга_id: 'нет', услуга_назв: 'Тонирование', цена: 3000, шаги: [], нормы: [] });
+
+test('граница маржи: база с августовской работой получает 1 сентября, августовская работа без маржи', () => {
+  const app = migrated(emptyDB({ works: [раб('w1', '2026-08-20'), раб('w2', '2026-11-05')] }));
+  assert.equal(app.run('DB._маржа_с'), '2026-09-01');
+  assert.deepEqual(app.run('DB.works.map(margCounted)'), [false, true]);
+});
+
+test('граница маржи: пустая и новая база — null, считаются все работы, даже ранние', () => {
+  const пусто = migrated(emptyDB());
+  assert.equal(пусто.run('DB._маржа_с'), null);
+  const нов = migrated(emptyDB({ works: [раб('w1', '2026-10-01')] }));
+  assert.equal(нов.run('DB._маржа_с'), null);
+  // перенёс историю уже после миграции — граница не появляется сама: она ставится один раз
+  нов.run('DB.works.push(__arg)', раб('w0', '2026-03-15'));
+  нов.run('мигрируй()');
+  assert.equal(нов.run('DB._маржа_с'), null);
+  assert.deepEqual(нов.run('DB.works.map(margCounted)'), [true, true]);
+});
+
+test('граница маржи: ставится до шага сентябрьских норм — август норм не получает', () => {
+  const w = (id, дата) => ({ ...раб(id, дата), услуга_id: 's1', нормы: undefined });
+  const app = migrated(emptyDB({ services: [{ id: 's1', название: 'Тонирование', цена_от: 3000 }],
+    works: [w('w1', '2026-08-20'), w('w2', '2026-09-03')] }));
+  assert.equal((app.run('DB.works[0].нормы') || []).length, 0);
+  assert.ok(app.run('DB.works[1].нормы').length > 0);
+});
+
+test('граница маржи: шаг идемпотентен', () => {
+  const app = migrated(emptyDB({ works: [раб('w1', '2026-08-20')] }));
+  const db1 = app.run('JSON.stringify(DB)');
+  app.run('мигрируй()');
+  assert.equal(app.run('JSON.stringify(DB)'), db1);
+  // копия, где граница уже стоит (или снята), миграцией не перетирается
+  const снята = migrated(emptyDB({ _маржа1: 1, _маржа_с: null, works: [раб('w1', '2026-08-20')] }));
+  assert.equal(снята.run('DB._маржа_с'), null);
+});
+
 test('пустые разделы создаются, нормы — по умолчанию', () => {
   const app = migrated({ materials: [], services: [], works: [] });
   const db = app.run('DB');

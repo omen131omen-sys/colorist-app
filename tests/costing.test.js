@@ -46,9 +46,13 @@ test('светофор маржи: минус / ниже 45% / норма', () =
   assert.equal(app.run('margLevel(450, 1000).b'), 'g');
 });
 
-test('маржа считается только с MARG_FROM', () => {
-  assert.equal(app.run('margCounted({дата:"2026-08-31"})'), false);
-  assert.equal(app.run('margCounted({дата:"2026-09-01"})'), true);
+test('граница маржи — из базы: с ней работы раньше не считаются, без неё (null) — считаются все', () => {
+  const a = loadApp(emptyDB({ _маржа_с: '2026-09-01' }));
+  assert.equal(a.run('margCounted({дата:"2026-08-31"})'), false);
+  assert.equal(a.run('margCounted({дата:"2026-09-01"})'), true);
+  const b = loadApp(emptyDB({ _маржа_с: null }));
+  assert.equal(b.run('margCounted({дата:"2026-08-31"})'), true);
+  assert.equal(b.run('margCounted({дата:"2025-01-10"})'), true);
 });
 
 test('списано: у старых записей без поля — запрошенное', () => {

@@ -208,7 +208,7 @@ const Отлив = (()=>{
         <div class="kv"><span class="k">Чек</span><b>${руб(w.цена)}</b></div>
         ${мн?`<div class="kv"><span class="k">Себестоимость</span><b>${руб(w.себестоимость||0)}</b></div>
         <div class="kv"><span class="k">Маржа</span><b class="${плохо?'warn':''}">${w.маржа<0?'−':''}${руб(Math.abs(w.маржа))} · ${минус(pct)} %</b></div>`
-        :`<div class="kv"><span class="k">Маржа не считается — работа до ${fmtDay(MARG_FROM)}</span></div>`}</div>
+        :`<div class="kv"><span class="k">Маржа не считается — работа до ${fmtDay(DB._маржа_с)}</span></div>`}</div>
       ${w.шаги&&w.шаги.length?`<button type="button" class="btn soft" style="margin-top:16px" onclick="copyRecipe('${id}')">Скопировать рецепт</button>`:''}`,
       [`<button type="button" class="btn danger wauto" onclick="delWork('${id}')" aria-label="Удалить работу">${КОРЗИНА}</button>`,
        `<button type="button" class="btn ghost" onclick="editWork('${id}')">Изменить</button>`]);
@@ -244,7 +244,7 @@ const Отлив = (()=>{
     h+=`<div class="up mid hero2"><span class="cap">Выручка</span><b class="big">${руб(св.выручка)}</b>
       <div class="two"><div><span class="cap">Прибыль</span><b class="${св.прибыль<0?'warn':''}">${мин(св.прибыль)}</b></div>
         <div><span class="cap">Маржа</span>${св.маржа==null?'<b>—</b>'
-          :`<b class="${св.маржа<0?'warn':''}">${(св.маржа<0?'−':'')+Math.round(Math.abs(св.маржа)).toLocaleString('ru-RU')}<small>₽ · ${минус(св.маржаПроц)}%</small></b>`}</div></div>
+          :`<b class="${св.маржа<0?'warn':''}">${(св.маржа<0?'−':'')+Math.round(Math.abs(св.маржа)).toLocaleString('ru-RU')}<small>₽ · ${минус(св.маржаПроц)}%</small></b>`}${св.маржаС?`<span class="cap mfrom">по работам с ${fmtDay(св.маржаС)}</span>`:''}</div></div>
       <div class="four"><div><span>Работ</span><b>${св.работ}</b></div><div><span>Часов</span><b>${св.часов.toLocaleString('ru-RU')}<small>ч</small></b></div>
         <div><span>Ср. чек</span><b>${руб(св.срЧек)}</b></div><div><span>В час</span><b>${Math.round(св.вЧас).toLocaleString('ru-RU')}<small>₽/ч</small></b></div></div></div>`;
     const поКат={}; exps.forEach(e=>поКат[e.категория]=(поКат[e.категория]||0)+(e.сумма||0));

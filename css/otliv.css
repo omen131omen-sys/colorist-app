@@ -462,6 +462,7 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .hero2 .four b{display:block;margin-top:5px;font-family:var(--fd);font-size:18px;font-weight:400;line-height:1;color:var(--ink);white-space:nowrap}
 .hero2 .four b small{font-size:11px;margin-left:2px}
 .hero2 b.warn{font-family:var(--f);font-weight:700}
+.hero2 .cap.mfrom{display:block;margin-top:6px;font-size:10px;letter-spacing:.08em}   /* в периоде есть работы до границы маржи */
 .rk b small,.rsv .r b small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
 .rt{display:flex;justify-content:space-between;align-items:baseline;margin:28px 4px 0}
 .rk{margin-top:10px;padding:4px 16px;border-radius:16px}

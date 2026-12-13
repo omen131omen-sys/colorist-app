@@ -200,6 +200,8 @@ header.top .o-date{order:-1}
 .dock button[aria-current="page"] .lb{opacity:1;transform:none;transition:opacity .26s ease-out .38s,transform .26s ease-out .38s} /* появление — после посадки */
 .dock .puck{position:absolute;top:-9px;left:calc(var(--x) - 18px);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink);pointer-events:none}
 .dock .puck svg{width:17px;height:17px;grid-area:1/1}
+/* кружок без своей тени (.up дала бы светлый ореол сверху-слева — «свечение»): его очерчивает тень меню (--dock-f) */
+.dock .puck{box-shadow:none}
 @media (prefers-reduced-motion:reduce){ .dock,.dock *{transition:none!important;animation:none!important} }
 
 /* ===== Услуги — просто прайс-лист: иконка, название, цена; внизу «Новая услуга». Маржу, чек и число работ не показываем ===== */

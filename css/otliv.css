@@ -524,7 +524,7 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .order,.day .r span.warn,.gh .low,.mc.low .st,.mc.gone .st,.wk .ft b.warn,.sh .kv b.warn,.hero2 b.warn,.rk .kv b.warn,.rsv .r span.warn{color:var(--warn)}
 /* фирменный акцент активного — морское стекло (выбран 12.12): выбранная вкладка, выбранный период, главные кнопки */
 .dock .puck,.dock button[aria-current="page"] .lb,.seg button.up{color:var(--acc-t)}
-.addsvc{background:var(--acc);color:var(--on-acc);box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -4px var(--acc)}
+.addsvc,.o-empty .acts .acc{background:var(--acc);color:var(--on-acc);box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -4px var(--acc)}
 @media (hover:hover){ .order:hover{text-decoration:underline} }
 
 /* ===== Разметка приложения, которой не было в макете ===== */
@@ -541,3 +541,5 @@ nav.tabbar{display:none!important}                         /* розовое м�
 @keyframes spRise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){ .sp-inner{animation:none} }
 .o-empty{margin-top:26px;padding:22px 16px;border-radius:16px;text-align:center;font-size:15px;color:var(--ink-2)}
+.o-empty .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}   /* пустой Склад: две кнопки */
+.o-empty .acts button{min-height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:600;color:var(--ink)}

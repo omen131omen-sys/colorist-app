@@ -168,7 +168,13 @@ async (page) => {
       newWork: "newWork(); document.getElementById('nw_formula').value='6.2 (30гр) + 6.1 (15гр) + 1,5% (68гр) + 12.11 (5гр)'; parseFormula()",
       incoming: "incomingSheet()",
       incomingParsed: "_inc=null; incomingSheet(); document.getElementById('inc_text').value='Кислотная смывка шаг 1 1 шт 1500\\nLumia 7.34 2 шт 1784\\nОксид 6% 1 уп 450\\n9.99 1 шт 800'; _inc.text=document.getElementById('inc_text').value; incParse()",
-      newWorkLong: "newWork(); document.getElementById('nw_formula').value='Кислотная смывка шаг 1 (30гр) + пигмент синий (2гр)'; parseFormula(); _nw.lines.forEach((l,i)=>{ if(!l.материал_id){ l.материал_id=DB.materials.find(m=>/шаг 1/.test(m.название)).id; } }); drawNewWork()",
+      // «Завести склад списком»: пустая, сверка образца, сверка с ошибками (опечатка, без цены, мусор);
+      // новый материал — с кнопкой «Списком» в подвале
+      stockList: "_список=null; складСпискомSheet()",
+      stockListSample: "_список=null; складСпискомSheet(); document.getElementById('sp_text').value=ОБРАЗЕЦ_СКЛАДА; спРазобрать()",
+      stockListErrors: "_список=null; складСпискомSheet(); document.getElementById('sp_text').value='Хелен Сьюард Lumia 100мл 892р\\n6,2 ; 6.1 40гр ; 7.34;8.3 15 гр\\nLumai 9.1\\nEstel Essex 60 мл\\n7/1, 8.0\\nОксид 1,5%  3% 6 %\\nКислотная смывка шаг 1\\n9.12 20\\nкупить ещё!!!'; спРазобрать()",
+      materialNew: "editMaterial()",
+      newWorkLong:"newWork(); document.getElementById('nw_formula').value='Кислотная смывка шаг 1 (30гр) + пигмент синий (2гр)'; parseFormula(); _nw.lines.forEach((l,i)=>{ if(!l.материал_id){ l.материал_id=DB.materials.find(m=>/шаг 1/.test(m.название)).id; } }); drawNewWork()",
       editMaterial: "editMaterial(DB.materials[0].id)", service: "svcSheet(DB.services[1].id)",
       editService: "editService(DB.services[1].id)",
       // в «Отливе» подробности работы — своя раскладка в общей шторке

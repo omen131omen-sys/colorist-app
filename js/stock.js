@@ -103,7 +103,10 @@ function renderStockBody(){
     h += accHeader(g.k, g.ic, g.title, items.length, lowN, open);
     if(open) h += `<div class="mgrid">` + items.map(matCardHtml).join('') + `</div>`;
   });
-  if(!DB.materials.length) h += emptyBox('📦','Склад пуст','');
+  // пустой склад ведёт к делу: одной карточкой или всем списком из заметок
+  if(!DB.materials.length) h += emptyBox('📦','Склад пуст','') + `<div class="row" style="gap:8px;justify-content:center">
+    <button class="btn soft wauto" onclick="editMaterial()">Добавить материал</button>
+    <button class="btn wauto" onclick="складСпискомSheet()">Завести списком</button></div>`;
   return h;
 }
 
@@ -581,7 +584,9 @@ function editMaterial(id){
       <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="numeric" value="${m?m.остаток_г:''}" placeholder="84"></label>
       <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
     </div>`,
-    [ ...(m?[`<button class="btn danger wauto" onclick="delMaterial('${m.id}')">🗑</button>`]:[]),
+    // новый материал — можно сразу весь склад списком
+    [ ...(m?[`<button class="btn danger wauto" onclick="delMaterial('${m.id}')">🗑</button>`]
+           :[`<button class="btn ghost wauto" onclick="складСпискомSheet()">Списком</button>`]),
       `<button class="btn" onclick="saveMaterialW('${m?m.id:''}')">Сохранить</button>`]);
 }
 /* На этикетке пишут мл, работаем в граммах. Плотность НЕ равна 1:

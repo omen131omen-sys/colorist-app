@@ -26,6 +26,8 @@ function go(tab){
 }
 function fabFor(tab){
   // Приход бывает после каждой закупки, новый материал — редко: ему хватит «＋».
+  // На пустом складе приходовать нечего: обе кнопки — на самом экране («Добавить материал», «Завести списком»).
+  if(tab==='stock' && !DB.materials.length) return '';
   if(tab==='stock') return `<div class="row" style="gap:8px">
     <button class="btn" style="flex:1;width:auto" onclick="incomingSheet()">📥 Приход списком</button>
     <button class="btn ghost" style="flex:none;width:54px;padding:12px 0" onclick="editMaterial()" aria-label="Добавить материал">＋</button>

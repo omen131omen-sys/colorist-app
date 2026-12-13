@@ -138,7 +138,10 @@ const Отлив = (()=>{
   function полкиСклада(){
     const box=document.getElementById('shelf'), rail=document.getElementById('rail'); if(!box) return;
     const q=_stockQuery.trim().toLowerCase();
-    if(!DB.materials.length){ box.innerHTML='<div class="o-empty in">Склад пуст</div>'; rail.hidden=true; return; }
+    // пустой склад ведёт к делу, как в розовом: одной карточкой или всем списком из заметок
+    if(!DB.materials.length){ box.innerHTML=`<div class="o-empty in">Склад пуст<div class="acts">
+      <button type="button" class="up" onclick="editMaterial()">Добавить материал</button>
+      <button type="button" class="acc" onclick="складСпискомSheet()">Завести списком</button></div></div>`; rail.hidden=true; return; }
     if(q){ const list=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q))); rail.hidden=true;
       box.innerHTML=list.length ? `<p class="found">Найдено: ${list.length}</p><div class="grid">${list.map(карточка).join('')}</div>` : '<div class="o-empty in">Ничего не нашлось</div>'; return; }
     let h='', П=[];
@@ -312,6 +315,7 @@ const Отлив = (()=>{
   /* ---------- маршрутизация ---------- */
   const ЭКРАНЫ={stock:склад, services:услуги, works:работы, expenses:расход, report:отчёт, settings:настройки};
   function кнопкиВнизу(tab){
+    if(tab==='stock' && !DB.materials.length) return '';   // пустой склад: кнопки на самом экране
     if(tab==='stock') return `<div class="fab-st"><button class="addsvc up mid" type="button" onclick="incomingSheet()">${ПРИХОД}Приход списком</button>
       <button class="plus up mid" type="button" onclick="editMaterial()" aria-label="Добавить материал">${ПЛЮС}</button></div>`;
     if(tab==='services') return `<button class="addsvc up mid" type="button" onclick="editService()">${ПЛЮС}Новая услуга</button>`;

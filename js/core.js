@@ -157,11 +157,37 @@ function openSheet(title, bodyHtml, footBtns){
   document.getElementById('sheetBg').classList.add('open');
   document.getElementById('sheet').classList.add('open');
   document.getElementById('fabWrap').style.display='none';
+  // запись в истории: «назад» браузера или жест Android закрывает шторку, а не уводит из приложения
+  if(!_шторкаВИстории()) try{ history.pushState({шторка:1}, ''); }catch(e){}
 }
 function closeSheet(){
   document.getElementById('sheetBg').classList.remove('open');
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('fabWrap').style.display='';
+  // Закрыли крестиком или кнопкой — свою запись из истории убираем, иначе следующее «назад» ничего
+  // бы не сделало. Не сразу: шторка часто закрывается и тут же открывается другая (приход → склад,
+  // мастер → карточка), тогда запись остаётся ей.
+  setTimeout(()=>{ if(!шторкаОткрыта() && _шторкаВИстории()){ _историяИгнор=true; try{ history.back(); }catch(e){ _историяИгнор=false; } } }, 0);
+}
+/* ---------- «Назад» и Esc ----------
+   Открытая шторка — одна запись в истории ({шторка:1}). «Назад» снимает её: закрываем шторку
+   (а открыто окно подтверждения — только его, шторка остаётся и снова получает запись). Без открытой
+   шторки «назад» — как было. Esc закрывает верхнее: окно подтверждения, затем шторку. */
+let _историяИгнор=false;
+function _шторкаВИстории(){ try{ return !!(history.state && history.state.шторка); }catch(e){ return false; } }
+function шторкаОткрыта(){ const s=document.getElementById('sheet'); return !!s && s.classList.contains('open'); }
+function подтверждениеОткрыто(){ const c=document.getElementById('confirmBg'); return !!c && c.classList.contains('open'); }
+if(typeof window!=='undefined' && window.addEventListener){
+  window.addEventListener('popstate', ()=>{
+    if(_историяИгнор){ _историяИгнор=false; if(шторкаОткрыта() && !_шторкаВИстории()) try{ history.pushState({шторка:1}, ''); }catch(e){} return; }
+    if(подтверждениеОткрыто()){ closeConfirm(); if(шторкаОткрыта()) try{ history.pushState({шторка:1}, ''); }catch(e){} return; }
+    if(шторкаОткрыта()) closeSheet();
+  });
+  window.addEventListener('keydown', e=>{
+    if(e.key!=='Escape') return;
+    if(подтверждениеОткрыто()){ e.preventDefault(); closeConfirm(); }
+    else if(шторкаОткрыта()){ e.preventDefault(); closeSheet(); }
+  });
 }
 /* Своё окно подтверждения (нативный confirm() блокируется в песочнице артефакта). */
 let _confirmCb=null;

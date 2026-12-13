@@ -251,6 +251,9 @@ function подписьЧужогоБренда(r){
   const у=(m.бренд && m.бренд!=='—') ? m.бренд : m.название;
   return `в строке «${esc(слово)}», на складе — ${esc(у)}`;
 }
+/* Образец в пустом поле — одной формой записи, с единицами и рублями: глядя на три разные формы,
+   непонятно, как писать. Тест (parser.test.js) разбирает именно его — образец всегда проходит разбор. */
+const ОБРАЗЕЦ_ПРИХОДА='Lumia 6.2 · 2 уп · 1240 ₽\nОксид 6% · 1 уп · 450 ₽\nПудра · 2 уп · 1800 ₽';
 /* Черновик живёт между открытиями: можно закрыть, завести недостающий материал и вернуться. */
 let _inc=null;
 function incomingSheet(){
@@ -343,7 +346,7 @@ function drawIncoming(){
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">СПИСОК ПОКУПОК</div>
       <textarea id="inc_text" rows="4" style="resize:vertical" onchange="_inc.text=this.value"
-        placeholder="Lumia 6.2 — 2 шт — 1240&#10;Оксид 6% 1 уп 450&#10;пудра х2 1800">${esc(_inc.text||'')}</textarea>
+        placeholder="${esc(ОБРАЗЕЦ_ПРИХОДА).replace(/\n/g,'&#10;')}">${esc(_inc.text||'')}</textarea>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sm" style="flex:1;width:auto" onclick="incParse()">🔎 Разобрать</button>
         ${rows.length?`<button class="btn sm ghost" style="flex:none" onclick="incClear()">Очистить</button>`:''}

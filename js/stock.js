@@ -104,12 +104,17 @@ function renderStockBody(){
     if(open) h += `<div class="mgrid">` + items.map(matCardHtml).join('') + `</div>`;
   });
   // пустой склад ведёт к делу: одной карточкой или всем списком из заметок
-  if(!DB.materials.length) h += emptyBox('📦','Склад пуст','') + `<div class="row" style="gap:8px;justify-content:center">
+  if(!DB.materials.length) h += emptyBox('📦','Склад пуст', учётЖдётСервера()) + `<div class="row" style="gap:8px;justify-content:center">
     <button class="btn soft wauto" onclick="editMaterial()">Добавить материал</button>
     <button class="btn wauto" onclick="складСпискомSheet()">Завести списком</button></div>`;
   return h;
 }
 
+/* Учёт на телефоне пропал, сервер подключён, обмена ещё не было (SYNC_TAKE_KEY, sync.js): пустой
+   Склад — не «всё удалили», а «ждём сервер». Статус вместо пустоты. */
+function учётЖдётСервера(){
+  return localStorage.getItem('colorist_sync_take') ? 'учёт на телефоне не найден — будет взят с сервера' : '';
+}
 function accHeader(k, ic, title, n, lowN, open){
   return `<div class="card tap acc" onclick="toggleStock('${k}')">
     <div class="row between">

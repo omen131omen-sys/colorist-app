@@ -149,8 +149,20 @@ async function syncNow(){
     const заменить=!!localStorage.getItem(SYNC_FORCE_KEY);
     // Начали с пустой при подключённом сервере (см. SYNC_TAKE_KEY): на сервере учёт — берём его.
     // Сервер пуст или 404 — брать нечего, флаг снимаем и обмениваемся как обычно.
+    // Внесённое до обмена (работа, услуга, трата) не теряем: добавляем к серверной базе и отправляем.
     if(localStorage.getItem(SYNC_TAKE_KEY)){
-      if(!заменить && remote && !базаПуста(remote.db)){ взятьСервер(remote); localStorage.removeItem(SYNC_TAKE_KEY); return true; }
+      if(!заменить && remote && !базаПуста(remote.db)){
+        if(сПропавшимНечегоДобавить(DB, remote.db)){ взятьСервер(remote); localStorage.removeItem(SYNC_TAKE_KEY); return true; }
+        DB=объединитьСПропавшим(DB, remote.db); мигрируй();
+        DB._updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB));
+        const json=JSON.stringify(DB);
+        const p=await fetch(syncUrl(c), {method:'PUT', headers:{...h,'Content-Type':'application/json'},
+          body:JSON.stringify({updatedAt:DB._updatedAt, db:DB})});
+        if(!p.ok) throw new Error('HTTP '+p.status);
+        markSynced(json); localStorage.removeItem(SYNC_TAKE_KEY);
+        go(TAB); toast('Данные объединены с сервером ✓');
+        return true;
+      }
       localStorage.removeItem(SYNC_TAKE_KEY);
     }
     // Пропал или побился localStorage — load() начал с пустой базы и сохранил её, и по меткам
@@ -178,6 +190,24 @@ async function syncNow(){
     return true;
   }catch(e){ _sync.err=(e&&e.message)||'нет связи'; return false; }
   finally{ _sync.busy=false; if(TAB==='settings') go('settings'); }
+}
+/* Учёт на телефоне пропал (SYNC_TAKE_KEY), а до первого обмена в пустую базу успели что-то внести.
+   Серверная база — главная: её записи и остатки не трогаем; записи телефона, которых на сервере нет
+   (по id), добавляем. Списки — те, что человек заводит руками. Нормы не берём: в пустой базе это
+   нормы по умолчанию, они и так есть на сервере. */
+const _СПИСКИ_ПРОПАВШЕГО=['services','works','expenses','materials','поставщики','equipment'];
+function объединитьСПропавшим(local, remote){
+  const out=JSON.parse(JSON.stringify(remote));
+  _СПИСКИ_ПРОПАВШЕГО.forEach(k=>{
+    const есть=new Set((out[k]||[]).map(x=>x&&x.id));
+    const новые=(local[k]||[]).filter(x=>x && !есть.has(x.id));
+    if(новые.length) out[k]=[...(out[k]||[]), ...JSON.parse(JSON.stringify(новые))];
+  });
+  return out;
+}
+function сПропавшимНечегоДобавить(local, remote){
+  return _СПИСКИ_ПРОПАВШЕГО.every(k=>{ const есть=new Set((remote[k]||[]).map(x=>x&&x.id));
+    return (local[k]||[]).every(x=>!x || есть.has(x.id)); });
 }
 /* Нет ни материалов, ни работ, ни услуг — так выглядит пустой старт (seed) и сброс. */
 function базаПуста(db){
@@ -217,10 +247,14 @@ function syncStatusShort(){
   if(!_sync.at) return 'ещё не было';
   return '<span style="color:var(--green)">'+_давно(_sync.at)+' ✓</span>';
 }
+/* Ключ сервера — латиница и цифры: он уходит в заголовке, а заголовок кириллицы не принимает. */
+function ошибкаКлюча(k){ return /^[A-Za-z0-9]*$/.test(k||'') ? '' : 'латиница и цифры'; }
 async function connectSync(){
   let url=(document.getElementById('sy_url').value||'').trim().replace(/\/+$/,'');
-  const key=(document.getElementById('sy_key').value||'').trim();
+  const keyEl=document.getElementById('sy_key'), key=(keyEl.value||'').trim();
   if(!url) return toast('Введите адрес сервера');
+  // кириллица в заголовке X-Key роняла fetch непонятной ошибкой — запрос не отправляем, статус у поля
+  const ошКлюч=ошибкаКлюча(key); статусПоля(keyEl, ошКлюч); if(ошКлюч) return;
   if(!/^https?:\/\//i.test(url)) url='https://'+url;             // протокол забыли — ставим сами
   if(location.protocol==='https:' && /^http:\/\//i.test(url))
     url='https://'+url.slice(7);                                  // http с https-страницы браузер заблокирует
@@ -322,6 +356,12 @@ async function shareBackup(){
   }
   downloadBackup(); // на компьютере «поделиться» нет — просто скачиваем
 }
+/* Вопрос перед восстановлением: «(73 материала, 79 работ)», числа — со склонением. */
+function текстВосстановления(data){
+  const m=(data.materials||[]).length, n=(data.works||[]).length;
+  return `Восстановить данные из копии${data._экспорт?' от '+data._экспорт:''}? (${m} ${plural(m,'материал','материала','материалов')}, ${
+    n} ${plural(n,'работа','работы','работ')}). Текущие данные будут заменены.`;
+}
 function importBackup(input){
   const f=input.files && input.files[0]; input.value='';
   if(!f) return;
@@ -331,8 +371,7 @@ function importBackup(input){
     try{ data=JSON.parse(r.result); }catch(e){}
     if(!data || !Array.isArray(data.materials) || !Array.isArray(data.works))
       return toast('Это не файл копии учёта');
-    const n=data.works.length, m=data.materials.length;
-    confirmDo(`Восстановить данные из копии${data._экспорт?' от '+data._экспорт:''}? (${m} материалов, ${n} работ). Текущие данные будут заменены.`, ()=>{
+    confirmDo(текстВосстановления(data), ()=>{
       delete data._экспорт; delete data._приложение;
       DB=data; мигрируй();
       syncReplaceNext();   // копия заменяет базу и на сервере, а не сливается с ней

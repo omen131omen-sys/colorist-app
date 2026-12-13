@@ -76,7 +76,7 @@ const Отлив = (()=>{
   }
   function статус(m){
     const уп=m.остаток_г/(m.нетто_г||1), дн=хватитДней(m,DB.works,todayISO());
-    return нет(m)?'закончилась':мало(m)?'мало, заказать':исход(m)?'на исходе':уп>=1.05?`${NF.format(уп)} упаковки`:дн&&дн<365?'хватит на '+срокХватит(дн):'';
+    return нет(m)?'закончилась':мало(m)?'мало, заказать':исход(m)?'на исходе':уп>=1.05?`${NF.format(уп)} ${Number.isInteger(+NF.format(уп).replace(',','.'))?plural(+NF.format(уп),'упаковка','упаковки','упаковок'):'упаковки'}`:дн&&дн<365?'хватит на '+срокХватит(дн):'';
   }
   const доля=m=>Math.max(0,Math.min(1,m.остаток_г/(m.нетто_г||1)));
   const РАНГ=m=>({Lumia:0,BB:1}[серия(m)]??2);
@@ -139,7 +139,7 @@ const Отлив = (()=>{
     const box=document.getElementById('shelf'), rail=document.getElementById('rail'); if(!box) return;
     const q=_stockQuery.trim().toLowerCase();
     // пустой склад ведёт к делу, как в розовом: одной карточкой или всем списком из заметок
-    if(!DB.materials.length){ box.innerHTML=`<div class="o-empty in">Склад пуст<div class="acts">
+    if(!DB.materials.length){ const ждём=учётЖдётСервера(); box.innerHTML=`<div class="o-empty in">Склад пуст${ждём?`<p class="cap">${ждём}</p>`:''}<div class="acts">
       <button type="button" class="up" onclick="editMaterial()">Добавить материал</button>
       <button type="button" class="acc" onclick="складСпискомSheet()">Завести списком</button></div></div>`; rail.hidden=true; return; }
     if(q){ const list=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q))); rail.hidden=true;

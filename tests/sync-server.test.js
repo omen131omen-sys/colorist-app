@@ -87,20 +87,48 @@ test('на сервере пусто — пустая база уходит ту
 /* Пропал localStorage, сервер недоступен, а работу внести успели: база уже не пустая, и защита
    «пустую не шлём» не срабатывала — первый же обмен сливал одну работу с учётом сервера и
    отправлял. load() теперь помечает «взять с сервера при первом удачном обмене». */
-test('пустой старт при подключённом сервере, до обмена внесли работу — первый обмен берёт серверную, PUT нет', async () => {
+test('пустой старт при подключённом сервере, до обмена внесли работу — объединяем: работа осталась, серверное цело', async () => {
+  // задание 20: раньше внесённое до первого обмена молча пропадало (тост «Данные обновлены с сервера»)
+  const { app, запросы } = приложение(СЕРВЕР);
+  app.run('__тост=[]; toast=function(t){ __тост.push(t); }; 0');
+  app.run('localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(__arg))', СЕРВЕР);
+  app.run('load()');
+  app.run('DB.services.push({id:"sНов", название:"Консультация", цена_от:1000}); DB.works.push({id:"wНов", дата:"2026-12-12", шаги:[], цена:1500}); save()');
+  assert.equal(await app.runAsync('syncNow()'), true);
+  assert.deepEqual(app.run('DB.works.map(w=>w.id)'), ['w1', 'wНов']);
+  assert.deepEqual(app.run('DB.services.map(s=>s.id)'), ['s1', 'sНов']);
+  assert.deepEqual(app.run('DB.materials.map(m=>[m.id, m.остаток_г])'), [['m1', 50]], 'остатки — серверные');
+  const p = пут(запросы);
+  assert.equal(p.length, 1, 'объединённое ушло на сервер');
+  assert.deepEqual(p[0].body.db.works.map(w => w.id), ['w1', 'wНов']);
+  assert.deepEqual(app.run('JSON.parse(localStorage.getItem(KEY)).works.map(w=>w.id)'), ['w1', 'wНов']);
+  assert.equal(app.run('__тост[__тост.length-1]'), 'Данные объединены с сервером ✓');
+  assert.equal(app.run('localStorage.getItem("colorist_sync_take")'), null);
+  // дальше — обычный обмен: своя правка уходит на сервер
+  app.run('DB.materials[0].остаток_г = 40; save()');
+  await app.runAsync('syncNow()');
+  assert.equal(пут(запросы).length, 2);
+  assert.equal(пут(запросы)[1].body.db.materials[0].остаток_г, 40);
+});
+
+test('пустой старт, до обмена ничего не внесли — берём серверную без PUT, как раньше', async () => {
   const { app, запросы } = приложение(СЕРВЕР);
   app.run('localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(__arg))', СЕРВЕР);
   app.run('load()');
-  app.run('DB.works.push({id:"wНов", дата:"2026-12-12", шаги:[], цена:1500}); save()');
   assert.equal(await app.runAsync('syncNow()'), true);
   assert.deepEqual(пут(запросы), []);
   assert.deepEqual(app.run('DB.works.map(w=>w.id)'), ['w1']);
-  assert.deepEqual(app.run('JSON.parse(localStorage.getItem(KEY)).materials.map(m=>m.id)'), ['m1']);
-  // флаг снят: следующий обмен — обычный, своя правка уходит на сервер
-  app.run('DB.materials[0].остаток_г = 40; save()');
-  await app.runAsync('syncNow()');
-  assert.equal(пут(запросы).length, 1);
-  assert.equal(пут(запросы)[0].body.db.materials[0].остаток_г, 40);
+});
+
+test('объединение с сервером: по id — услуги, работы, траты, материалы, поставщики; серверное не трогаем', () => {
+  const { app } = приложение(СЕРВЕР);
+  const тут = emptyDB({ materials: [mat('m1', 'HS', 'Краска 6.2', 'краска', 93, 892, 10), mat('m2', 'HS', 'Краска 7.1', 'краска', 93, 892, 93)],
+    works: [{ id: 'w2', шаги: [] }], expenses: [{ id: 'e1', сумма: 100 }], поставщики: [{ id: 'p1', название: 'X' }] });
+  const r = app.run('объединитьСПропавшим(__arg.тут, __arg.там)', { тут, там: СЕРВЕР });
+  assert.deepEqual(r.materials.map(m => [m.id, m.остаток_г]), [['m1', 50], ['m2', 93]]);
+  assert.deepEqual([r.works.map(w => w.id), r.expenses.map(e => e.id), r.поставщики.map(p => p.id), r.services.map(s => s.id)],
+    [['w1', 'w2'], ['e1'], ['p1'], ['s1']]);
+  assert.equal(app.run('сПропавшимНечегоДобавить(__arg.тут, __arg.там)', { тут: emptyDB(), там: СЕРВЕР }), true);
 });
 
 test('пустой старт, внесли работу, на сервере пусто — обычный PUT, флаг снят', async () => {

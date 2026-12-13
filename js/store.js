@@ -143,6 +143,8 @@ function починитьБитыеИмена(){
   список(DB.нормы).forEach(n=>чинить(n, П.норма));
   список(DB.поставщики).forEach(p=>чинить(p, П.поставщик));
 }
-function save(){ DB._updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB)); scheduleSync(); }
+/* Метка правки растёт всегда: правка в ту же миллисекунду, что обмен, получала ту же метку,
+   и обмен считал, что у нас ничего не менялось (syncNow сравнивает метку с общей точкой). */
+function save(){ DB._updatedAt=Math.max(Date.now(), (+DB._updatedAt||0)+1); localStorage.setItem(KEY, JSON.stringify(DB)); scheduleSync(); }
 function mById(id){ return DB.materials.find(m=>m.id===id); }
 function sById(id){ return DB.services.find(s=>s.id===id); }

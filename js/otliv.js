@@ -58,9 +58,10 @@ const Отлив = (()=>{
   const mix=(a,b,t)=>{ const x=hx(a),y=hx(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
   const тень=(c,k)=>k<0?mix(c,'#000000',-k):mix(c,'#ffffff',k);
   function цвет(m){
-    const c=_matCode(m);
-    if(m.тип==='краска' && c){
-      const [l,t='']=c.split('.'), lv=+l, d=+t[0]||0;
+    const c=_matCode(m), ч=частиНомера(c);
+    // уровень — и у буквенного номера (7N → 7, буква N — натуральный, без направления); у BBC18 уровня нет
+    if(m.тип==='краска' && c && ч.ур!=null){
+      const lv=ч.ур, d=/^\d/.test(ч.тон) ? +ч.тон[0] : 0;
       if(lv===0) return d? НАПР[d]||'#cfcfcf' : '#dcdcd8';
       const base=ТОН[Math.min(12,Math.max(1,lv))-1];
       return d? mix(base, НАПР[d]||base, lv>=8?.35:.25) : base;
@@ -73,19 +74,22 @@ const Отлив = (()=>{
   }
   const vars=c=>`--c:${c};--c1:${тень(c,-.26)};--c2:${тень(c,.14)}`;
   const серия=m=>/lumia/i.test(m.название)?'Lumia':/^краска bb\b/i.test(m.название)?'BB':null;
-  const уровень=m=>{ const c=m.тип==='краска'&&_matCode(m); return c? +c.split('.')[0] : null; };
+  // 7N — на полке 7 (раньше +'7N' давал NaN, и материал не попадал ни на одну полку); BBC18 — в «Другие»
+  const уровень=m=>{ const c=m.тип==='краска'&&_matCode(m); return c? частиНомера(c).ур : null; };
   const нет=m=>m.остаток_г<=0, мало=m=>m.остаток_г>0 && stockState(m).badge==='r', исход=m=>!нет(m)&&!мало(m)&&stockState(m).badge==='a';
   const срочно=m=>нет(m)||мало(m);
   /* номер оттенка — крупно; серия или бренд — мелко; для оксидов и прочего — название */
   function имя(m){
-    const c=_matCode(m);
-    if(m.тип==='краска' && c) return c;
+    // номер — как записан в названии («0/0», «07/13»): канон нужен разбору, а на карточке — её запись
+    const н=найтиНомер(m.название);
+    if(m.тип==='краска' && н) return н.сырой;
     if(m.тип==='оксид'){ const p=_matPct(m); if(p) return p.replace('.',',')+' %'; }
     return m.название.replace(/^краска\s+/i,'').replace(/^прямой\s+пигмент/i,'Пигмент').replace(/\s*\([^)]*\)\s*$/,'').replace(/\s*[·•].*$/,'');
   }
   function подпись(m){
-    const c=_matCode(m);
-    if(m.тип==='краска' && c){ const s=m.название.replace(/^краска\s+/i,'').replace(c,'').replace(/\s+/g,' ').trim(); return s || m.бренд || ''; }
+    const н=найтиНомер(m.название), c=н&&н.номер;
+    // номер убираем как он написан в названии: у «Краска OLLIN 0/0» код 0.0, а в названии — 0/0
+    if(m.тип==='краска' && c){ const s=m.название.replace(/^краска\s+/i,'').replace(н.сырой,'').replace(/\s+/g,' ').trim(); return s || m.бренд || ''; }
     return (m.бренд||'').replace(/^—$/,'');
   }
   function статус(m){

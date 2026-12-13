@@ -194,3 +194,67 @@ test('процент без такого оксида на складе не у�
   const [o] = a.run('parseFormulaText("Londa 6% (45)", DB.materials)');
   assert.equal(o.материал_id, 'ox6l');
 });
+
+/* ===== Одна форма номера: чужие записи (Matrix, Wella, Estel, Lebel, OLLIN) — выдуманный склад ЧУЖИЕ ===== */
+const { ЧУЖИЕ } = require('./helpers');
+const чужой = loadApp(emptyDB({ materials: ЧУЖИЕ }));
+const формулаЧ = t => чужой.run('parseFormulaText(__arg, DB.materials)', t)
+  .map(l => ({ id: l.материал_id, г: l.граммы, канд: l.кандидаты }));
+const приходЧ = t => чужой.run('parseIncomingText(__arg, DB.materials)', t)
+  .map(r => ({ id: r.материал_id, уп: r.уп, канд: r.кандидаты }));
+
+test('формула: слэш, дефис, ведущий ноль и буквы находят свой материал', () => {
+  assert.deepEqual(формулаЧ('Koleston 7/1 (30гр) + эстель 7-1 (20гр) + Shinefinity 07/13 (15 г)'), [
+    { id: 'wk71', г: 30, канд: null }, { id: 'ee71', г: 20, канд: null }, { id: 'ws713', г: 15, канд: null },
+  ]);
+  assert.equal(формулаЧ('7/13 (10гр)')[0].id, 'ws713');                 // Wella без ведущего нуля — тот же номер
+  assert.deepEqual(формулаЧ('SoColor 7N 30г + 7NN (15гр) + 8a 10 г'), [
+    { id: 'mx7n', г: 30, канд: null }, { id: 'mx7nn', г: 15, канд: null }, { id: 'mx8a', г: 10, канд: null },
+  ]);
+  assert.deepEqual(формулаЧ('Materia B-7 (25 г) + 0/66 (5 гр)'), [
+    { id: 'lb7', г: 25, канд: null }, { id: 'ee066', г: 5, канд: null },
+  ]);
+  // один номер у Wella и Estel — двусмысленность, оба в кандидатах
+  assert.deepEqual(формулаЧ('7/1 (30гр)'), [{ id: null, г: 30, канд: ['wk71', 'ee71'] }]);
+});
+
+test('«Краска OLLIN 0/0 — 60 г» не подставляет OLLIN Silk: OLLIN 0/0 среди кандидатов', () => {
+  // раньше код искался только с точкой: у «Краска OLLIN 0/0» кода не было, и по слову OLLIN вставала Silk 0.0
+  for (const t of ['Краска OLLIN 0/0 — 60 г', 'Краска OLLIN 0/0 ( 60 г)']) {
+    const [l] = формулаЧ(t);
+    assert.notEqual(l.id, 'olsilk', t);
+    assert.equal(l.г, 60, t);
+    assert.ok(l.id === 'ol00' || (l.канд || []).includes('ol00'), t);
+  }
+  // «0/0», «0.0», «0.00» и «00» — один номер: в кандидатах и OLLIN 0/0, и BB 0.0
+  for (const t of ['0/0 (30гр)', '0.0 (21гр)', '0.00 (5 гр)']) {
+    const [l] = формулаЧ(t);
+    assert.equal(l.id, null, t);
+    assert.ok(l.канд.includes('ol00') && l.канд.includes('bb00'), t);
+  }
+  assert.equal(формулаЧ('BB 00 (10гр)')[0].id, 'bb00');
+});
+
+test('Lumia 4.0 и 4.00 — разные тубы, номер сравнивается точно', () => {
+  assert.equal(формулаЧ('4.00 (10 гр)')[0].id, 'l400');
+  assert.equal(формулаЧ('4.0 (10 гр)')[0].id, 'l40');
+  assert.equal(формулаЧ('4/0 (10 гр)')[0].id, 'l40');
+});
+
+test('оксид по vol и голым числом при слове «оксид»', () => {
+  assert.equal(формулаЧ('20 vol (60 гр)')[0].id, 'ox6lv');
+  assert.equal(формулаЧ('Оксид 3 (45 гр)')[0].id, 'ox3h');
+  assert.equal(formula('оксид 1,5 (60 гр)')[0].id, 'ox15');
+});
+
+test('«Пришло»: номер чужой записью находит материал', () => {
+  assert.deepEqual(приходЧ('Estel Princess Essex 7/1 — 2 шт 800\nMatrix SoColor 7NN 1 шт 700\nOLLIN 0/0 3 шт 900'), [
+    { id: 'ee71', уп: 2, канд: null }, { id: 'mx7nn', уп: 1, канд: null }, { id: null, уп: 3, канд: ['ol00', 'olsilk'] },
+  ]);
+});
+
+test('склад с номерами через точку разбирается как раньше', () => {
+  assert.deepEqual(formula('9.23 (5гр) + 6.21 (20 гр) + 1,5% (60гр)').map(l => l.id), ['l923', 'l621', 'ox15']);
+  assert.deepEqual(formula('6.2 (20гр)')[0].канд, ['l62', 'bb62']);
+  assert.equal(formula('Estel 0.66 (3 гр)')[0].id, 'e066');
+});

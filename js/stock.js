@@ -71,8 +71,10 @@ function sortMats(list){
     }
     const ca=_matCode(a), cb=_matCode(b);
     if(ca && cb){
-      const [la,ta='']=ca.split('.'), [lb,tb='']=cb.split('.');
-      if(+la!==+lb) return +lb-+la;              // уровень: 10 → 1, ноль-корректоры сами уедут вниз
+      // уровень 7N — 7, как у 7.1; у BBC18 уровня нет — ниже всех уровней (раньше '7N'.split дал бы NaN)
+      const na=частиНомера(ca), nb=частиНомера(cb);
+      const la=na.ур==null ? -1 : na.ур, lb=nb.ур==null ? -1 : nb.ур, ta=na.тон, tb=nb.тон;
+      if(la!==lb) return lb-la;                  // уровень: 10 → 1, ноль-корректоры сами уедут вниз
       if(ta!==tb) return ta<tb?-1:1;             // тон как строка: 2 < 21 < 32 < 4
       return a.название.localeCompare(b.название,'ru');
     }

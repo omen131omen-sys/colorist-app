@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const ЦЕХА = ['core', 'costing', 'store', 'parser', 'stock', 'order', 'services', 'works', 'expenses', 'report', 'settings', 'sync', 'otliv'];
+const ЦЕХА = ['core', 'brands', 'costing', 'store', 'parser', 'stock', 'order', 'services', 'works', 'expenses', 'report', 'settings', 'sync', 'otliv'];
 
 /* globals — что подставить в контекст до загрузки цехов (поверх заглушек): fetch с заготовленными ответами,
    таймеры и т. п. (для обмена с сервером, см. sync-server.test.js). */
@@ -67,6 +67,28 @@ const MATERIALS = [
   mat('shp', 'Kezy', 'Шампунь Post color', 'уход', 1000, 1200),
 ];
 
+/* Склад с чужими записями номера (выдумано, цены условные): Matrix пишет буквы, Wella — слэш и ведущий ноль,
+   Estel — дефис и слэш, Lebel — буква с дефисом, у OLLIN номер 0/0 рядом с BB 0.0 и OLLIN Silk 0.0.
+   Lumia 4.0 и 4.00 — две разные тубы (у Lumia есть интенсивный натуральный .00). */
+const ЧУЖИЕ = [
+  mat('mx7n', 'Matrix', 'Краска SoColor 7N', 'краска', 90, 700),
+  mat('mx7nn', 'Matrix', 'Краска SoColor 7NN', 'краска', 90, 700),
+  mat('mx8a', 'Matrix', 'Краска SoColor 8A', 'краска', 90, 700),
+  mat('wk71', 'Wella', 'Краска Koleston 7/1', 'краска', 60, 900),
+  mat('ws713', 'Wella', 'Краска Shinefinity 07/13', 'краска', 60, 1100),
+  mat('ee71', 'Estel', 'Краска Princess Essex 7-1', 'краска', 60, 400),
+  mat('ee066', 'Estel', 'Корректор Princess Essex 0/66', 'краска', 60, 400),
+  mat('ebbc18', 'Estel', 'Краска Estel Blondbar BBC18', 'краска', 60, 500),
+  mat('lb7', 'Lebel', 'Краска Materia B-7', 'краска', 80, 1500),
+  mat('ol00', 'OLLIN', 'Краска OLLIN 0/0', 'краска', 60, 300),
+  mat('olsilk', 'OLLIN', 'Краска OLLIN Silk 0.0', 'краска', 60, 350),
+  mat('bb00', 'Helen Seward', 'Краска BB 0.0', 'краска', 93, 950),
+  mat('l40', 'Helen Seward', 'Краска Lumia 4.0', 'краска', 93, 892),
+  mat('l400', 'Helen Seward', 'Краска Lumia 4.00', 'краска', 93, 892),
+  mat('ox6lv', 'Londa', 'Оксид 6% 20vol · Londa', 'оксид', 1086, 774),
+  mat('ox3h', 'Helen Seward', 'Оксид 3% · Helen Seward', 'оксид', 1050, 900),
+];
+
 const emptyDB = (over = {}) => ({
   materials: [], services: [], works: [], purchases: [], expenses: [],
   equipment: [], _v: 4, ...over,
@@ -106,4 +128,4 @@ function образецОтчёта() {
   });
 }
 
-module.exports = { loadApp, MATERIALS, emptyDB, mat, образецОтчёта };
+module.exports = { loadApp, MATERIALS, ЧУЖИЕ, emptyDB, mat, образецОтчёта };

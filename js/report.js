@@ -26,6 +26,24 @@ function сводкаПериода(works, exps){
     работ:works.length, часов:Math.round(часов*10)/10,
     срЧек: works.length ? выручка/works.length : 0, вЧас: часов ? выручка/часов : 0};
 }
+/* Выручка по месяцам — за всё время, последние n месяцев, в которых были работы. Прибыль месяца —
+   как в верхнем блоке: выручка − все траты этого месяца. текущий — 'ГГГГ-ММ' выбранного месяца
+   (в режиме «Всё время» — null): его столбик — акцент, чтобы найти глазами месяц из шапки. */
+function месяцыОтчёта(works, exps, текущий, n=8){
+  const выр={}, рас={};
+  works.forEach(w=>{ const k=(w.дата||'').slice(0,7); выр[k]=(выр[k]||0)+(w.цена||0); });
+  exps.forEach(e=>{ const k=(e.дата||'').slice(0,7); рас[k]=(рас[k]||0)+(e.сумма||0); });
+  const ключи=Object.keys(выр).sort().slice(-n);
+  const лучший=ключи.reduce((a,b)=>выр[b]>выр[a]?b:a, ключи[0]);
+  return ключи.map(k=>({ключ:k, выручка:выр[k], прибыль:выр[k]-(рас[k]||0), лучший:k===лучший, текущий:k===текущий}));
+}
+/* «127 к» над столбиком и «+127 к» / «−8 к» под месяцем: в узкой колонке полное число не влезает */
+function кКратко(v, знак){
+  const a=Math.abs(v), t=a>=1000 ? Math.round(a/1000)+' к' : String(Math.round(a));
+  return (v<0?'−':знак&&v>0?'+':'')+t;
+}
+/* Выбранный месяц как 'ГГГГ-ММ' — для акцента в «Выручке по месяцам»; во «Всём времени» его нет */
+function выбранныйМесяц(p){ return p==='month' ? periodRange('month').from.slice(0,7) : null; }
 const числоРу=v=>Math.round(v).toLocaleString('ru-RU');
 function renderReport(){
   const works=DB.works.filter(w=>inPeriod(w.дата,_repPeriod));
@@ -67,22 +85,20 @@ function renderReport(){
       <div class="card">${catKeys.map(k=>`<div class="kv"><span class="k">${EXP_CATS[k]}</span><span class="v">${money(expByCat[k])}</span></div>`).join('')}</div>`;
   }
 
-  // Сезонность — выручка по месяцам (всё время)
-  const byMonth={};
-  DB.works.forEach(w=>{ const k=w.дата.slice(0,7); byMonth[k]=(byMonth[k]||0)+w.цена; });
-  const mk=Object.keys(byMonth).sort().slice(-8);
-  if(mk.length>=2){
-    const max=Math.max(...mk.map(k=>byMonth[k]));
-    const best=mk.reduce((a,b)=>byMonth[b]>byMonth[a]?b:a, mk[0]);
+  // Выручка по месяцам (всё время): над столбиком выручка, под месяцем — прибыль месяца;
+  // выбранный месяц и лучший — заливкой бренда, у выбранного ещё и подпись месяца брендом
+  const мес=месяцыОтчёта(DB.works, DB.expenses||[], выбранныйМесяц(_repPeriod));
+  if(мес.length>=2){
+    const max=Math.max(...мес.map(m=>m.выручка))||1, best=мес.find(m=>m.лучший);
     h+=`<div class="section-title"><span>Выручка по месяцам</span></div>
-      <div class="card"><div class="mbars">${mk.map(k=>{
-        const hp=Math.max(6, Math.round(byMonth[k]/max*100));
-        const [y,mo]=k.split('-'); const isBest=k===best;
-        return `<div class="mbar"><div class="mbar-v">${byMonth[k]>=1000?Math.round(byMonth[k]/1000)+'к':byMonth[k]}</div>
-          <div class="mbar-t"><i style="height:${hp}%;background:${isBest?'var(--brand)':'var(--brand-soft)'}"></i></div>
-          <div class="mbar-l">${MONTHS_SHORT[+mo-1]}</div></div>`;
+      <div class="card"><div class="mbars">${мес.map(m=>{
+        const hp=Math.max(6, Math.round(m.выручка/max*100));
+        return `<div class="mbar${m.текущий?' cur':''}"><div class="mbar-v">${кКратко(m.выручка)}</div>
+          <div class="mbar-t"><i style="height:${hp}%;background:${m.лучший||m.текущий?'var(--brand)':'var(--brand-soft)'}"></i></div>
+          <div class="mbar-l">${MONTHS_SHORT[+m.ключ.slice(5)-1]}</div>
+          <div class="mbar-p${m.прибыль<0?' neg':''}">${кКратко(m.прибыль,true)}</div></div>`;
       }).join('')}</div>
-      <div class="sm muted" style="margin-top:8px">Лучший месяц: <b style="color:var(--brand)">${MONTHS_SHORT[+best.split('-')[1]-1]} ${best.split('-')[0]}</b> · ${money(byMonth[best])}</div></div>`;
+      <div class="sm muted" style="margin-top:8px">Лучший месяц: <b style="color:var(--brand)">${MONTHS_SHORT[+best.ключ.slice(5)-1]} ${best.ключ.slice(0,4)}</b> · ${money(best.выручка)}</div></div>`;
   }
 
   // По услугам

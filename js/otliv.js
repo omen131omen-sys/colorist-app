@@ -250,14 +250,15 @@ const Отлив = (()=>{
     const поКат={}; exps.forEach(e=>поКат[e.категория]=(поКат[e.категория]||0)+(e.сумма||0));
     const кк=EXP_CAT_KEYS.filter(k=>поКат[k]).sort((a,b)=>поКат[b]-поКат[a]);
     if(кк.length) h+=`<div class="rt"><span class="cap">Расход по категориям</span></div><div class="rk up">${кк.map(k=>kv(EXP_CATS[k],руб(поКат[k]))).join('')}</div>`;
-    // выручка по месяцам — за всё время, последние 8; одна серия — один тон, лучший месяц темнее
-    const pm={}; DB.works.forEach(w=>{ const k=w.дата.slice(0,7); pm[k]=(pm[k]||0)+w.цена; });
-    const mk=Object.keys(pm).sort().slice(-8);
-    if(mk.length>=2){ const max=Math.max(...mk.map(k=>pm[k])), best=mk.reduce((a,b)=>pm[b]>pm[a]?b:a,mk[0]);
-      h+=`<div class="rt"><span class="cap">Выручка по месяцам</span></div><div class="mb up" role="img" aria-label="Выручка по месяцам: ${mk.map(k=>MONTHS_SHORT[+k.slice(5)-1]+' '+Math.round(pm[k]).toLocaleString('ru-RU')+' ₽').join(', ')}">
-        <div class="bars">${mk.map(k=>`<div class="bar${k===best?' best':''}"><span class="v">${pm[k]>=1000?Math.round(pm[k]/1000)+' к':pm[k]}</span><span class="col" style="height:${Math.max(4,Math.round(pm[k]/max*100))}%"></span></div>`).join('')}</div>
-        <div class="base"></div><div class="lbl">${mk.map(k=>`<span>${MONTHS_SHORT[+k.slice(5)-1]}</span>`).join('')}</div>
-        <div class="best-l">Лучший месяц: <b>${MONTHS_SHORT[+best.slice(5)-1]} ${best.slice(0,4)}</b> · ${Math.round(pm[best]).toLocaleString('ru-RU')} ₽</div></div>`; }
+    // выручка по месяцам — за всё время, последние 8 (месяцыОтчёта, report.js); одна серия — один тон,
+    // лучший месяц темнее, выбранный — акцентом; под месяцем — прибыль месяца
+    const мес=месяцыОтчёта(DB.works, DB.expenses||[], выбранныйМесяц(_repPeriod));
+    if(мес.length>=2){ const max=Math.max(...мес.map(m=>m.выручка))||1, best=мес.find(m=>m.лучший), мн=m=>MONTHS_SHORT[+m.ключ.slice(5)-1];
+      h+=`<div class="rt"><span class="cap">Выручка по месяцам</span></div><div class="mb up" role="img" aria-label="Выручка и прибыль по месяцам: ${мес.map(m=>мн(m)+' '+Math.round(m.выручка).toLocaleString('ru-RU')+' ₽, прибыль '+минус(Math.round(m.прибыль).toLocaleString('ru-RU'))+' ₽').join('; ')}">
+        <div class="bars">${мес.map(m=>`<div class="bar${m.лучший?' best':''}${m.текущий?' cur':''}"><span class="v">${кКратко(m.выручка)}</span><span class="col" style="height:${Math.max(4,Math.round(m.выручка/max*100))}%"></span></div>`).join('')}</div>
+        <div class="base"></div><div class="lbl">${мес.map(m=>`<span>${мн(m)}</span>`).join('')}</div>
+        <div class="lbl pr">${мес.map(m=>`<span${m.прибыль<0?' class="warn"':''}>${кКратко(m.прибыль,true)}</span>`).join('')}</div>
+        <div class="best-l">Лучший месяц: <b>${мн(best)} ${best.ключ.slice(0,4)}</b> · ${Math.round(best.выручка).toLocaleString('ru-RU')} ₽</div></div>`; }
     const bs={}; works.forEach(w=>{ const o=bs[w.услуга_назв]=bs[w.услуга_назв]||{n:0,rev:0,marg:0,mn:0,mRev:0}; o.n++; o.rev+=w.цена; if(margCounted(w)){ o.mn++; o.mRev+=w.цена; o.marg+=(w.маржа||0); } });
     const ks=Object.keys(bs);
     if(ks.length){ const byRev=[...ks].sort((a,b)=>bs[b].rev-bs[a].rev), часто=[...ks].sort((a,b)=>bs[b].n-bs[a].n)[0], maxR=bs[byRev[0]].rev||1;

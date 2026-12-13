@@ -121,7 +121,7 @@ function ошибкаЧисла(v, больше0){
 /* Статус под полем — красным, без тоста; '' — убрать. */
 function статусПоля(el, текст){
   if(!el) return;
-  const box=el.closest('label')||el.parentElement;
+  const box=(el.closest && el.closest('label'))||el.parentElement; if(!box || !box.querySelector) return;
   let s=box.querySelector('.fld-st');
   if(!текст){ if(s) s.remove(); return; }
   if(!s){ s=document.createElement('div'); s.className='fld-st'; box.appendChild(s); }

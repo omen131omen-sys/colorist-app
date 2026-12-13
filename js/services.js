@@ -142,7 +142,10 @@ function svoiHtml(свои){
     </div>${кол<0?'<div class="fld-st" style="margin-top:0">не может быть меньше нуля</div>':''}`;
   }).join('');
 }
-function editService(id){
+/* послеРаботы — открыта из «＋ Работа» без услуг: после сохранения — мастер работы. Открыли иначе —
+   флаг снят, чтобы брошенная тогда карточка не увела в работу позже. */
+function editService(id, послеРаботы){
+  if(typeof _работаПослеУслуги!=='undefined') _работаПослеУслуги=!!послеРаботы;
   const s = id?sById(id):{id:uid('s'), название:'', иконка:'капля', цена_от:2000, цена_до:0, время_мин:60};
   _seIcon = SVC_ICONS[s.иконка]?s.иконка:'капля';
   _seНормы = (s.нормы||[]).map(x=>({id:x.id, кол:x.кол||0}));
@@ -189,5 +192,9 @@ function saveService(id, newId){
   // (sync.js, слитьСписок), и работы со ссылкой на этот id снова находят услугу.
   const i=id ? DB.services.findIndex(s=>s.id===id) : -1;
   if(i>=0) DB.services[i]=obj; else DB.services.push(obj);
+  // «＋ Работа» без услуг привела сюда — после сохранения сразу в мастер работы с этой услугой
+  if(typeof _работаПослеУслуги!=='undefined' && _работаПослеУслуги){
+    _работаПослеУслуги=false; save(); go('works'); return newWork(obj.id);
+  }
   save(); closeSheet(); go('services'); toast('Сохранено');
 }

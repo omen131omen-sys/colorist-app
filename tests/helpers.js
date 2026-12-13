@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const ЦЕХА = ['core', 'costing', 'store', 'parser', 'stock', 'order', 'expenses', 'report', 'sync', 'otliv'];
+const ЦЕХА = ['core', 'costing', 'store', 'parser', 'stock', 'order', 'services', 'works', 'expenses', 'report', 'settings', 'sync', 'otliv'];
 
 /* globals — что подставить в контекст до загрузки цехов: fetch с заготовленными ответами,
    таймеры и т. п. (для обмена с сервером, см. sync-server.test.js). */

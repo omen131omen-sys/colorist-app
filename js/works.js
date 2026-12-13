@@ -143,15 +143,29 @@ function delWork(id){
   });
 }
 
-/* Мастер расчёта новой работы. Строка расхода = {материал_id, граммы}. */
-let _nw=null;
+/* Мастер расчёта новой работы. Строка расхода = {материал_id, граммы}.
+   Черновик новой работы (_черновикРаботы) живёт между открытиями, как приход списком: закрыла шторку —
+   «＋ Работа» открывает её же. «Отмена» и «Провести» его очищают. Правка проведённой работы — свой _nw,
+   черновик новой не трогает. */
+let _nw=null, _черновикРаботы=null, _работаПослеУслуги=false;
 function newWork(svcId){
-  if(!DB.services.length) return toast('Нет услуг — работу не рассчитать');
-  _nw={услуга_id:svcId||DB.services[0].id, lines:[], нормы:[], остаток:0, формула:'',
+  // услуг нет — сначала услуга: без неё работу не рассчитать; после сохранения — сюда же (saveService)
+  if(!DB.services.length){ _работаПослеУслуги=true; return editService(null, true); }
+  const из=svcId && sById(svcId) ? svcId : null;
+  if(_черновикРаботы){
+    _nw=_черновикРаботы;
+    if(из && из!==_nw.услуга_id){ _nw.услуга_id=из; loadNwLines(); }   // «Провести работу» из карточки услуги
+    if(!sById(_nw.услуга_id)){ _nw.услуга_id=DB.services[0].id; loadNwLines(); }
+    return drawNewWork();
+  }
+  _nw={услуга_id:из||DB.services[0].id, lines:[], нормы:[], остаток:0, формула:'',
        _date:todayISO(), _noStock:false};
+  _черновикРаботы=_nw;
   loadNwLines();
   drawNewWork();
 }
+/* «Отмена»: черновик новой работы больше не нужен. */
+function отменаРаботы(){ if(_nw===_черновикРаботы) _черновикРаботы=null; closeSheet(); }
 /* Услуга даёт только ориентир по цене и времени — формулу вставляют под клиента. */
 function loadNwLines(){
   const s=sById(_nw.услуга_id);
@@ -229,7 +243,7 @@ function drawNewWork(){
 
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ФОРМУЛА</div>
-      <textarea id="nw_formula" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea>
+      <textarea id="nw_formula" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea>
       <button class="btn sm" style="margin-top:8px" onclick="parseFormula()">🔎 Разобрать формулу</button>
     </div>
 
@@ -245,7 +259,7 @@ function drawNewWork(){
       <input type="number" inputmode="numeric" value="${_nw.время||''}" placeholder="90" onchange="_nw.время=+this.value;статусПоля(this,ошибкаЧисла(this.value))">${
         _nw.время<0?'<div class="fld-st">не может быть меньше нуля</div>':''}</label>
     <div class="card" id="nw_summary"></div>
-  `, [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
+  `, [`<button class="btn ghost" onclick="отменаРаботы()">Отмена</button>`,
       `<button class="btn" onclick="saveWork()">💾 ${_nw._editId?'Сохранить':(_nw._noStock?'Добавить работу':'Провести работу')}</button>`]);
   recalcNw();
 }
@@ -341,10 +355,11 @@ function saveWork(){
   const wasEdit=!!_nw._editId;
   const былП=_wPeriod, былМ=_monthOff;   // работа задним числом иначе пропала бы из фильтра
   _wPeriod=periodShowing(w.дата, _wPeriod);
+  if(_nw===_черновикРаботы) _черновикРаботы=null;    // проведена — черновик больше не нужен
   DB.works.push(w); save(); closeSheet(); go('works');
   const notes=[];
-  if(bad) notes.push(`${bad} нераспозн. строк пропущено`);
-  if(zeroed) notes.push(`${zeroed} позиц. в 0`);
+  if(bad) notes.push(`${bad} ${plural(bad,'нераспознанная строка пропущена','нераспознанные строки пропущены','нераспознанных строк пропущено')}`);
+  if(zeroed) notes.push(`${zeroed} ${plural(zeroed,'позиция','позиции','позиций')} в 0`);
   if(w.маржа<0) notes.push('⚠ в минус');
   const base = wasEdit ? 'Работа изменена' : (noStock ? 'Работа добавлена (задним числом)' : 'Работа проведена');
   // «склад обновлён» — только если реально списывали

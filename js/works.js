@@ -196,8 +196,8 @@ function drawNewWork(){
       <label class="fld" style="margin-bottom:8px">${label?`<span>${label}</span>`:''}
         ${выборМатериала(ln.материал_id, (amb||чуж)?ln.кандидаты:null, `_nw.lines[${i}].материал_id=this.value||null;_nw.lines[${i}].кандидаты=null;_nw.lines[${i}].бренд=null;drawNewWork()`)}</label>
       <div class="row" style="gap:10px">
-        <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn?' style="border-color:var(--red)"':''}
-          onchange="_nw.lines[${i}].граммы=+this.value;recalcNw()"><span>г</span></label>
+        <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn||гОш?' style="border-color:var(--red)"':''}
+          onchange="_nw.lines[${i}].граммы=+this.value;наМесте(drawNewWork)"><span>г</span></label>
         <div class="xs grow" style="${warn?'color:var(--red)':''}">${
           гОш?`<span class="fld-st" style="margin:0">${гОш}</span>`
           :warn?`⚠ не хватает ${fmtG(ln.граммы-availFor(ln.материал_id))} г (есть ${fmtG(availFor(ln.материал_id))} г) — остаток уйдёт в 0`
@@ -239,9 +239,11 @@ function drawNewWork(){
     ${нормыБлок()}
 
     <label class="fld" style="margin-top:12px"><span>Сколько взяла с клиента, ₽${(()=>{const s=sById(_nw.услуга_id);return s&&svcTo(s)>svcFrom(s)?` <span class="xs muted">(по прайсу ${svcPriceText(s)})</span>`:'';})()}</span>
-      <input id="nw_price" type="number" inputmode="numeric" value="${_nw.цена}" onchange="_nw.цена=+this.value;recalcNw()"></label>
+      <input id="nw_price" type="number" inputmode="numeric" value="${_nw.цена}" onchange="_nw.цена=+this.value;recalcNw();статусПоля(this,ошибкаЧисла(this.value))">${
+        _nw.цена<0?'<div class="fld-st">не может быть меньше нуля</div>':''}</label>
     <label class="fld"><span>Время работы, мин</span>
-      <input type="number" inputmode="numeric" value="${_nw.время||''}" placeholder="90" onchange="_nw.время=+this.value"></label>
+      <input type="number" inputmode="numeric" value="${_nw.время||''}" placeholder="90" onchange="_nw.время=+this.value;статусПоля(this,ошибкаЧисла(this.value))">${
+        _nw.время<0?'<div class="fld-st">не может быть меньше нуля</div>':''}</label>
     <div class="card" id="nw_summary"></div>
   `, [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
       `<button class="btn" onclick="saveWork()">💾 ${_nw._editId?'Сохранить':(_nw._noStock?'Добавить работу':'Провести работу')}</button>`]);
@@ -263,11 +265,12 @@ function нормыБлок(){
           <div class="xs muted ell">${фикс?money(n.цена)+' за работу':money1(n.цена)+'/'+ЕД[n.ед]}${n.накидка?` · +${n.накидка}% погрешность`:''}</div>
         </div>
         ${фикс?'':`<label class="gram"><input type="number" inputmode="numeric" value="${x.кол}" aria-label="Количество"
-          style="width:58px;padding:9px 4px"
-          onchange="_nw.нормы[${i}].кол=+this.value;drawNewWork()"><span>${ЕД[n.ед]}</span></label>`}
+          style="width:58px;padding:9px 4px${x.кол<0?';border-color:var(--red)':''}"
+          onchange="_nw.нормы[${i}].кол=+this.value;наМесте(drawNewWork)"><span>${ЕД[n.ед]}</span></label>`}
         <span class="mono" style="flex:none;width:62px;text-align:right">${money(с)}</span>
         <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="_nw.нормы.splice(${i},1);drawNewWork()">✕</span>
       </div>
+      ${x.кол<0?'<div class="fld-st">не может быть меньше нуля</div>':''}
     </div>`;
   }).join('');
   const убрали=нормыУслуги(sById(_nw.услуга_id)).filter(x=>!список.find(o=>o.id===x.id));
@@ -304,6 +307,16 @@ function saveWork(){
   const услуга_назв = s ? s.название : _nw._svcName;
   if(!услуга_назв) return toast('Выберите услугу');
   const noStock=!!_nw._noStock;
+  // Строка с материалом и 0 г (или с минусом), минус в цене, времени, нормах — не проводим: статус
+  // уже у поля (drawNewWork), показываем первое. Минус в граммах возвращал краску на склад.
+  const неГотово=_nw.lines.some(l=>l.материал_id && строкаФормулыНеГотова(l)) || _nw.lines.some(l=>l.граммы<0)
+    || _nw.цена<0 || _nw.время<0 || (_nw.нормы||[]).some(x=>x.кол<0);
+  if(неГотово){
+    наМесте(drawNewWork);
+    const ош=document.querySelector('#sheetBody .fld-st');
+    if(ош && ош.scrollIntoView) ош.scrollIntoView({block:'center'});
+    return;
+  }
   const bad=_nw.lines.filter(l=>!l.материал_id).length;
   // Цены шагов и снимок норм — с учётом исходной работы (см. составРаботы): собираем, пока она в базе.
   const {шаги, нормы}=nwСостав();

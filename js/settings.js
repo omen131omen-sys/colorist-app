@@ -92,6 +92,7 @@ function editНорма(id){
 function saveНорма(id){
   const g=x=>document.getElementById(x).value;
   const name=g('nr_name').trim(); if(!name) return toast('Введите название');
+  if(!числаВПорядке([['nr_price'],['nr_nak']])) return;
   const obj={ название:name, ед:g('nr_ed'), цена:+g('nr_price')||0, накидка:+g('nr_nak')||0,
               заметка:g('nr_note').trim(), всем:document.getElementById('nr_all').checked };
   if(!DB.нормы) DB.нормы=[];

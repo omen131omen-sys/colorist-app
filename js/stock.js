@@ -157,6 +157,15 @@ function matSheet(id){
       `<button class="btn ghost" onclick="editMaterial('${id}')">✏️ Изменить</button>`,
     ]);
 }
+/* Образец в поле поправки — обычным дефисом: типографский минус в образце люди копируют, а поле
+   number его выбрасывало (−61 давало +61). */
+const ОБРАЗЕЦ_ПОПРАВКИ='50 или -61';
+/* Поправка граммов: «-61», «−61» (U+2212), «– 61», «2,5». '' — 0; не число — null. */
+function числоПоправки(v){
+  const s=String(v==null?'':v).trim().replace(/[\u2212\u2013\u2014]/g,'-').replace(/\s+/g,'').replace(',','.');
+  if(!s) return 0;
+  return /^[-+]?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null;
+}
 function restockMat(id){
   const m = mById(id);
   openSheet('Приход · '+esc(m.название), `
@@ -177,22 +186,25 @@ function restockMat(id){
     </div>
     <div class="divider"></div>
     <label class="fld"><span>…или поправить граммы без денег</span>
-      <input id="rg" type="number" inputmode="text" placeholder="50 или −61"></label>
+      <input id="rg" type="text" inputmode="text" autocomplete="off" placeholder="${ОБРАЗЕЦ_ПОПРАВКИ}"></label>
     <div class="sm muted">Текущий остаток: ${fmtG(m.остаток_г)} г</div>`,
     [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
      `<button class="btn" onclick="doRestockMat('${id}')">Добавить</button>`]);
 }
 function doRestockMat(id){
   const m=mById(id);
-  const g=+document.getElementById('rg').value||0;
-  const packs=+document.getElementById('rq').value||0;
+  const rg=document.getElementById('rg'), g=числоПоправки(rg.value);
+  статусПоля(rg, g==null ? 'не число' : '');
+  if(g==null) return;
   if(g!==0){ // корректировка граммами, без денег. Минус — чтобы убрать лишнее (ошиблись в приходе)
     const было=m.остаток_г;
     m.остаток_г = Math.max(0, округлиГ(m.остаток_г+g));
     save(); closeSheet(); go('stock');
     return toast('Остаток '+fmtG(было)+' → '+fmtG(m.остаток_г)+' г (без денег)');
   }
-  if(packs<=0) return toast('Укажите количество упаковок');
+  if(!числаВПорядке([['rq', true], ['rs']])) return;
+  const packs=+document.getElementById('rq').value||0;
+  if(packs<=0) return статусПоля(document.getElementById('rq'), 'должно быть больше нуля');
   const сумма=+document.getElementById('rs').value||0;
   const дата=document.getElementById('rd').value||todayISO();
   const вРасход=document.getElementById('rx').checked;
@@ -286,13 +298,16 @@ function incDel(i){ _inc.rows.splice(i,1); drawIncoming(); }
    но только те, которых не трогали руками: введённое вручную важнее подстановки. */
 function incSet(i, поле, v){
   const r=_inc.rows[i]; if(!r) return;
-  if(поле==='г'){ r.граммы=+v||0; r._gТронут=true; return incTotals(); }
-  if(поле==='с'){ r.сумма=+v||0; r._sТронут=true; return incTotals(); }
+  // минус не проводится: строка не готова, у поля статус. Перерисовываем, только когда статус
+  // появился или ушёл — иначе касание соседнего поля терялось бы в перерисовке
+  const былМинус=(r.граммы<0)||(r.сумма<0)||(r.уп<0);
+  if(поле==='г'){ r.граммы=+v||0; r._gТронут=true; return (былМинус||r.граммы<0) ? наМесте(drawIncoming) : incTotals(); }
+  if(поле==='с'){ r.сумма=+v||0; r._sТронут=true; return (былМинус||r.сумма<0) ? наМесте(drawIncoming) : incTotals(); }
   if(поле==='m'){ r.материал_id=v||null; r.кандидаты=null; r.бренд=null; }
-  if(поле==='уп'){ r.уп=+v||0; }
+  if(поле==='уп'){ r.уп=+v||0; if(r.уп<0) return наМесте(drawIncoming); }
   if(!r._gТронут) r.граммы=null;
   if(!r._sТронут) r.сумма=null;
-  incFill(r); drawIncoming();
+  incFill(r); наМесте(drawIncoming);
 }
 function incRowHtml(r, i){
   const m=r.материал_id?mById(r.материал_id):null;
@@ -312,6 +327,7 @@ function incRowHtml(r, i){
   const скачок = ценаИзм && m.цена_упаковки>0 &&
     (ценаНов/m.цена_упаковки>1.5 || ценаНов/m.цена_упаковки<0.67);
   const v=x=>x==null?'':x;
+  const минус=x=>x<0 ? '<div class="fld-st">не может быть меньше нуля</div>' : '';
   return `<div class="step-card" style="${style}">
     <div class="row between" style="margin-bottom:7px">
       <span class="xs muted ell grow">«${esc(r.raw)}»</span>
@@ -321,11 +337,11 @@ function incRowHtml(r, i){
       ${выборМатериала(r.материал_id, (amb||чуж)?r.кандидаты:null, `incSet(${i},'m',this.value)`)}</label>
     <div class="fld-row" style="gap:8px">
       <label class="fld" style="margin-bottom:0"><span>Упак.</span>
-        <input type="number" inputmode="decimal" step="0.5" value="${v(r.уп)}" onchange="incSet(${i},'уп',this.value)"></label>
+        <input type="number" inputmode="decimal" step="0.5" value="${v(r.уп)}" onchange="incSet(${i},'уп',this.value)">${минус(r.уп)}</label>
       <label class="fld" style="margin-bottom:0"><span>Грамм</span>
-        <input type="number" inputmode="numeric" value="${v(r.граммы)}" onchange="incSet(${i},'г',this.value)"></label>
+        <input type="number" inputmode="numeric" value="${v(r.граммы)}" onchange="incSet(${i},'г',this.value)">${минус(r.граммы)}</label>
       <label class="fld" style="margin-bottom:0"><span>Сумма, ₽</span>
-        <input type="number" inputmode="numeric" value="${v(r.сумма)}" onchange="incSet(${i},'с',this.value)"></label>
+        <input type="number" inputmode="numeric" value="${v(r.сумма)}" onchange="incSet(${i},'с',this.value)">${минус(r.сумма)}</label>
     </div>
     ${m?`<div class="xs muted" style="margin-top:7px">Остаток ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+(r.граммы||0))}</b> г · 1 уп. = ${fmtG(m.нетто_г)} г · цена уп. ${
       ценаИзм?`${money(m.цена_упаковки)} → <b style="color:var(--amber)">${money(ценаНов)}</b>`:money(m.цена_упаковки)}</div>`:''}
@@ -343,7 +359,8 @@ function incSumHtml(){
     <div class="kv"><span class="k">Придёт на склад</span><span class="v">+${fmtG(г)} г</span></div>
     <div class="kv"><span class="k">Итого сумма</span><span class="v">${money(с)}</span></div>`;
 }
-function incReady(r){ return !!r.материал_id && !r.бренд && ((r.граммы||0)>0 || (r.сумма||0)>0); }
+function incReady(r){ return !!r.материал_id && !r.бренд && !(r.граммы<0) && !(r.сумма<0) && !(r.уп<0)
+  && ((r.граммы||0)>0 || (r.сумма||0)>0); }
 function incTotals(){ const el=document.getElementById('inc_sum'); if(el) el.innerHTML=incSumHtml(); }
 function drawIncoming(){
   const rows=_inc.rows;
@@ -598,12 +615,14 @@ function autoNet(el){
   if(net.value && net.dataset.auto!=='1') return;   // введённое вручную не трогаем
   const t=(document.getElementById('f_type')||{}).value||'краска';
   const ml=+el.value||0;
-  net.value = ml ? Math.round(ml*(DENSITY[t]||1)) : '';
+  net.value = ml>0 ? Math.round(ml*(DENSITY[t]||1)) : '';     // минус в объёме — не повод считать минус граммов
   net.dataset.auto='1';
 }
 function saveMaterialW(id){
   const g=x=>document.getElementById(x).value;
   const name=g('f_name').trim(); if(!name) return toast('Введите название');
+  // объём, граммы, тара, цена, остаток, порог — не меньше нуля: «−60 мл» и «−5 г» сохранялись
+  if(!числаВПорядке([['f_ml'],['f_price'],['f_net'],['f_tare'],['f_rest'],['f_min']])) return;
   const obj={ бренд:g('f_brand').trim()||'—', название:name, тип:g('f_type'),
     объём_мл:+g('f_ml')||0, тара_г:+g('f_tare')||0,
     нетто_г:+g('f_net')||1, цена_упаковки:+g('f_price')||0,

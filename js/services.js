@@ -136,10 +136,10 @@ function svoiHtml(свои){
         <div class="xs muted">${money1(n.цена)}/${ЕД[n.ед]}</div>
       </div>
       <input type="number" inputmode="numeric" value="${кол||''}" placeholder="0" aria-label="${ЕД[n.ед]}"
-        style="flex:none;width:74px;padding:9px;text-align:center"
+        style="flex:none;width:74px;padding:9px;text-align:center${кол<0?';border-color:var(--red)':''}"
         onchange="setSeНорма('${n.id}',this.value)">
-      <span class="mono xs muted" style="flex:none;width:58px;text-align:right">${кол?money(нормаСумма({кол,цена:n.цена,накидка:n.накидка})):'—'}</span>
-    </div>`;
+      <span class="mono xs muted" style="flex:none;width:58px;text-align:right">${кол>0?money(нормаСумма({кол,цена:n.цена,накидка:n.накидка})):'—'}</span>
+    </div>${кол<0?'<div class="fld-st" style="margin-top:0">не может быть меньше нуля</div>':''}`;
   }).join('');
 }
 function editService(id){
@@ -171,6 +171,9 @@ function editService(id){
 function saveService(id, newId){
   const g=x=>document.getElementById(x).value;
   const name=g('se_name').trim(); if(!name) return toast('Введите название');
+  // цены не меньше нуля, время больше нуля: «от −3000 ₽» сохранялось
+  if(!числаВПорядке([['se_price'],['se_price2'],['se_time',true],['se_time2',true]])) return;
+  if(_seНормы.some(x=>x.кол<0)) return drawSeНормы();
   let от=+g('se_price')||0, до=+g('se_price2')||0;
   if(до && до<от) [от,до]=[до,от];          // перепутали местами — сами поправим
   if(до===от) до=0;                          // одинаковые = фиксированная цена

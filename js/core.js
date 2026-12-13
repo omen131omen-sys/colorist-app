@@ -107,6 +107,47 @@ function fmtDateFull(iso){
 }
 function emptyBox(em,t,s){ return `<div class="empty"><div class="em">${em}</div><div class="title">${t}</div>${s?`<div class="sm">${s}</div>`:''}</div>`; }
 
+/* Числа учёта: граммы, цены, объёмы, остатки — не меньше нуля; время и упаковки (больше0) — больше нуля.
+   Минус в граммах работы возвращал краску на склад, «−3000» в цене услуги сохранялся. Пустое поле —
+   не ошибка: у полей свои значения по умолчанию. Возвращает статус для поля или ''. */
+function ошибкаЧисла(v, больше0){
+  if(v===''||v==null) return '';
+  const n=+v;
+  if(!isFinite(n)) return 'не число';
+  if(n<0) return 'не может быть меньше нуля';
+  if(больше0 && n===0) return 'должно быть больше нуля';
+  return '';
+}
+/* Статус под полем — красным, без тоста; '' — убрать. */
+function статусПоля(el, текст){
+  if(!el) return;
+  const box=el.closest('label')||el.parentElement;
+  let s=box.querySelector('.fld-st');
+  if(!текст){ if(s) s.remove(); return; }
+  if(!s){ s=document.createElement('div'); s.className='fld-st'; box.appendChild(s); }
+  s.textContent=текст;
+}
+/* Числовые поля формы перед сохранением: [[id, больше0], …]. Неверные получают статус, первое —
+   в поле зрения. false — сохранять нельзя. */
+function числаВПорядке(поля){
+  let первое=null;
+  поля.forEach(([id, больше0])=>{
+    const el=document.getElementById(id); if(!el) return;
+    const t=ошибкаЧисла(el.value, больше0);
+    статусПоля(el, t);
+    if(t && !первое) первое=el;
+  });
+  if(первое && первое.scrollIntoView) первое.scrollIntoView({block:'center'});
+  return !первое;
+}
+/* Перерисовать открытую шторку, не уводя прокрутку наверх («Отлив» на каждый openSheet листает
+   к началу): правка поля в середине длинной сверки не должна выкидывать к первой строке. */
+function наМесте(рисовать){
+  const b=document.getElementById('sheetBody'), y=b ? b.scrollTop : 0;
+  рисовать();
+  if(b) b.scrollTop=y;
+}
+
 /* Sheet */
 function openSheet(title, bodyHtml, footBtns){
   document.getElementById('sheetTitle').innerHTML=title;

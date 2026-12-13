@@ -64,6 +64,8 @@ function editExpense(id){
 }
 function saveExpense(id){
   const g=x=>document.getElementById(x).value;
+  // минус — статус у поля, без тоста; пустая сумма — как раньше
+  if(!числаВПорядке([['ex_sum']])) return;
   const сумма=+g('ex_sum')||0; if(сумма<=0) return toast('Введите сумму');
   const obj={ категория:g('ex_cat'), сумма, дата:g('ex_date')||todayISO(), заметка:g('ex_note').trim()||EXP_CATS[g('ex_cat')] };
   if(id){ const i=DB.expenses.findIndex(x=>x.id===id); if(i>=0) DB.expenses[i]={...DB.expenses[i], ...obj}; }
@@ -164,6 +166,7 @@ function editEquip(id){
 function saveEquip(id){
   const g=x=>document.getElementById(x).value;
   const name=g('eq_name').trim(); if(!name) return toast('Введите название');
+  if(!числаВПорядке([['eq_qty',true],['eq_price']])) return;
   const obj={ название:name, кол_во:+g('eq_qty')||1, цена:+g('eq_price')||0, дата:g('eq_date')||'' };
   if(id){ const i=DB.equipment.findIndex(x=>x.id===id); if(i>=0) DB.equipment[i]={...DB.equipment[i], ...obj}; }
   else { if(!DB.equipment)DB.equipment=[]; DB.equipment.push({id:uid('q'), ...obj}); }

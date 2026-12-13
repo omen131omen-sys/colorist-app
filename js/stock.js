@@ -166,21 +166,27 @@ function числоПоправки(v){
   if(!s) return 0;
   return /^[-+]?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null;
 }
+/* «В расход» без суммы — трата на 0 ₽: галочка недоступна, пока суммы нет. */
+function rsИзменена(){
+  const s=document.getElementById('rs'), x=document.getElementById('rx'); if(!s||!x) return;
+  const есть=+s.value>0;
+  if(x.disabled===есть){ x.disabled=!есть; x.checked=есть; }
+}
 function restockMat(id){
   const m = mById(id);
   openSheet('Приход · '+esc(m.название), `
     <div class="fld-row">
       <label class="fld"><span>Сколько упаковок</span>
-        <input id="rq" type="number" inputmode="numeric" value="1" step="0.5"
-          oninput="const s=document.getElementById('rs'); if(s) s.value=Math.round((+this.value||0)*${m.цена_упаковки})"></label>
+        <input id="rq" type="number" inputmode="decimal" value="1" step="0.5"
+          oninput="const s=document.getElementById('rs'); if(s) s.value=Math.round((+this.value||0)*${m.цена_упаковки}); rsИзменена()"></label>
       <label class="fld"><span>Сумма покупки, ₽</span>
-        <input id="rs" type="number" inputmode="numeric" value="${m.цена_упаковки}"></label>
+        <input id="rs" type="number" inputmode="numeric" value="${m.цена_упаковки}" oninput="rsИзменена()"></label>
     </div>
     <div class="fld-row" style="align-items:flex-end">
       <label class="fld" style="flex:1"><span>Дата покупки</span>
         <input id="rd" type="date" value="${todayISO()}"></label>
       <label class="chk" style="flex:1;margin-bottom:12px">
-        <input id="rx" type="checkbox" checked>
+        <input id="rx" type="checkbox"${m.цена_упаковки>0?' checked':' disabled'}>
         <span>В расход</span>
       </label>
     </div>
@@ -190,6 +196,18 @@ function restockMat(id){
     <div class="sm muted">Текущий остаток: ${fmtG(m.остаток_г)} г</div>`,
     [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
      `<button class="btn" onclick="doRestockMat('${id}')">Добавить</button>`]);
+}
+/* Приход упаковками: граммы на склад, цена упаковки — по последней закупке (ценаПослеПрихода,
+   expenses.js), трата — только с суммой: без неё в Расходе появлялась покупка на 0 ₽.
+   Возвращает трату для logPurchase или null. DOM нет — тест в expenses.test.js. */
+function провестиПриход(m, packs, сумма, дата, вРасход, expenses){
+  const add=packs*m.нетто_г;
+  m.остаток_г=округлиГ(m.остаток_г+add);
+  const ценаДо=m.цена_упаковки;
+  m.цена_упаковки=ценаПослеПрихода(m, сумма, packs, дата, expenses);
+  // цену до/после помним — удаление закупки должно вернуть и её, а не только граммы
+  return (вРасход && сумма>0) ? {материал_id:m.id, название:m.название, кол:packs+' уп.', граммы:add, сумма, дата,
+    цена_до:ценаДо, цена_после:m.цена_упаковки} : null;
 }
 function doRestockMat(id){
   const m=mById(id);
@@ -207,18 +225,10 @@ function doRestockMat(id){
   if(packs<=0) return статусПоля(document.getElementById('rq'), 'должно быть больше нуля');
   const сумма=+document.getElementById('rs').value||0;
   const дата=document.getElementById('rd').value||todayISO();
-  const вРасход=document.getElementById('rx').checked;
-  const add = packs*m.нетто_г;
-  m.остаток_г = округлиГ(m.остаток_г+add);
-  // цена изменилась → запоминаем новую цену упаковки (себестоимость дальше по ней)
-  const newPack = сумма/packs;
-  const ценаДо = m.цена_упаковки;
-  if(сумма>0 && Math.abs(newPack-m.цена_упаковки)>=1) m.цена_упаковки = Math.round(newPack);
-  // цену до/после помним — удаление закупки должно вернуть и её, а не только граммы
-  if(вРасход) logPurchase({материал_id:m.id, название:m.название, кол:packs+' уп.', граммы:add, сумма, дата,
-                           цена_до:ценаДо, цена_после:m.цена_упаковки});
+  const з=провестиПриход(m, packs, сумма, дата, document.getElementById('rx').checked, DB.expenses);
+  if(з) logPurchase(з);
   save(); closeSheet(); go('stock');
-  toast('Приход +'+fmtG(add)+' г'+(вРасход?' · в расход '+money(сумма)+' ('+fmtDay(дата)+')':' · без расхода'));
+  toast('Приход +'+fmtG(packs*m.нетто_г)+' г'+(з?' · в расход '+money(сумма)+' ('+fmtDay(дата)+')':' · без расхода'));
 }
 function logPurchase(o){
   if(!DB.expenses) DB.expenses=[];
@@ -255,16 +265,17 @@ function выборМатериала(id, candIds, onchange){
   return `<span class="pick"><span class="pick-t">${m?esc(подписьВыбора(m)):'— выбрать —'}</span>
     <select aria-label="Материал" onchange="${onchange}"><option value="">— выбрать —</option>${matOptions(id, candIds)}</select></span>`;
 }
-/* Подбор отказался от единственного кандидата из-за бренда — над выбором видно, из-за чего:
-   «в строке «Estel», на складе — Helen Seward». Слово берём из строки как написано. Общая для
-   прихода списком и мастера работы. */
+/* Подбор отказался от кандидатов из-за бренда — над выбором видно, из-за чего:
+   «в строке «Estel», на складе — Helen Seward»; кандидатов несколько — все их бренды:
+   «в строке «Igora», на складе — Estel, Londa, Matrix». Слово берём из строки как написано.
+   Общая для прихода списком и мастера работы. */
 function подписьЧужогоБренда(r){
-  const m=(r.кандидаты||[]).length===1 ? mById(r.кандидаты[0]) : null;
-  if(!r.бренд || !m) return 'не распознано — выберите';
+  const ms=(r.кандидаты||[]).map(mById).filter(Boolean);
+  if(!r.бренд || !ms.length) return 'не распознано — выберите';
   const raw=r.raw||'', i=raw.toLowerCase().indexOf(r.бренд);
   const слово=i>=0 ? raw.substr(i, r.бренд.length) : r.бренд;
-  const у=(m.бренд && m.бренд!=='—') ? m.бренд : m.название;
-  return `в строке «${esc(слово)}», на складе — ${esc(у)}`;
+  const у=[...new Set(ms.map(m=>(m.бренд && m.бренд!=='—') ? m.бренд : m.название))];
+  return `в строке «${esc(слово)}», на складе — ${esc(у.join(', '))}`;
 }
 /* Образец в пустом поле — одной формой записи, с единицами и рублями: глядя на три разные формы,
    непонятно, как писать. Тест (parser.test.js) разбирает именно его — образец всегда проходит разбор. */
@@ -309,6 +320,13 @@ function incSet(i, поле, v){
   if(!r._sТронут) r.сумма=null;
   incFill(r); наМесте(drawIncoming);
 }
+/* «Новый материал» из строки, которую не узнали или где бренд чужой: карточка с названием и брендом
+   из строки; после сохранения строка привязана к нему, черновик прихода на месте. */
+let _новыйДля=null;
+function incНовый(i){
+  const r=_inc.rows[i]; if(!r) return;
+  editMaterial(null, {...новыйИзСтроки(r, DB.materials), приход:i});
+}
 function incRowHtml(r, i){
   const m=r.материал_id?mById(r.материал_id):null;
   // бренд в строке не тот, что у кандидата, — строка нераспознанная, кандидат первым в списке
@@ -320,8 +338,9 @@ function incRowHtml(r, i){
               : amb ? '<span style="color:var(--amber)">найдено несколько — выберите</span>'
               : !m ? '<span style="color:var(--red)">не распознано — выберите</span>'
               : esc(TYPE[m.тип]||m.тип);   // тип может прийти из чужой копии — как в карточке
-  const ценаНов = (r.сумма>0 && r.уп>0) ? Math.round(r.сумма/r.уп) : 0;
-  const ценаИзм = m && ценаНов && Math.abs(ценаНов-m.цена_упаковки)>=1;
+  // цена уп. в подсказке — та, что поставит проведение: приход задним числом её не меняет
+  const ценаНов = m && r.сумма>0 && r.уп>0 ? ценаПослеПрихода(m, r.сумма, r.уп, _inc.дата, DB.expenses) : 0;
+  const ценаИзм = m && ценаНов && ценаНов!==m.цена_упаковки;
   // Цена за грамм скакнула в разы — почти всегда это другая фасовка (взяла литр вместо 5 л),
   // а не новая цена. Молча переписать цену упаковки = испортить себестоимость всех работ.
   const скачок = ценаИзм && m.цена_упаковки>0 &&
@@ -335,6 +354,7 @@ function incRowHtml(r, i){
     </div>
     <label class="fld" style="margin-bottom:8px"><span>${label}</span>
       ${выборМатериала(r.материал_id, (amb||чуж)?r.кандидаты:null, `incSet(${i},'m',this.value)`)}</label>
+    ${!m && !amb ? `<button class="btn sm soft" style="margin-bottom:8px" onclick="incНовый(${i})">Новый материал</button>` : ''}
     <div class="fld-row" style="gap:8px">
       <label class="fld" style="margin-bottom:0"><span>Упак.</span>
         <input type="number" inputmode="decimal" step="0.5" value="${v(r.уп)}" onchange="incSet(${i},'уп',this.value)">${минус(r.уп)}</label>
@@ -380,7 +400,7 @@ function drawIncoming(){
       ${rows.map(incRowHtml).join('')}
       <div class="fld-row" style="align-items:flex-end;margin-top:4px">
         <label class="fld" style="flex:1"><span>Дата покупки</span>
-          <input type="date" value="${_inc.дата}" onchange="_inc.дата=this.value"></label>
+          <input type="date" value="${_inc.дата}" onchange="_inc.дата=this.value;наМесте(drawIncoming)"></label>
         <label class="chk" style="flex:1;margin-bottom:12px">
           <input type="checkbox" ${_inc.вРасход?'checked':''} onchange="_inc.вРасход=this.checked">
           <span>В расход</span>
@@ -403,11 +423,9 @@ function doIncoming(){
     const add=r.граммы||0, packs=r.уп||0, сумма=r.сумма||0;
     m.остаток_г=округлиГ(m.остаток_г+add);
     // цена изменилась → запоминаем новую; цену до/после храним для отката закупки
-    const ценаДо=m.цена_упаковки;
-    if(сумма>0 && packs>0){
-      const нов=Math.round(сумма/packs);
-      if(Math.abs(нов-m.цена_упаковки)>=1){ m.цена_упаковки=нов; ценИзм++; }
-    }
+    // цена — по последней закупке: приход задним числом её не перебивает (ценаПослеПрихода, expenses.js)
+    const ценаДо=m.цена_упаковки, нов=ценаПослеПрихода(m, сумма, packs, дата, DB.expenses);
+    if(нов!==m.цена_упаковки){ m.цена_упаковки=нов; ценИзм++; }
     if(вРасход && сумма>0) logPurchase({материал_id:m.id, название:m.название,
       кол:packs>0?packs+' уп.':fmtG(add)+' г', граммы:add, сумма, дата,
       цена_до:ценаДо, цена_после:m.цена_упаковки});
@@ -607,17 +625,21 @@ function спСоздать(){
     + (ждут ? ` · ${ждут} в черновике` : ''));
 }
 
-function editMaterial(id){
+/* з — заготовка нового из строки прихода списком ({название, бренд, тип, цена, приход}): после
+   сохранения строка прихода привязывается к новому материалу (saveMaterialW). */
+function editMaterial(id, з){
   const m = id?mById(id):null;
+  _новыйДля = !m && з && з.приход!=null ? з.приход : null;
+  const н = m || з || {};
   openSheet(m?'Изменить материал':'Новый материал', `
-    <label class="fld"><span>Название</span><input id="f_name" value="${m?esc(m.название):''}" placeholder="Краска 6.0"></label>
-    <label class="fld"><span>Бренд</span><input id="f_brand" value="${m?esc(m.бренд):''}" placeholder="Helen Seward"></label>
+    <label class="fld"><span>Название</span><input id="f_name" value="${esc(н.название||'')}" placeholder="Краска 6.0"></label>
+    <label class="fld"><span>Бренд</span><input id="f_brand" value="${esc(н.бренд||'')}" placeholder="Helen Seward"></label>
     <label class="fld"><span>Тип</span><select id="f_type">
-      ${Object.keys(TYPE).map(t=>`<option value="${t}" ${m&&m.тип===t?'selected':''}>${TYPE[t]}</option>`).join('')}
+      ${Object.keys(TYPE).map(t=>`<option value="${t}" ${н.тип===t?'selected':''}>${TYPE[t]}</option>`).join('')}
     </select></label>
     <div class="fld-row">
       <label class="fld"><span>Объём упаковки, мл</span><input id="f_ml" type="number" inputmode="numeric" value="${m&&m.объём_мл?m.объём_мл:''}" placeholder="100" oninput="autoNet(this)"></label>
-      <label class="fld"><span>Цена упаковки, ₽</span><input id="f_price" type="number" inputmode="numeric" value="${m?m.цена_упаковки:''}" placeholder="620"></label>
+      <label class="fld"><span>Цена упаковки, ₽</span><input id="f_price" type="number" inputmode="numeric" value="${m?m.цена_упаковки:з&&з.цена?з.цена:''}" placeholder="620"></label>
     </div>
     <div class="fld-row">
       <label class="fld"><span>Грамм в упаковке</span><input id="f_net" type="number" inputmode="numeric" value="${m?m.нетто_г:''}" placeholder="100"></label>
@@ -627,8 +649,9 @@ function editMaterial(id){
       <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="numeric" value="${m?m.остаток_г:''}" placeholder="84"></label>
       <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
     </div>`,
-    // новый материал — можно сразу весь склад списком
+    // новый материал — можно сразу весь склад списком; из прихода списком — назад к нему
     [ ...(m?[`<button class="btn danger wauto" onclick="delMaterial('${m.id}')">🗑</button>`]
+           :_новыйДля!=null?[`<button class="btn ghost wauto" onclick="_новыйДля=null;drawIncoming()">Назад</button>`]
            :[`<button class="btn ghost wauto" onclick="складСпискомSheet()">Списком</button>`]),
       `<button class="btn" onclick="saveMaterialW('${m?m.id:''}')">Сохранить</button>`]);
 }
@@ -653,7 +676,18 @@ function saveMaterialW(id){
     объём_мл:+g('f_ml')||0, тара_г:+g('f_tare')||0,
     нетто_г:+g('f_net')||1, цена_упаковки:+g('f_price')||0,
     остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||0 };
-  if(id){ Object.assign(mById(id), obj); } else { DB.materials.push({id:uid('m'),...obj}); }
+  const новый={id:uid('m'),...obj};
+  if(id){ Object.assign(mById(id), obj); } else DB.materials.push(новый);
+  // из строки прихода списком: строка привязана к новому, черновик прихода — на месте
+  const r=!id && _новыйДля!=null && _inc ? _inc.rows[_новыйДля] : null;
+  _новыйДля=null;
+  if(r){
+    r.материал_id=новый.id; r.кандидаты=null; r.бренд=null;
+    if(!r._gТронут) r.граммы=null;
+    if(!r._sТронут) r.сумма=null;
+    incFill(r); save(); drawIncoming();
+    return toast('Сохранено');
+  }
   // Раскрываем группу и сбрасываем поиск — иначе позиция сохранится в свёрнутый раздел
   // и будет выглядеть как непополнившаяся.
   _stockOpen[obj.тип]=true; _stockQuery='';

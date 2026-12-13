@@ -164,3 +164,22 @@ test('формула: строка с 0 г или без материала — 
   assert.equal(неготовых, 1);
 });
 
+test('чужой бренд при нескольких кандидатах — тот же признак, что при одном', () => {
+  const r = ф19.run('parseIncomingText(__arg, DB.materials)', 'Igora 6.0 1 уп 740 ₽')[0];
+  assert.deepEqual([r.материал_id, r.кандидаты, r.бренд], [null, ['e60', 'lo60', 'm60'], 'igora']);
+  const k = ф19.run('parseIncomingText(__arg, DB.materials)', 'Kapous Magic Keratin 7.1 1 уп 300')[0];
+  assert.deepEqual([k.материал_id, k.бренд], [null, 'kapous']);
+  // подпись над выбором: все бренды кандидатов
+  assert.equal(ф19.run('подписьЧужогоБренда(parseIncomingText(__arg, DB.materials)[0])', 'Igora 6.0 1 уп 740 ₽'),
+    'в строке «Igora», на складе — Estel, Londa, Matrix');
+  // свой бренд среди кандидатов — выбор сужается, как раньше
+  assert.equal(ф19.run('parseIncomingText(__arg, DB.materials)[0].материал_id', 'Londa 6.0 1 уп 500'), 'lo60');
+});
+
+test('новый материал из строки прихода: название без количества и суммы, бренд, если узнан', () => {
+  const н = t => ф19.run('новыйИзСтроки(parseIncomingText(__arg, DB.materials)[0], DB.materials)', t);
+  assert.deepEqual(н('Kapous Magic Keratin 7.1 1 уп 300'),
+    { название: 'Kapous Magic Keratin 7.1', бренд: 'Kapous', тип: 'краска', цена: 300 });
+  assert.deepEqual(н('Igora 6.0 2 уп 1480 ₽'), { название: 'Igora 6.0', бренд: 'Igora', тип: 'краска', цена: 740 });
+  assert.deepEqual(н('Оксид Капус 9% 1 шт'), { название: 'Оксид Капус 9%', бренд: 'Kapous', тип: 'оксид', цена: null });
+});

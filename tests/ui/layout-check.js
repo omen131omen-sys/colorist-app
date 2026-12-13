@@ -178,6 +178,11 @@ async (page) => {
       // в «Отливе» «Будет создано» налезало на него, короткий образец этого не ловил
       stockListLong: "_список=null; складСпискомSheet(); document.getElementById('sp_text').value='Helen Sevard Lumia 100 мл 892\\n6.2, 6.1 40, 7.34, 8.3 15, 9.1, 10.1\\nEstel Essex 60 мл 450\\n7.1, 8.1\\nKapous Essex 100 мл 350\\n7.1, 8.1\\nEssex 9.1\\nEstel Оксид 1000 мл 690\\n3%, 6%, 9%, 12%\\nEstel Оксид 150 мл 190 р\\n1,5%, 3 %\\nKapous 100 мл 350\\n6.6 -10, 6.7 500, 6.9 0, 6.7\\nSoColor 1000\\n0/00, 0.00, 1000, 7.1\\nМаска Ollin 500 мл 700\\nIgora Royal\\nLumia 100 мл\\n5.1\\nкупить ещё!!!'; спРазобрать()",
       materialNew: "editMaterial()",
+      // новый материал из строки прихода списком — заготовка и «Назад»
+      materialFromIncoming: "_inc=null; incomingSheet(); document.getElementById('inc_text').value='Kapous Magic Keratin 7.1 1 уп 300'; _inc.text=document.getElementById('inc_text').value; incParse(); incНовый(0)",
+      // статусы у полей: минус в карточке материала и в приходе упаковкой
+      materialMinus: "editMaterial(); document.getElementById('f_name').value='Тест'; document.getElementById('f_ml').value='-60'; document.getElementById('f_rest').value='-5'; saveMaterialW('')",
+      restockMinus: "restockMat(DB.materials[0].id); document.getElementById('rq').value='-1'; document.getElementById('rs').value='-100'; doRestockMat(DB.materials[0].id)",
       newWorkLong:"newWork(); document.getElementById('nw_formula').value='Кислотная смывка шаг 1 (30гр) + пигмент синий (2гр)'; parseFormula(); _nw.lines.forEach((l,i)=>{ if(!l.материал_id){ l.материал_id=DB.materials.find(m=>/шаг 1/.test(m.название)).id; } }); drawNewWork()",
       editMaterial: "editMaterial(DB.materials[0].id)", service: "svcSheet(DB.services[1].id)",
       editService: "editService(DB.services[1].id)",

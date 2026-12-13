@@ -407,6 +407,160 @@ function doIncoming(){
     + (хвост.length?' · '+хвост.join(' · '):''));
 }
 
+/* ==================== ЗАВЕСТИ СКЛАД СПИСКОМ ====================
+   Весь склад одним текстом: вставить → сверка → «Создать». Разбор и создание — parser.js.
+   Черновик _список живёт между открытиями, как _inc у прихода. */
+let _список=null;
+function складСпискомSheet(){
+  if(!_список) _список={text:'', группы:[], строки:[], бренды:[], n:0};
+  drawСписок();
+}
+function спРазобрать(){
+  const el=document.getElementById('sp_text');
+  const t=(el?el.value:_список.text||'').trim();
+  if(!t) return toast('Вставьте список');
+  _список=разборСклада(t, DB.materials);
+  if(!_список.строки.length) return drawСписок(), toast('Не удалось разобрать список');
+  drawСписок();
+  const ст=сверкаСклада(_список, DB.materials), нет=ст.filter(s=>!['готово','есть','повтор'].includes(s)).length;
+  toast(нет ? `Разобрано, уточните ${нет} ${plural(нет,'строку','строки','строк')}` : 'Список разобран ✓');
+}
+function спОчистить(){ _список=null; складСпискомSheet(); }
+const спГр=id=>_список.группы.find(g=>g.id===id);
+/* Поля группы в сверке. Объём или единица поменялись — граммы считаем заново (нетто со склада больше не верно). */
+function спПоле(id, поле, v){
+  const g=спГр(id); if(!g) return;
+  if(поле==='объём'){ g.объём=+v>0 ? +v : null; g.нетто_г=null; }
+  if(поле==='ед'){ g.ед=v; g.нетто_г=null; }
+  if(поле==='цена') g.цена=+v>0 ? +v : null;
+  if(поле==='бренд'){
+    g.бренд=v.trim()||'—';
+    // вписали бренд, с которого начинается серия («Helen Seward Lumia») — серия без него
+    const b=g.бренд.toLowerCase();
+    if(g.бренд!=='—' && g.серия.toLowerCase().startsWith(b+' ')) g.серия=g.серия.slice(b.length).trim();
+  }
+  drawСписок();
+}
+function спСерия(строка, v){ серияСтрок(_список, строка, v, DB.materials); drawСписок(); }
+function спУбрать(i){ _список.строки.splice(i,1); drawСписок(); }
+function спУбратьСтроку(строка){ _список.строки=_список.строки.filter(r=>r.строка!==строка || r.группа); drawСписок(); }
+function спУбратьГруппу(id){
+  _список.группы=_список.группы.filter(g=>g.id!==id);
+  _список.строки=_список.строки.filter(r=>r.группа!==id);
+  drawСписок();
+}
+const _СТАТУС_СП={есть:'уже есть', повтор:'повтор'};
+function спГруппаHtml(g, строки, ст){
+  const нетто=неттоГруппы(g), т=esc(TYPE[g.тип]||g.тип);
+  const крас=s=>`<span style="color:var(--red)">${s}</span>`;
+  const поля = (g.спрос.объём || g.спрос.цена) ? `<div class="fld-row" style="gap:8px;margin-top:4px">
+      ${g.спрос.объём?`<label class="fld" style="margin-bottom:0"><span>${нетто>0?'Объём':крас('нет объёма')}</span>
+        <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" inputmode="decimal" style="flex:1;min-width:0;width:auto" value="${g.объём||''}" onchange="спПоле('${g.id}','объём',this.value)">
+        <select style="width:auto;flex:none" aria-label="Единица" onchange="спПоле('${g.id}','ед',this.value)">${['мл','г'].map(u=>`<option ${g.ед===u?'selected':''}>${u}</option>`).join('')}</select></div></label>`:''}
+      ${g.спрос.цена?`<label class="fld" style="margin-bottom:0"><span>${g.цена>0?'Цена, ₽':крас('нет цены')}</span>
+        <input type="number" inputmode="numeric" value="${g.цена||''}" onchange="спПоле('${g.id}','цена',this.value)"></label>`:''}
+    </div>` : '';
+  const про=[g.ед==='мл'&&g.объём>0?g.объём+' мл':'', нетто>0?fmtG(нетто)+' г':'', g.цена>0?money(g.цена):'']
+    .filter(Boolean).join(' · ');
+  return `<div class="step-card">
+    <div class="row between" style="gap:8px;align-items:flex-start">
+      <div class="grow" style="min-width:0"><b>${esc(g.серия)}</b>
+        <div class="xs muted">${g.бренд!=='—'?esc(g.бренд)+' · ':''}${т}${про&&!g.спрос.объём&&!g.спрос.цена?' · '+про:''}</div></div>
+      <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="спУбратьГруппу('${g.id}')" aria-label="Убрать серию">✕</span>
+    </div>
+    ${g.спрос.бренд?`<label class="fld" style="margin:8px 0 0"><span>Бренд</span>
+      <input value="${g.бренд==='—'?'':esc(g.бренд)}" onchange="спПоле('${g.id}','бренд',this.value)"></label>`:''}
+    ${поля}
+    <div style="margin-top:6px">${строки.length ? строки.map(({r,i})=>{
+      const s=ст[i], ост=r.остаток_г!=null ? r.остаток_г : нетто;
+      return `<div class="kv"><span class="k${_СТАТУС_СП[s]?' muted':''}">${esc(названиеСклада(g, r))}</span>
+        <span class="v row" style="gap:6px;flex:none">${_СТАТУС_СП[s]?`<span class="xs muted">${_СТАТУС_СП[s]}</span>`
+          : ост>0 ? fmtG(ост)+' г' : '<span class="xs muted">полный</span>'}
+        <span class="iconbtn" style="width:26px;height:26px" onclick="спУбрать(${i})" aria-label="Убрать">✕</span></span></div>`;
+    }).join('') : `<div class="xs" style="color:var(--red);padding:4px 0">нет оттенков</div>`}</div>
+  </div>`;
+}
+function спБезСерииHtml(строка, строки){
+  return `<div class="step-card" style="border-color:var(--red-line);background:var(--red-soft)">
+    <div class="row between" style="margin-bottom:7px">
+      <span class="xs muted ell grow">«${esc(строки[0].r.raw)}»</span>
+      <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="спУбратьСтроку(${строка})" aria-label="Убрать">✕</span>
+    </div>
+    <label class="fld" style="margin-bottom:6px"><span style="color:var(--red)">${строки[0].r.слова
+      ? `серия «${esc(строки[0].r.слова)}» не узнана` : 'серия не узнана'}</span>
+      <input onchange="спСерия(${строка}, this.value)"></label>
+    <div class="xs muted">${строки.map(({r})=>esc(r.номер)+(r.остаток_г!=null?' · '+fmtG(r.остаток_г)+' г':'')).join(', ')}</div>
+  </div>`;
+}
+function спМусорHtml(r, i){
+  return `<div class="step-card" style="border-color:var(--red-line);background:var(--red-soft)">
+    <div class="row between">
+      <span class="xs muted ell grow">«${esc(r.raw)}»</span>
+      <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="спУбрать(${i})" aria-label="Убрать">✕</span>
+    </div>
+    <div class="xs" style="color:var(--red);margin-top:4px">не разобрано</div>
+  </div>`;
+}
+/* Счётчик сверки. «не готово» — как в приходе списком: строка разобрана, но ей чего-то не хватает
+   (серии, объёма, цены) или это не материал вовсе. */
+function спИтог(ст){
+  const N=ст.filter(s=>s==='готово').length, M=ст.filter(s=>s==='есть'||s==='повтор').length, K=ст.length-N-M;
+  return `${N} ${plural(N,'материал','материала','материалов')}`+(M?` · ${M} уже есть`:'')
+    +(K?` · <span style="color:var(--red)">${K} не готово</span>`:'');
+}
+function drawСписок(){
+  const сп=_список, ст=сверкаСклада(сп, DB.materials);
+  // блоки в порядке текста: серия — с первой своей строки, строки без серии и мусор — на своих местах
+  const блоки=[];
+  сп.группы.forEach(g=>{
+    const строки=сп.строки.map((r,i)=>({r,i})).filter(x=>x.r.группа===g.id);
+    if(g.изСклада && !строки.length) return;
+    блоки.push({с:строки.length?Math.min(g.строка, строки[0].r.строка):g.строка, h:спГруппаHtml(g, строки, ст)});
+  });
+  const без={};
+  сп.строки.forEach((r,i)=>{
+    if(r.мусор) блоки.push({с:r.строка, h:спМусорHtml(r,i)});
+    else if(!r.группа) (без[r.строка]=без[r.строка]||[]).push({r,i});
+  });
+  Object.keys(без).forEach(k=>блоки.push({с:+k, h:спБезСерииHtml(+k, без[k])}));
+  блоки.sort((a,b)=>a.с-b.с);
+  const N=ст.filter(s=>s==='готово').length;
+  openSheet('Завести склад списком', `
+    <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
+      <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">СПИСОК МАТЕРИАЛОВ</div>
+      <textarea id="sp_text" rows="6" style="resize:vertical" onchange="_список.text=this.value"
+        placeholder="${esc(ОБРАЗЕЦ_СКЛАДА).replace(/\n/g,'&#10;')}">${esc(сп.text||'')}</textarea>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn sm" style="flex:1;width:auto" onclick="спРазобрать()">🔎 Разобрать</button>
+        ${сп.строки.length||сп.группы.length?`<button class="btn sm ghost" style="flex:none" onclick="спОчистить()">Очистить</button>`:''}
+      </div>
+    </div>
+    ${блоки.length?`
+      <div class="section-title"><span>Сверка</span><span class="muted mono">${N} из ${ст.length}</span></div>
+      ${блоки.map(b=>b.h).join('')}
+      <div class="card"><div class="kv"><span class="k">Будет создано</span><span class="v">${спИтог(ст)}</span></div></div>`
+    :''}
+  `, блоки.length
+    ? [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
+       `<button class="btn" onclick="спСоздать()"${N?'':' disabled'}>Создать</button>`]
+    : [`<button class="btn ghost" onclick="closeSheet()">Закрыть</button>`]);
+}
+function спСоздать(){
+  const сп=_список, ст=сверкаСклада(сп, DB.materials);
+  const {материалы}=материалыИзСписка(сп, DB.materials);
+  if(!материалы.length) return toast('Нечего создавать — уточните строки');
+  DB.materials.push(...материалы);
+  материалы.forEach(m=>{ _stockOpen[m.тип]=true; });
+  // в черновике — только то, что ещё ждёт правки; «уже есть» и повторы делать нечего
+  const остались=сп.строки.filter((r,i)=>!['готово','есть','повтор'].includes(ст[i]));
+  const нужны=new Set(остались.map(r=>r.группа));
+  _список = остались.length ? {...сп, строки:остались, группы:сп.группы.filter(g=>нужны.has(g.id))} : null;
+  _stockQuery='';
+  save(); closeSheet(); go('stock');
+  toast(`Создано: ${материалы.length} ${plural(материалы.length,'материал','материала','материалов')}`
+    + (остались.length ? ` · ${остались.length} в черновике` : ''));
+}
+
 function editMaterial(id){
   const m = id?mById(id):null;
   openSheet(m?'Изменить материал':'Новый материал', `

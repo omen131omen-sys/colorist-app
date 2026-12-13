@@ -146,6 +146,7 @@ button{font-family:inherit}
 .btn.danger{background:var(--red-soft); color:var(--red)}
 .btn.sm{padding:9px 12px; font-size:13.5px; width:auto; border-radius:10px}
 .btn.wauto{width:auto}
+.btn:disabled{opacity:.45; cursor:default}
 .iconbtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
   background:var(--card);display:inline-flex;align-items:center;justify-content:center;
   cursor:pointer;font-size:16px;color:var(--muted); flex:none}

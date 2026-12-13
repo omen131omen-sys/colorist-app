@@ -267,7 +267,7 @@ const Отлив = (()=>{
         <div class="rk up mats">${топ.map(o=>{ const г=`${fmtG(o.г)} г`, р=`${o.руб.toLocaleString('ru-RU')} ₽`;
           return `<div class="mrow${o.оксид?' ox':''}"><div class="l"><span class="n">${esc(o.название)}</span><span class="r"><b>${поР?р:г}</b> · ${поР?г:р}</span></div><div class="trk in"><i style="width:${Math.max(2,Math.round((поР?o.руб:o.г)/max*100))}%"></i></div></div>`; }).join('')}</div>`; }
     // загрузка по дням недели (загрузкаПоДням, report.js): над столбиком часы, под днём число работ;
-    // день с наибольшим числом работ — акцентом
+    // день с наибольшими часами — акцентом
     if(works.length){ const з=загрузкаПоДням(works), maxH=Math.max(...з.дни.map(d=>d.часов))||1, ч=v=>v?fmtG(v)+' ч':'—';
       h+=`<div class="rt"><span class="cap">Загрузка ${вПериод(_repPeriod)}</span><b class="rtv">${fmtG(з.часов)}<small>ч</small></b></div><div class="mb up" role="img" aria-label="Загрузка по дням недели: ${з.дни.map((d,i)=>ДНИ_НЕДЕЛИ[i]+' '+d.работ+' '+plural(d.работ,'работа','работы','работ')+(d.часов?', '+ч(d.часов):'')).join('; ')}">
         <div class="bars">${з.дни.map((d,i)=>`<div class="bar${i===з.максимум?' cur':''}"><span class="v">${ч(d.часов)}</span><span class="col" style="height:${d.часов?Math.max(4,Math.round(d.часов/maxH*100)):2}%"></span></div>`).join('')}</div>

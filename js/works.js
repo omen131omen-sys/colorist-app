@@ -74,7 +74,7 @@ function workSheet(id){
     }</span><span class="v">${money(нормаСумма(n))}</span></div>`).join('');
   openSheet(esc(w.услуга_назв), `
     <div class="sm muted" style="margin-bottom:10px">${fmtDate(w.дата)} · ${esc(w.услуга_назв)}</div>
-    ${w.формула?`<div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)"><div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:4px">ФОРМУЛА ИЗ DIKIDI</div><div class="sm mono">${esc(w.формула)}</div></div>`:''}
+    ${w.формула?`<div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)"><div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:4px">ФОРМУЛА</div><div class="sm mono">${esc(w.формула)}</div></div>`:''}
     ${steps}
     ${нормы?`<div class="section-title"><span>Типовой расход</span></div><div class="card">${нормы}</div>`:''}
     <div class="card">
@@ -84,7 +84,7 @@ function workSheet(id){
       <div class="kv"><span class="k">Маржа</span><span class="v" style="color:${margLevel(w.маржа,w.цена).c}">${money(w.маржа)} · ${w.цена?Math.round(w.маржа/w.цена*100):0}%</span></div>`
       :`<div class="sm muted" style="padding-top:8px">Маржа не считается — работа до ${fmtDay(MARG_FROM)}</div>`}
     </div>
-    <button class="btn soft" onclick="copyRecipe('${id}')">📋 Скопировать рецепт для DIKIDI</button>`,
+    <button class="btn soft" onclick="copyRecipe('${id}')">📋 Скопировать рецепт</button>`,
     [`<button class="btn danger wauto" onclick="delWork('${id}')">🗑</button>`,
      `<button class="btn ghost" onclick="editWork('${id}')">✏️ Изменить</button>`]);
 }
@@ -152,7 +152,7 @@ function newWork(svcId){
   loadNwLines();
   drawNewWork();
 }
-/* Услуга даёт только ориентир по цене и времени — рецепт вставляют из DIKIDI под клиента. */
+/* Услуга даёт только ориентир по цене и времени — формулу вставляют под клиента. */
 function loadNwLines(){
   const s=sById(_nw.услуга_id);
   _nw.цена = svcFrom(s);
@@ -224,7 +224,7 @@ function drawNewWork(){
     </div>
 
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
-      <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ФОРМУЛА ИЗ DIKIDI</div>
+      <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ФОРМУЛА</div>
       <textarea id="nw_formula" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea>
       <button class="btn sm" style="margin-top:8px" onclick="parseFormula()">🔎 Разобрать формулу</button>
     </div>

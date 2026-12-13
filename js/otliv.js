@@ -209,7 +209,7 @@ const Отлив = (()=>{
         ${мн?`<div class="kv"><span class="k">Себестоимость</span><b>${руб(w.себестоимость||0)}</b></div>
         <div class="kv"><span class="k">Маржа</span><b class="${плохо?'warn':''}">${w.маржа<0?'−':''}${руб(Math.abs(w.маржа))} · ${минус(pct)} %</b></div>`
         :`<div class="kv"><span class="k">Маржа не считается — работа до ${fmtDay(MARG_FROM)}</span></div>`}</div>
-      ${w.шаги&&w.шаги.length?`<button type="button" class="btn soft" style="margin-top:16px" onclick="copyRecipe('${id}')">Скопировать рецепт для DIKIDI</button>`:''}`,
+      ${w.шаги&&w.шаги.length?`<button type="button" class="btn soft" style="margin-top:16px" onclick="copyRecipe('${id}')">Скопировать рецепт</button>`:''}`,
       [`<button type="button" class="btn danger wauto" onclick="delWork('${id}')" aria-label="Удалить работу">${КОРЗИНА}</button>`,
        `<button type="button" class="btn ghost" onclick="editWork('${id}')">Изменить</button>`]);
   }

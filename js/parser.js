@@ -372,13 +372,16 @@ function _найтиБренд(слова, бренды){
     if(w.every((x,j)=>низ[k+j]===x)) return {b, k, n:w.length};
   return null;
 }
+/* Похожий бренд: слова фразы совпадают с брендом или похожи на его слова. Известное слово («Lumia» со
+   склада) опечаткой не считаем — но только то, что отличается от бренда: у кого на складе есть
+   «Оксид … · Helen Seward», слово «helen» известно, а «Helen Sevard» — всё равно опечатка в «Seward». */
 function _похожийБренд(слова, бренды, известные){
   const низ=слова.map(w=>w.toLowerCase());
   for(const b of бренды){
     const w=b.toLowerCase().split(/\s+/);
     for(let k=0;k+w.length<=низ.length;k++){
       const фр=низ.slice(k, k+w.length);
-      if(фр.some(x=>известные.includes(x))) continue;
+      if(фр.some((x,j)=>x!==w[j] && известные.includes(x))) continue;
       if(фр.every((x,j)=>x===w[j] || _опечатка(x, w[j])) && фр.some((x,j)=>x!==w[j])) return {b, k, n:w.length};
     }
   }

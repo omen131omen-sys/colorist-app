@@ -259,6 +259,13 @@ const Отлив = (()=>{
         <div class="base"></div><div class="lbl">${мес.map(m=>`<span>${мн(m)}</span>`).join('')}</div>
         <div class="lbl pr">${мес.map(m=>`<span${m.прибыль<0?' class="warn"':''}>${кКратко(m.прибыль,true)}</span>`).join('')}</div>
         <div class="best-l">Лучший месяц: <b>${мн(best)} ${best.ключ.slice(0,4)}</b> · ${Math.round(best.выручка).toLocaleString('ru-RU')} ₽</div></div>`; }
+    // материалы за период (топМатериалов, report.js): справа — себестоимость работ периода; оксиды — серой полосой
+    const топ=топМатериалов(works, _repMat);
+    if(топ.length){ const поР=_repMat==='руб', max=Math.max(...топ.map(o=>поР?o.руб:o.г))||1;
+      h+=`<div class="rt"><span class="cap">Материалы ${заПериод(_repPeriod)}</span><b class="rtv">${руб(works.reduce((s,w)=>s+(w.себестоимость||0),0))}</b></div>
+        <div class="seg in seg-sm" role="group" aria-label="Материалы">${[['г','по граммам'],['руб','по деньгам']].map(([k,l])=>`<button type="button" data-rm="${k}" class="${_repMat===k?'up':''}" aria-pressed="${_repMat===k}">${l}</button>`).join('')}</div>
+        <div class="rk up mats">${топ.map(o=>{ const г=`${fmtG(o.г)} г`, р=`${o.руб.toLocaleString('ru-RU')} ₽`;
+          return `<div class="mrow${o.оксид?' ox':''}"><div class="l"><span class="n">${esc(o.название)}</span><span class="r"><b>${поР?р:г}</b> · ${поР?г:р}</span></div><div class="trk in"><i style="width:${Math.max(2,Math.round((поР?o.руб:o.г)/max*100))}%"></i></div></div>`; }).join('')}</div>`; }
     const bs={}; works.forEach(w=>{ const o=bs[w.услуга_назв]=bs[w.услуга_назв]||{n:0,rev:0,marg:0,mn:0,mRev:0}; o.n++; o.rev+=w.цена; if(margCounted(w)){ o.mn++; o.mRev+=w.цена; o.marg+=(w.маржа||0); } });
     const ks=Object.keys(bs);
     if(ks.length){ const byRev=[...ks].sort((a,b)=>bs[b].rev-bs[a].rev), часто=[...ks].sort((a,b)=>bs[b].n-bs[a].n)[0], maxR=bs[byRev[0]].rev||1;
@@ -401,6 +408,7 @@ const Отлив = (()=>{
       if((el=q('[data-mat]'))) return matSheet(el.dataset.mat);
       if((el=q('.gh[data-g]'))){ _stockOpen[el.dataset.g]=!_stockOpen[el.dataset.g]; полкиСклада(); return; }
       if((el=q('[data-svc]'))) return svcSheet(el.dataset.svc);
+      if((el=q('[data-rm]'))){ _repMat=el.dataset.rm; return перерисоватьЭкран(); }
       if((el=q('[data-p]'))){ const p=el.dataset.p; if(TAB==='works') _wPeriod=p; else if(TAB==='expenses') _expPeriod=p; else if(TAB==='report') _repPeriod=p; return перерисоватьЭкран(); }
       if((el=q('[data-m]'))){ const k=+el.dataset.m; if(_monthOff+k<=0){ _monthOff+=k; перерисоватьЭкран(); } return; }
       if((el=q('[data-del]'))) return delWork(el.dataset.del);

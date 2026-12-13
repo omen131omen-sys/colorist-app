@@ -491,6 +491,22 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .mb .lbl.pr span.warn{color:var(--warn);font-weight:700}
 .mb .best-l{margin-top:10px;font-size:13px;color:var(--ink-2)}
 .mb .best-l b{color:var(--ink);font-weight:600}
+/* заголовок блока с итогом справа («Материалы за ноябрь · 17 524 ₽») и малый переключатель под ним */
+.rtv{font-family:var(--fd);font-size:17px;font-weight:400;color:var(--ink);white-space:nowrap}
+.rtv small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px;letter-spacing:0;font-weight:600}
+.seg-sm{margin-top:10px}
+.seg-sm button{height:32px;font-size:13px}
+/* Материалы за период: строка — название, граммы · ₽, полоса от максимума; оксиды — серой полосой */
+.rk.mats{padding:4px 16px 8px}
+.mrow{padding:10px 0 8px}
+.mrow+.mrow{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.mrow .l{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mrow .n{font-size:15px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .r{font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.mrow .r b{font-family:var(--fd);font-size:16px;font-weight:400;color:var(--ink)}
+.mrow .trk{position:relative;height:6px;margin-top:8px;border-radius:3px;overflow:hidden}
+.mrow .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--acc)}
+.mrow.ox .trk i{background:var(--ink-2);opacity:.45}
 .rnote{margin:8px 4px 0;font-size:13px;line-height:1.4;color:var(--ink-2)}
 .rnote b{color:var(--ink);font-weight:600}
 /* услуга в отчёте: название и «N работ · ср. чек», справа выручка и маржа, внизу дорожка доли выручки */

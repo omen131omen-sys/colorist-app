@@ -265,6 +265,11 @@ label.chk > span{font-size:13.5px; font-weight:600; color:var(--ink); line-heigh
 .mbar.cur .mbar-l{color:var(--brand); font-weight:800}       /* выбранный месяц / самый загруженный день */
 .mbar-p{font-size:10px; font-weight:600; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}   /* прибыль месяца / число работ */
 .mbar-p.neg{color:var(--red); font-weight:800}
+/* Материалы за период: строка — название, граммы · ₽, полоса от максимума; оксиды — серой полосой */
+.rmat{padding:9px 0}
+.rmat.sep{border-top:1px solid var(--line)}
+.rmat .nowrap{white-space:nowrap}
+.bar.ox > i{background:var(--neutral); opacity:.45}
 .chip{display:inline-block;padding:5px 10px;border-radius:999px;background:var(--brand-soft);
   font-size:12px;font-weight:600;color:var(--brand);margin:0 6px 6px 0}
 .hl{background:var(--brand-soft);color:var(--brand)}

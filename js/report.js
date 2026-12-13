@@ -4,8 +4,12 @@
 
 /* ==================== ОТЧЁТ (аналитика) ==================== */
 let _repPeriod='month';
+let _repMat='г';   // «Материалы за период»: 'г' — по граммам, 'руб' — по деньгам
 const MONTHS_SHORT=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 function setRepPeriod(p){ _repPeriod=p; document.getElementById('view').innerHTML=renderReport(); }
+function setRepMat(k){ _repMat=k; const y=window.scrollY; document.getElementById('view').innerHTML=renderReport(); window.scrollTo(0,y); }
+/* Период для заголовков блоков: «за ноябрь», «за ноябрь 2025», «за всё время» */
+function заПериод(p){ return p==='month' ? 'за '+monthLabel().toLowerCase() : 'за всё время'; }
 function workHours(w){ const t = w.время || ((sById(w.услуга_id)||{}).время_мин) || 0; return t/60; }
 /* Верхний блок Отчёта — общий для обоих оформлений: считаем в одном месте, рисует каждое по-своему.
    Маржа — только у работ с себестоимостью (margCounted), и процент — от выручки этих же работ:
@@ -41,6 +45,23 @@ function месяцыОтчёта(works, exps, текущий, n=8){
 function кКратко(v, знак){
   const a=Math.abs(v), t=a>=1000 ? Math.round(a/1000)+' к' : String(Math.round(a));
   return (v<0?'−':знак&&v>0?'+':'')+t;
+}
+/* Материалы за период: сколько ушло в работы и на сколько ₽, топ-n по граммам или по деньгам (по).
+   Граммы — факт_граммы шага: столько ушло в работу и по ним считана себестоимость (списано со склада
+   бывает меньше, если остаток упёрся в ноль). Деньги — по цене шага на день работы (цена_г), у шагов
+   до 12.12 — по текущей цене склада, как в calcCost. Легаси-оксид шага — строкой своего материала.
+   Равные — по второй мере, чтобы порядок не зависел от порядка работ. */
+function топМатериалов(works, по='г', n=10){
+  const out={};
+  const add=(id, имя, г, цг)=>{ if(!(г>0)) return; const m=mById(id), k=id||('?'+(имя||''));
+    const o=out[k]=out[k]||{id, название:m?m.название:(имя||'Материал'), оксид:!!m&&m.тип==='оксид', г:0, руб:0};
+    o.г+=г; o.руб+=г*(цг!=null?цг:(m?gpr(m):0)); };
+  works.forEach(w=>(w.шаги||[]).forEach(s=>{ if(!s) return;
+    add(s.материал_id, s.название, +s.факт_граммы||0, s.цена_г);
+    if(s.оксид_id) add(s.оксид_id, '', +s.факт_оксида||0, null); }));
+  const а=по==='руб'?'руб':'г', б=а==='г'?'руб':'г';
+  return Object.values(out).sort((x,y)=>y[а]-x[а] || y[б]-x[б] || x.название.localeCompare(y.название,'ru'))
+    .slice(0,n).map(o=>({...o, г:округлиГ(o.г), руб:Math.round(o.руб)}));
 }
 /* Выбранный месяц как 'ГГГГ-ММ' — для акцента в «Выручке по месяцам»; во «Всём времени» его нет */
 function выбранныйМесяц(p){ return p==='month' ? periodRange('month').from.slice(0,7) : null; }
@@ -99,6 +120,19 @@ function renderReport(){
           <div class="mbar-p${m.прибыль<0?' neg':''}">${кКратко(m.прибыль,true)}</div></div>`;
       }).join('')}</div>
       <div class="sm muted" style="margin-top:8px">Лучший месяц: <b style="color:var(--brand)">${MONTHS_SHORT[+best.ключ.slice(5)-1]} ${best.ключ.slice(0,4)}</b> · ${money(best.выручка)}</div></div>`;
+  }
+
+  // Материалы за период: справа — себестоимость работ периода (материалы + типовой расход)
+  const топ=топМатериалов(works, _repMat);
+  if(топ.length){
+    const поР=_repMat==='руб', max=Math.max(...топ.map(o=>поР?o.руб:o.г))||1;
+    h+=`<div class="section-title"><span>Материалы ${заПериод(_repPeriod)}</span><span class="mono" style="color:var(--ink)">${money(works.reduce((s,w)=>s+(w.себестоимость||0),0))}</span></div>
+      <div class="seg" style="margin-bottom:8px">${[['г','по граммам'],['руб','по деньгам']].map(([k,l])=>
+        `<button class="${_repMat===k?'on':''}" onclick="setRepMat('${k}')">${l}</button>`).join('')}</div>
+      <div class="card">${топ.map((o,i)=>{ const г=`${fmtG(o.г)} г`, р=money(o.руб);
+        return `<div class="rmat${i?' sep':''}"><div class="row between" style="gap:10px"><span class="grow ell">${esc(o.название)}</span>
+          <span class="sm muted nowrap"><b class="mono" style="color:var(--ink)">${поР?р:г}</b> · ${поР?г:р}</span></div>
+          <div class="bar${o.оксид?' ox':''}" style="margin-top:7px"><i style="width:${Math.max(2,Math.round((поР?o.руб:o.г)/max*100))}%"></i></div></div>`; }).join('')}</div>`;
   }
 
   // По услугам

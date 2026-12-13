@@ -147,6 +147,31 @@ function наМесте(рисовать){
   рисовать();
   if(b) b.scrollTop=y;
 }
+/* Обновить кусок открытого окна, не пересоздавая поля. Полная перерисовка по onchange съедала касание:
+   поправила одно поле, нажала на соседнее — оно пропадало вместе со старой разметкой, клавиатура
+   пряталась. Здесь узлы того же вида правятся на месте (атрибуты, текст, значения полей); другое
+   число детей или другой тег — узел заменяется целиком (так бывает после ✕, а не при вводе). */
+function обновитьНаМесте(el, html){
+  const t=document.createElement('div'); t.innerHTML=html;
+  _сверитьУзел(el, t, false);
+}
+function _сверитьУзел(a, b, атрибуты){
+  if(атрибуты){
+    for(const x of [...a.attributes]) if(!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+    for(const x of [...b.attributes]) if(a.getAttribute(x.name)!==x.value) a.setAttribute(x.name, x.value);
+  }
+  // значение поля — из новой разметки: введённое уже в данных, а поправленное («6,2» → 6.2) видно сразу
+  if(a.tagName==='INPUT'){ const v=b.getAttribute('value')||''; if(a.value!==v) a.value=v; return; }
+  if(a.tagName==='TEXTAREA'){ if(a.value!==b.value) a.value=b.value; return; }
+  const ак=a.childNodes, бк=[...b.childNodes];
+  if(ак.length!==бк.length){ a.replaceChildren(...бк); return; }
+  бк.forEach((y,i)=>{ const x=ак[i];
+    if(x.nodeType!==y.nodeType || x.nodeName!==y.nodeName) return x.replaceWith(y);
+    if(x.nodeType!==1){ if(x.nodeValue!==y.nodeValue) x.nodeValue=y.nodeValue; return; }
+    _сверитьУзел(x, y, true);
+  });
+  if(a.tagName==='SELECT' && a.value!==b.value) a.value=b.value;
+}
 
 /* Sheet */
 function openSheet(title, bodyHtml, footBtns){

@@ -227,6 +227,18 @@ label.chk > span{font-size:13.5px; font-weight:600; color:var(--ink); line-heigh
 
 .step-card{background:var(--card); border:1px solid var(--line); border-radius:13px;
   padding:11px; margin-bottom:9px}
+/* «Завести списком»: строка оттенка в сверке — номер, остаток, ✕; над строками — подписи столбцов */
+.sp-r{display:flex; gap:8px; align-items:center; margin-top:6px}
+.sp-r input{min-width:0; padding:9px 10px}
+.sp-n{flex:1; min-width:0}
+.sp-o{flex:none; width:92px}
+.sp-x{flex:none; width:28px; height:28px}
+.sp-cap{display:flex; gap:8px; margin-top:12px; font-size:12px; font-weight:600; color:var(--muted)}
+.sp-st{font-size:12px; margin:3px 2px 0}
+.sp-up{align-self:center; padding-top:18px}
+.sp-2 > *{min-width:0}                       /* две колонки поровну: длинное значение не раздвигает поле за край */
+.sp-v{flex:1; min-width:0; width:auto}
+.sp-u{flex:none; width:auto; padding-left:10px}
 .toast{position:fixed; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px);
   background:var(--ink); color:var(--on-fill); padding:11px 18px; border-radius:12px; font-size:13.5px;
   font-weight:600; z-index:60; opacity:0; transition:.25s; pointer-events:none; box-shadow:var(--shadow)}

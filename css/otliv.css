@@ -18,6 +18,7 @@
   --high:-20px -20px 40px var(--hi),20px 20px 40px var(--sh);
   --in:inset -5px -5px 10px var(--hi),inset 5px 5px 10px var(--sh);
   --in-sm:inset -2px -2px 4px var(--hi),inset 2px 2px 4px var(--sh);
+  --low-sm:-2px -2px 4px var(--hi),2px 2px 4px var(--sh);   /* выпуклость мелких плашек: метка, чип */
   --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   --fd:"Prata",Georgia,serif;                /* крупные цифры — Prata, выбор пользователя 08.12: сумма, уровни, номера оттенков */
   --dimple-bg:var(--s2);--dimple:inset 3px 4px 6px rgb(64 57 50 / .38),inset 1px 1px 2px rgb(64 57 50 / .22),inset -2px -2px 3px rgb(255 255 255 / .55);
@@ -52,6 +53,7 @@ html[data-theme="dark"]{
   /* выемка: тень у верхне-левой стенки, нижне-правая кромка ловит свет */
   --in:inset 2px 3px 5px rgb(0 0 0 / .6),inset 1px 1px 0 rgb(0 0 0 / .5),inset -1px -1px 0 rgb(255 255 255 / .07),0 1px 0 rgb(255 255 255 / .06);
   --in-sm:inset 1px 2px 3px rgb(0 0 0 / .6),inset -1px -1px 0 rgb(255 255 255 / .07);
+  --low-sm:var(--chamfer),0 1px 2px rgb(0 0 0 / .45);
   /* пескоструй: мелкое ровное зерно, без пятен — только чтобы поверхность читалась металлом, а не заливкой */
   --blast:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --f:"Onest",-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
@@ -65,6 +67,7 @@ html[data-theme="dark"]{
   --gone-glass:radial-gradient(circle at 50% 50%,#2E3135 0,#232528 70%,#1B1C1F 100%);
   --rule-a:rgb(0 0 0 / .55); --rule-b:rgb(255 255 255 / .08); --gh-a:rgb(0 0 0 / .45); --gh-b:rgb(255 255 255 / .06);
   --soft:var(--floor);
+  --brand-soft:#3A3D42;   /* плашка «Формула», «Список покупок»: с цветом дна (--soft) она читалась выемкой, а она выпуклая */
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AEB4BC' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme:dark;
 }
@@ -203,7 +206,8 @@ header.top .o-date{order:-1}
 .svc-list{display:flex;flex-direction:column;gap:12px;margin-top:4px;padding-bottom:64px} /* снизу место под плавающую кнопку */
 .sv{display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;align-items:center;width:100%;min-height:64px;padding:12px 14px 12px 12px;border-radius:16px;text-align:left}
 /* иконка вдавлена в плашку, как капли краски: впадина без ободка */
-.sv .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+/* кружки иконок — выпуклые, как в Настройках (.srow .ico, решение 13.12): лунка сдвигала видимый центр иконки */
+.sv .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .sv .ico svg{width:22px;height:22px;overflow:visible} /* +15 % к прежним 19 px */
 .sv .nm{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)} /* название переносится, а не обрезается многоточием */
 .sv .pr{text-align:right;white-space:nowrap}
@@ -237,7 +241,7 @@ header.top .o-date{order:-1}
 /* карточка работы: услуга и корзина; внизу материалы, чек, маржа */
 .wk{display:block;width:100%;margin-top:12px;padding:12px;border-radius:16px;text-align:left;cursor:pointer}
 .wk .hd{display:grid;grid-template-columns:34px minmax(0,1fr) 36px;column-gap:10px;align-items:center}
-.wk .ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.wk .ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .wk .ico svg{width:18px;height:18px}
 .wk .nm{font-size:16px;font-weight:500;line-height:1.2;color:var(--ink)}
 .wk .del{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
@@ -326,10 +330,11 @@ header.top .o-date{order:-1}
 .sheet .btn:disabled{opacity:.45;cursor:default}
 .sheet .iconbtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:var(--ink-2);cursor:pointer}
 .sheet .iconbtn:active{box-shadow:var(--in-sm)}
-.sheet .step-card{padding:10px 14px;margin-bottom:10px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+/* вдавлено в «Отливе» только то, во что вводят (поля, поиск) и дорожки остатка; блоки — выпуклые, как .card (решение 13.12) */
+.sheet .step-card{padding:10px 14px;margin-bottom:10px;border-radius:14px;background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 /* строка сверки с несколькими кандидатами (--amber-soft) и нераспознанная (--red-soft) красит фон этими
    переменными прямо в разметке. В «Отливе» оба — общий --soft, и строка не отличалась от соседних:
-   внутри строки сверки — дно, чуть тронутое кораллом (--warn по --floor: светлое 10 % и 5 %, тёмное 12 % и 8 %). */
+   внутри строки сверки — плашка, чуть тронутая кораллом (--warn по фону: светлое 10 % и 5 %, тёмное 12 % и 8 %). */
 .sheet .step-card{--red-soft:#EEE4DE;--amber-soft:#F2ECE7}
 html[data-theme="dark"] .sheet .step-card{--red-soft:#3B3333;--amber-soft:#332E2F}
 .sheet .step-card>b{display:block;margin:2px 0 4px;font-weight:600;color:var(--ink)}
@@ -346,16 +351,16 @@ html[data-theme="dark"] .sheet .step-card{--red-soft:#3B3333;--amber-soft:#332E2
 .sheet .sp-cap .sp-o{flex:none;width:92px}
 .sheet .sp-st{font-size:12.5px;margin:4px 4px 0}
 .sheet .sp-up{align-self:center;padding-top:20px;color:var(--ink-2)}
-.sheet .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:var(--ink-2);background:var(--floor);box-shadow:var(--in-sm)}
+.sheet .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;color:var(--ink-2);background:var(--card);box-shadow:var(--low-sm)}
 .sheet .badge.r,.sheet .badge.a{color:var(--warn)}
-.sheet .stat{padding:12px 14px;margin-bottom:12px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .stat{padding:12px 14px;margin-bottom:12px;border-radius:14px;background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .sheet .stat .lab{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 .sheet .stat .num{margin-top:6px;font-family:var(--fd);font-size:26px;font-weight:400;line-height:1;color:var(--ink)}
 .sheet .grid-stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sheet .chip{display:inline-block;margin:0 6px 6px 0;padding:5px 11px;border-radius:14px;font-size:12.5px;color:var(--ink-2);background:var(--floor);box-shadow:var(--in-sm)}
+.sheet .chip{display:inline-block;margin:0 6px 6px 0;padding:5px 11px;border-radius:14px;font-size:12.5px;color:var(--ink-2);background:var(--card);box-shadow:var(--low-sm)}
 .sheet a.link,.sheet .link{color:var(--acc-t);font-weight:600;text-decoration:none;cursor:pointer}
 .sheet span.link{padding:6px 0;margin:-6px 0}          /* место нажатия выше строки текста, вёрстка не сдвигается */
-.sheet .gico{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.sheet .gico{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .sheet .gico svg{width:19px;height:19px}
 .sheet .sico{display:inline-flex;width:18px;height:18px;color:var(--ink-2);vertical-align:-3px}
 .sheet .sico svg{width:18px;height:18px}
@@ -457,7 +462,7 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .esum>b small,.eq .s b small,.ex .sm b small,.eday b small{font-family:var(--f);font-size:13px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
 /* оборудование: строка-плашка, иконка вдавлена, как у услуг */
 .eq{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;column-gap:12px;align-items:center;width:100%;margin-top:12px;padding:12px 14px 12px 12px;border-radius:16px;text-align:left}
-.eq .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+.eq .ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .eq .ico svg{width:20px;height:20px}
 .eq .t{font-size:16px;font-weight:500;color:var(--ink)}
 .eq .s{font-size:12.5px;color:var(--ink-2);margin-top:3px}

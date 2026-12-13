@@ -223,7 +223,7 @@ const Отлив = (()=>{
     if(!all.length) return h+'<div class="empty-w up">За этот период работ нет</div>';
     const дни={}; all.forEach(w=>(дни[w.дата]=дни[w.дата]||[]).push(w));
     Object.keys(дни).sort((a,b)=>b.localeCompare(a)).forEach(d=>{ const list=дни[d], м=маржаИтог(list);
-      h+=`<section aria-label="${fmtDateFull(d)}"><div class="day in"><div><span class="cap">${fmtDateFull(d)}</span>
+      h+=`<section aria-label="${fmtDateFull(d)}"><div class="day up"><div><span class="cap">${fmtDateFull(d)}</span>
         <div class="c">${list.length} ${plural(list.length,'работа','работы','работ')}</div></div>
         <div class="r"><b>${руб(list.reduce((s,w)=>s+w.цена,0))}</b>${м?`<span class="${м.м<0?'warn':''}">маржа ${м.м<0?'−':''}${Math.round(Math.abs(м.м)).toLocaleString('ru-RU')} ₽</span>`:''}</div></div>
         ${list.map(карточкаРаботы).join('')}</section>`; });

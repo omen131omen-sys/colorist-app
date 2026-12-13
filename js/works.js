@@ -258,9 +258,9 @@ function нормыБлок(){
           <div class="sm ell" style="font-weight:600">${esc(n.название)}</div>
           <div class="xs muted ell">${фикс?money(n.цена)+' за работу':money1(n.цена)+'/'+ЕД[n.ед]}${n.накидка?` · +${n.накидка}% погрешность`:''}</div>
         </div>
-        ${фикс?'':`<input type="number" inputmode="numeric" value="${x.кол}" aria-label="${ЕД[n.ед]}"
-          style="flex:none;width:58px;padding:9px 4px;text-align:center"
-          onchange="_nw.нормы[${i}].кол=+this.value;drawNewWork()">`}
+        ${фикс?'':`<label class="gram"><input type="number" inputmode="numeric" value="${x.кол}" aria-label="Количество"
+          style="width:58px;padding:9px 4px"
+          onchange="_nw.нормы[${i}].кол=+this.value;drawNewWork()"><span>${ЕД[n.ед]}</span></label>`}
         <span class="mono" style="flex:none;width:62px;text-align:right">${money(с)}</span>
         <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="_nw.нормы.splice(${i},1);drawNewWork()">✕</span>
       </div>

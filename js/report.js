@@ -10,6 +10,14 @@ function setRepPeriod(p){ _repPeriod=p; document.getElementById('view').innerHTM
 function setRepMat(k){ _repMat=k; const y=window.scrollY; document.getElementById('view').innerHTML=renderReport(); window.scrollTo(0,y); }
 /* Период для заголовков блоков: «за ноябрь», «за ноябрь 2025», «за всё время» */
 function заПериод(p){ return p==='month' ? 'за '+monthLabel().toLowerCase() : 'за всё время'; }
+/* …и «в ноябре», «в ноябре 2025» — для «Загрузки» */
+const MONTHS_IN=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+function вПериод(p){
+  if(p!=='month') return 'за всё время';
+  const f=periodRange('month').from, г=+f.slice(0,4);
+  return 'в '+MONTHS_IN[+f.slice(5,7)-1]+(г!==new Date().getFullYear()?' '+г:'');
+}
+const ДНИ_НЕДЕЛИ=['пн','вт','ср','чт','пт','сб','вс'];
 function workHours(w){ const t = w.время || ((sById(w.услуга_id)||{}).время_мин) || 0; return t/60; }
 /* Верхний блок Отчёта — общий для обоих оформлений: считаем в одном месте, рисует каждое по-своему.
    Маржа — только у работ с себестоимостью (margCounted), и процент — от выручки этих же работ:
@@ -63,6 +71,16 @@ function топМатериалов(works, по='г', n=10){
   return Object.values(out).sort((x,y)=>y[а]-x[а] || y[б]-x[б] || x.название.localeCompare(y.название,'ru'))
     .slice(0,n).map(o=>({...o, г:округлиГ(o.г), руб:Math.round(o.руб)}));
 }
+/* Загрузка по дням недели, пн…вс: сколько работ и часов (workHours) пришлось на каждый день.
+   максимум — индекс дня с наибольшим числом работ (акцент на графике; равные — первый), нет работ — −1. */
+function загрузкаПоДням(works){
+  const дни=ДНИ_НЕДЕЛИ.map(()=>({работ:0, часов:0}));
+  works.forEach(w=>{ if(!w.дата) return; const i=(new Date(w.дата+'T00:00').getDay()+6)%7;
+    дни[i].работ++; дни[i].часов+=workHours(w); });
+  const максимум=дни.reduce((b,d,i)=>d.работ>(b<0?0:дни[b].работ)?i:b, -1);
+  дни.forEach(d=>d.часов=Math.round(d.часов*10)/10);
+  return {дни, максимум, часов:Math.round(works.reduce((s,w)=>s+workHours(w),0)*10)/10};
+}
 /* Выбранный месяц как 'ГГГГ-ММ' — для акцента в «Выручке по месяцам»; во «Всём времени» его нет */
 function выбранныйМесяц(p){ return p==='month' ? periodRange('month').from.slice(0,7) : null; }
 const числоРу=v=>Math.round(v).toLocaleString('ru-RU');
@@ -88,7 +106,7 @@ function renderReport(){
       <div><div class="lab">Прибыль</div><div class="num mono" style="color:${св.прибыль>=0?'var(--green)':'var(--red)'}">${минусом(св.прибыль)}${ед('₽')}</div></div>
       <div><div class="lab">Маржа</div>${св.маржа==null?'<div class="num mono muted">—</div>'
         :`<div class="num mono"${св.маржа<0?' style="color:var(--red)"':''}>${минусом(св.маржа)}${ед('₽ · '+String(св.маржаПроц).replace('-','−')+'%')}</div>`}
-        ${св.маржаС?`<div class="lab mfrom">по работам с ${fmtDay(св.маржаС)}</div>`:''}</div>
+        ${св.маржаС?`<div class="lab mfrom">по работам с&nbsp;${fmtDay(св.маржаС).replace(' ','&nbsp;')}</div>`:''}</div>
     </div>
     <div class="four">
       <div><div class="lab">Работ</div><div class="num mono">${св.работ}</div></div>
@@ -126,13 +144,22 @@ function renderReport(){
   const топ=топМатериалов(works, _repMat);
   if(топ.length){
     const поР=_repMat==='руб', max=Math.max(...топ.map(o=>поР?o.руб:o.г))||1;
-    h+=`<div class="section-title"><span>Материалы ${заПериод(_repPeriod)}</span><span class="mono" style="color:var(--ink)">${money(works.reduce((s,w)=>s+(w.себестоимость||0),0))}</span></div>
+    h+=`<div class="section-title"><span>Материалы ${заПериод(_repPeriod)}</span><span class="mono st-v">${money(works.reduce((s,w)=>s+(w.себестоимость||0),0))}</span></div>
       <div class="seg" style="margin-bottom:8px">${[['г','по граммам'],['руб','по деньгам']].map(([k,l])=>
         `<button class="${_repMat===k?'on':''}" onclick="setRepMat('${k}')">${l}</button>`).join('')}</div>
       <div class="card">${топ.map((o,i)=>{ const г=`${fmtG(o.г)} г`, р=money(o.руб);
         return `<div class="rmat${i?' sep':''}"><div class="row between" style="gap:10px"><span class="grow ell">${esc(o.название)}</span>
           <span class="sm muted nowrap"><b class="mono" style="color:var(--ink)">${поР?р:г}</b> · ${поР?г:р}</span></div>
           <div class="bar${o.оксид?' ox':''}" style="margin-top:7px"><i style="width:${Math.max(2,Math.round((поР?o.руб:o.г)/max*100))}%"></i></div></div>`; }).join('')}</div>`;
+  }
+
+  // Загрузка по дням недели: над столбиком часы, под днём число работ; самый загруженный по работам — брендом
+  if(works.length){
+    const з=загрузкаПоДням(works), maxH=Math.max(...з.дни.map(d=>d.часов))||1;
+    h+=`<div class="section-title"><span>Загрузка ${вПериод(_repPeriod)}</span><span class="mono st-v">${fmtG(з.часов)} ч</span></div>
+      <div class="card"><div class="mbars">${з.дни.map((d,i)=>`<div class="mbar${i===з.максимум?' cur':''}"><div class="mbar-v">${d.часов?fmtG(d.часов)+' ч':'—'}</div>
+          <div class="mbar-t"><i style="height:${d.часов?Math.max(6,Math.round(d.часов/maxH*100)):2}%;background:${i===з.максимум?'var(--brand)':'var(--brand-soft)'}"></i></div>
+          <div class="mbar-l">${ДНИ_НЕДЕЛИ[i]}</div><div class="mbar-p">${d.работ}</div></div>`).join('')}</div></div>`;
   }
 
   // По услугам

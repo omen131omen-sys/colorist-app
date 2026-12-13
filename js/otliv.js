@@ -244,7 +244,7 @@ const Отлив = (()=>{
     h+=`<div class="up mid hero2"><span class="cap">Выручка</span><b class="big">${руб(св.выручка)}</b>
       <div class="two"><div><span class="cap">Прибыль</span><b class="${св.прибыль<0?'warn':''}">${мин(св.прибыль)}</b></div>
         <div><span class="cap">Маржа</span>${св.маржа==null?'<b>—</b>'
-          :`<b class="${св.маржа<0?'warn':''}">${(св.маржа<0?'−':'')+Math.round(Math.abs(св.маржа)).toLocaleString('ru-RU')}<small>₽ · ${минус(св.маржаПроц)}%</small></b>`}${св.маржаС?`<span class="cap mfrom">по работам с ${fmtDay(св.маржаС)}</span>`:''}</div></div>
+          :`<b class="${св.маржа<0?'warn':''}">${(св.маржа<0?'−':'')+Math.round(Math.abs(св.маржа)).toLocaleString('ru-RU')}<small>₽ · ${минус(св.маржаПроц)}%</small></b>`}${св.маржаС?`<span class="cap mfrom">по работам с&nbsp;${fmtDay(св.маржаС).replace(' ','&nbsp;')}</span>`:''}</div></div>
       <div class="four"><div><span>Работ</span><b>${св.работ}</b></div><div><span>Часов</span><b>${св.часов.toLocaleString('ru-RU')}<small>ч</small></b></div>
         <div><span>Ср. чек</span><b>${руб(св.срЧек)}</b></div><div><span>В час</span><b>${Math.round(св.вЧас).toLocaleString('ru-RU')}<small>₽/ч</small></b></div></div></div>`;
     const поКат={}; exps.forEach(e=>поКат[e.категория]=(поКат[e.категория]||0)+(e.сумма||0));
@@ -266,6 +266,13 @@ const Отлив = (()=>{
         <div class="seg in seg-sm" role="group" aria-label="Материалы">${[['г','по граммам'],['руб','по деньгам']].map(([k,l])=>`<button type="button" data-rm="${k}" class="${_repMat===k?'up':''}" aria-pressed="${_repMat===k}">${l}</button>`).join('')}</div>
         <div class="rk up mats">${топ.map(o=>{ const г=`${fmtG(o.г)} г`, р=`${o.руб.toLocaleString('ru-RU')} ₽`;
           return `<div class="mrow${o.оксид?' ox':''}"><div class="l"><span class="n">${esc(o.название)}</span><span class="r"><b>${поР?р:г}</b> · ${поР?г:р}</span></div><div class="trk in"><i style="width:${Math.max(2,Math.round((поР?o.руб:o.г)/max*100))}%"></i></div></div>`; }).join('')}</div>`; }
+    // загрузка по дням недели (загрузкаПоДням, report.js): над столбиком часы, под днём число работ;
+    // день с наибольшим числом работ — акцентом
+    if(works.length){ const з=загрузкаПоДням(works), maxH=Math.max(...з.дни.map(d=>d.часов))||1, ч=v=>v?fmtG(v)+' ч':'—';
+      h+=`<div class="rt"><span class="cap">Загрузка ${вПериод(_repPeriod)}</span><b class="rtv">${fmtG(з.часов)}<small>ч</small></b></div><div class="mb up" role="img" aria-label="Загрузка по дням недели: ${з.дни.map((d,i)=>ДНИ_НЕДЕЛИ[i]+' '+d.работ+' '+plural(d.работ,'работа','работы','работ')+(d.часов?', '+ч(d.часов):'')).join('; ')}">
+        <div class="bars">${з.дни.map((d,i)=>`<div class="bar${i===з.максимум?' cur':''}"><span class="v">${ч(d.часов)}</span><span class="col" style="height:${d.часов?Math.max(4,Math.round(d.часов/maxH*100)):2}%"></span></div>`).join('')}</div>
+        <div class="base"></div><div class="lbl">${ДНИ_НЕДЕЛИ.map(d=>`<span>${d}</span>`).join('')}</div>
+        <div class="lbl pr">${з.дни.map(d=>`<span>${d.работ}</span>`).join('')}</div></div>`; }
     const bs={}; works.forEach(w=>{ const o=bs[w.услуга_назв]=bs[w.услуга_назв]||{n:0,rev:0,marg:0,mn:0,mRev:0}; o.n++; o.rev+=w.цена; if(margCounted(w)){ o.mn++; o.mRev+=w.цена; o.marg+=(w.маржа||0); } });
     const ks=Object.keys(bs);
     if(ks.length){ const byRev=[...ks].sort((a,b)=>bs[b].rev-bs[a].rev), часто=[...ks].sort((a,b)=>bs[b].n-bs[a].n)[0], maxR=bs[byRev[0]].rev||1;

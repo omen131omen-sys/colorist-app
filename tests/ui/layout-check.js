@@ -173,6 +173,10 @@ async (page) => {
       stockList: "_список=null; складСпискомSheet()",
       stockListSample: "_список=null; складСпискомSheet(); document.getElementById('sp_text').value=ОБРАЗЕЦ_СКЛАДА; спРазобрать()",
       stockListErrors: "_список=null; складСпискомSheet(); document.getElementById('sp_text').value='Хелен Сьюард Lumia 100мл 892р\\n6,2 ; 6.1 40гр ; 7.34;8.3 15 гр\\nLumai 9.1\\nEstel Essex 60 мл\\n7/1, 8.0\\nОксид 1,5%  3% 6 %\\nКислотная смывка шаг 1\\n9.12 20\\nкупить ещё!!!'; спРазобрать()",
+      // длинный список с ошибками всех видов (опечатка бренда, «Essex» у двух брендов, другая фасовка,
+      // минус в остатке, голые числа, шапка без оттенков): итог сверки в три-четыре части — на 375
+      // в «Отливе» «Будет создано» налезало на него, короткий образец этого не ловил
+      stockListLong: "_список=null; складСпискомSheet(); document.getElementById('sp_text').value='Helen Sevard Lumia 100 мл 892\\n6.2, 6.1 40, 7.34, 8.3 15, 9.1, 10.1\\nEstel Essex 60 мл 450\\n7.1, 8.1\\nKapous Essex 100 мл 350\\n7.1, 8.1\\nEssex 9.1\\nEstel Оксид 1000 мл 690\\n3%, 6%, 9%, 12%\\nEstel Оксид 150 мл 190 р\\n1,5%, 3 %\\nKapous 100 мл 350\\n6.6 -10, 6.7 500, 6.9 0, 6.7\\nSoColor 1000\\n0/00, 0.00, 1000, 7.1\\nМаска Ollin 500 мл 700\\nIgora Royal\\nLumia 100 мл\\n5.1\\nкупить ещё!!!'; спРазобрать()",
       materialNew: "editMaterial()",
       newWorkLong:"newWork(); document.getElementById('nw_formula').value='Кислотная смывка шаг 1 (30гр) + пигмент синий (2гр)'; parseFormula(); _nw.lines.forEach((l,i)=>{ if(!l.материал_id){ l.материал_id=DB.materials.find(m=>/шаг 1/.test(m.название)).id; } }); drawNewWork()",
       editMaterial: "editMaterial(DB.materials[0].id)", service: "svcSheet(DB.services[1].id)",

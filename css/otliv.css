@@ -263,7 +263,8 @@ header.top .o-date{order:-1}
 .sheet-foot{display:flex;gap:10px;flex:none;padding:14px 20px calc(16px + env(safe-area-inset-bottom));box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
 .sheet-foot .btn{flex:1;margin-top:0}
 /* внутри окна: блоки вдавлены в шторку, строки «название — значение» разделены врезанной чертой */
-.sheet .card{padding:6px 14px;margin-bottom:12px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+/* блоки данных в окнах — выпуклые, как карточки на Складе (решение 13.12): утопленными остаются только поля ввода */
+.sheet .card{padding:6px 14px;margin-bottom:12px;border-radius:14px;background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .sheet .card.tap{cursor:pointer;padding:12px 14px}
 .sheet .card.tap:active{transform:scale(.99)}
 .sheet .kv{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;padding:6px 0}
@@ -380,7 +381,7 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .sheet .searchbar svg{width:18px;height:18px;flex:none;color:var(--ink-2)}
 .sheet .sb-clear{padding:8px;font-size:16px;color:var(--ink-2);cursor:pointer}
 /* подробности работы — своя раскладка поверх той же шторки */
-.sheet .blk{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--floor);box-shadow:var(--in)}
+.sheet .blk{margin-top:12px;padding:10px 14px;border-radius:14px;background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .sheet .blk p{margin-top:6px;font-size:14px;line-height:1.4;color:var(--ink)}
 .sheet .blk .kv .k{color:var(--ink)}
 .sheet .blk .kv .k small{display:block;font-size:12px;color:var(--ink-2)}

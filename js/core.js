@@ -158,7 +158,7 @@ function openSheet(title, bodyHtml, footBtns){
   document.getElementById('sheet').classList.add('open');
   document.getElementById('fabWrap').style.display='none';
   // запись в истории: «назад» браузера или жест Android закрывает шторку, а не уводит из приложения
-  if(!_шторкаВИстории()) try{ history.pushState({шторка:1}, ''); }catch(e){}
+  _записьШторки();
 }
 function closeSheet(){
   document.getElementById('sheetBg').classList.remove('open');
@@ -167,20 +167,45 @@ function closeSheet(){
   // Закрыли крестиком или кнопкой — свою запись из истории убираем, иначе следующее «назад» ничего
   // бы не сделало. Не сразу: шторка часто закрывается и тут же открывается другая (приход → склад,
   // мастер → карточка), тогда запись остаётся ей.
-  setTimeout(()=>{ if(!шторкаОткрыта() && _шторкаВИстории()){ _историяИгнор=true; try{ history.back(); }catch(e){ _историяИгнор=false; } } }, 0);
+  setTimeout(_снятьЗаписьШторки, 0);
 }
 /* ---------- «Назад» и Esc ----------
    Открытая шторка — одна запись в истории ({шторка:1}). «Назад» снимает её: закрываем шторку
    (а открыто окно подтверждения — только его, шторка остаётся и снова получает запись). Без открытой
-   шторки «назад» — как было. Esc закрывает верхнее: окно подтверждения, затем шторку. */
-let _историяИгнор=false;
+   шторки «назад» — как было. Esc закрывает верхнее: окно подтверждения, затем шторку.
+   Операции с историей — по очереди. history.back() отрабатывает не сразу: до его popstate
+   history.state ещё {шторка:1}. Без очереди «закрыть — открыть — закрыть» за один ход давало два back()
+   и уход со страницы, а pushState до прихода popstate клал запись, которую back() тут же снимал.
+   Поэтому, пока ждём свой popstate (_ждёмНазад), новых back() не делаем, а pushState откладываем
+   до его прихода (_отложеннаяЗапись) — и тогда кладём, только если шторка к тому времени открыта. */
+let _ждёмНазад=false, _отложеннаяЗапись=false;
 function _шторкаВИстории(){ try{ return !!(history.state && history.state.шторка); }catch(e){ return false; } }
 function шторкаОткрыта(){ const s=document.getElementById('sheet'); return !!s && s.classList.contains('open'); }
 function подтверждениеОткрыто(){ const c=document.getElementById('confirmBg'); return !!c && c.classList.contains('open'); }
+function _записьШторки(){
+  if(_ждёмНазад){ _отложеннаяЗапись=true; return; }
+  if(!_шторкаВИстории()) try{ history.pushState({шторка:1}, ''); }catch(e){}
+}
+function _назадСвоё(){
+  _ждёмНазад=true;
+  try{ history.back(); }catch(e){ _ждёмНазад=false; }
+}
+function _снятьЗаписьШторки(){
+  if(_ждёмНазад) return;                       // запись уже снимается — второй back() увёл бы со страницы
+  if(!шторкаОткрыта() && _шторкаВИстории()) _назадСвоё();
+}
 if(typeof window!=='undefined' && window.addEventListener){
   window.addEventListener('popstate', ()=>{
-    if(_историяИгнор){ _историяИгнор=false; if(шторкаОткрыта() && !_шторкаВИстории()) try{ history.pushState({шторка:1}, ''); }catch(e){} return; }
-    if(подтверждениеОткрыто()){ closeConfirm(); if(шторкаОткрыта()) try{ history.pushState({шторка:1}, ''); }catch(e){} return; }
+    if(_ждёмНазад){
+      // пришёл popstate своего back(): теперь можно отложенное — запись для шторки, открытой за это время
+      _ждёмНазад=false; _отложеннаяЗапись=false;
+      if(шторкаОткрыта()) _записьШторки();
+      return;
+    }
+    // «вперёд» на запись закрытой шторки: шторку не открываем, запись сразу снимаем —
+    // иначе следующее «назад» ничего видимого не сделало бы
+    if(_шторкаВИстории() && !шторкаОткрыта()){ _назадСвоё(); return; }
+    if(подтверждениеОткрыто()){ closeConfirm(); if(шторкаОткрыта()) _записьШторки(); return; }
     if(шторкаОткрыта()) closeSheet();
   });
   window.addEventListener('keydown', e=>{

@@ -7,12 +7,11 @@ const vm = require('vm');
 
 const ЦЕХА = ['core', 'costing', 'store', 'parser', 'stock', 'order', 'services', 'works', 'expenses', 'report', 'settings', 'sync', 'otliv'];
 
-/* globals — что подставить в контекст до загрузки цехов: fetch с заготовленными ответами,
+/* globals — что подставить в контекст до загрузки цехов (поверх заглушек): fetch с заготовленными ответами,
    таймеры и т. п. (для обмена с сервером, см. sync-server.test.js). */
 function loadApp(db, globals = {}) {
   const mem = {};
   const ctx = vm.createContext({
-    ...globals,
     console,
     localStorage: {
       getItem: k => (k in mem ? mem[k] : null),
@@ -23,6 +22,7 @@ function loadApp(db, globals = {}) {
     navigator: {},
     location: { protocol: 'http:' },
     document: { getElementById: () => null, querySelectorAll: () => [] },
+    ...globals,                       // своё перекрывает заглушки: window и document для шторок и истории
   });
   for (const f of ЦЕХА) {
     const file = path.join(__dirname, '..', 'js', f + '.js');

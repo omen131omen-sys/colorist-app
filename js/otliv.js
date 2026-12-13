@@ -24,6 +24,20 @@ function отлив(){ return document.documentElement.dataset.skin==='otliv'; }
    Новый символ из этого блока в тексте — решить здесь: значок оставить или вписать в список. */
 const ЭМОДЗИ=/[\u{1F000}-\u{1FAFF}\u{2B00}-\u{2BFF}\u{25B6}\u{25C0}\u{2702}\u{2705}\u{270F}\u{2728}\u{26A0}\u{FE0F}\u{200D}]\s*/gu;
 function безЭмодзиТекст(s){ return String(s).replace(ЭМОДЗИ,''); }
+/* Длинное название, которое не влезло в две строки карточки: первая строка — начало целыми словами,
+   сколько влезет, вторая — «…» и конец, сколько влезет («Очень длинное» / «…1 для проверки»).
+   Названия одного склада чаще различаются концом («шаг 1» и «шаг 2», «номер 1» и «номер 2»):
+   обрезка с конца давала восемь одинаковых «Очень длинное…». Многоточие — только в начале второй
+   строки, первая не режется. влезает(текст) — помещается ли текст в одну строку (меряет вызывающий).
+   [первая, вторая]; ничего не выпало — вторая без многоточия. */
+function названиеВДвеСтроки(s, влезает){
+  const w=String(s).split(/\s+/).filter(Boolean);
+  if(w.length<2) return [w.join(' '), ''];
+  let i=1, j=w.length-1;                                // первая — w[0..i), вторая — w[j..)
+  while(i<w.length-1 && влезает(w.slice(0, i+1).join(' '))) i++;
+  while(j-1>=i && влезает('…'+w.slice(j-1).join(' '))) j--;
+  return [w.slice(0, i).join(' '), (j>i ? '…' : '')+w.slice(j).join(' ')];
+}
 /* выбор оформления из розовых настроек */
 function оформлениеSheet(){
   const тек=оформление();
@@ -118,8 +132,10 @@ const Отлив = (()=>{
     const f=доля(m), cls=нет(m)?'gone':мало(m)?'low':'', st=статус(m), n=имя(m), sub=подпись(m), номер=m.тип==='краска'&&_matCode(m) || m.тип==='оксид'&&_matPct(m);
     const порог=m.нетто_г&&m.мин_остаток_г>0&&m.мин_остаток_г<m.нетто_г ? (m.мин_остаток_г/m.нетто_г*100).toFixed(1) : null;
     const цена=gpr(m)>0 ? NF.format(gpr(m))+' ₽/г' : '';
+    // длинное название без номера — под стеклом на всю ширину карточки: рядом со стеклом его ширина ~80 px
+    const под=!номер && n.length>16;
     return `<button type="button" class="mc up ${cls}" data-mat="${m.id}" aria-label="${esc(sub)} ${esc(n)}, ${нет(m)?'нет':NF.format(m.остаток_г)+' г'}${st?', '+st:''}">
-      <span class="hd"><span class="glass" style="${vars(цвет(m))}" aria-hidden="true"></span>
+      <span class="hd${под?' wide':''}"><span class="glass" style="${vars(цвет(m))}" aria-hidden="true"></span>
         <span class="code${номер?'':' long'}"><span class="num">${esc(n)}</span>${sub?`<span class="nm">${esc(sub)}</span>`:''}</span></span>
       <span class="strand in" aria-hidden="true">${порог?`<b class="tick" style="left:${порог}%"></b>`:''}<i style="${vars(цвет(m))};width:${(f*100).toFixed(1)}%"></i></span>
       <span class="row"><span class="g">${нет(m)?'0':NF.format(m.остаток_г)}<small>г</small></span>${st?`<span class="st">${st}</span>`:цена?`<span class="st">${цена}</span>`:''}</span></button>`;
@@ -135,7 +151,24 @@ const Отлив = (()=>{
         <button class="x" type="button" id="oQx" ${_stockQuery?'':'hidden'} aria-label="Очистить поиск">✕</button></label>
       <div class="list" id="shelf" aria-live="polite"></div></div>`;
   }
-  function полкиСклада(){
+  function полкиСклада(){ полкиБезПодгонки(); вместитьНазвания(document.getElementById('shelf')); }
+  /* Название без номера — не больше двух строк (line-clamp). Не влезло — «начало» / «…конец»
+     (названиеВДвеСтроки), строки меряем по факту: ширина карточки и шрифт на телефонах разные.
+     Полное название — в data-full и в aria-label карточки. */
+  function вместитьНазвания(root){
+    if(!root) return;
+    root.querySelectorAll('.mc .code.long .num').forEach(el=>{
+      const full=el.dataset.full || (el.dataset.full=el.textContent);
+      el.textContent=full;
+      if(el.scrollHeight<=el.clientHeight+1) return;
+      const строка=parseFloat(getComputedStyle(el).lineHeight)||16;
+      const влезает=t=>{ el.textContent=t; return el.scrollHeight<=строка*1.5; };
+      const [a, b]=названиеВДвеСтроки(full, влезает);
+      el.replaceChildren(document.createTextNode(a), document.createElement('br'), document.createTextNode(b));
+      if(el.scrollHeight>el.clientHeight+1) el.textContent=full;   // не вышло (слово длиннее строки) — обрезка с конца, как раньше
+    });
+  }
+  function полкиБезПодгонки(){
     const box=document.getElementById('shelf'), rail=document.getElementById('rail'); if(!box) return;
     const q=_stockQuery.trim().toLowerCase();
     // пустой склад ведёт к делу, как в розовом: одной карточкой или всем списком из заметок
@@ -435,7 +468,9 @@ const Отлив = (()=>{
       if(b.getAttribute('aria-current')!=='page') прыжок(b); window.go(b.dataset.tab); });
     document.getElementById('rail').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const sec=document.getElementById('s-'+b.dataset.id); if(sec) window.scrollTo({top:sec.offsetTop-8,behavior:'smooth'}); });
     addEventListener('scroll',()=>{ if(отлив()&&TAB==='stock') отметь(); },{passive:true});
-    addEventListener('resize',()=>{ if(отлив()){ кольца(); докСтарт(); } });
+    addEventListener('resize',()=>{ if(отлив()){ кольца(); докСтарт(); вместитьНазвания(document.getElementById('shelf')); } });
+    // шрифт Onest грузится после первой отрисовки (font-display:swap) — названия меряем ещё раз
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if(отлив()) вместитьНазвания(document.getElementById('shelf')); });
     /* шестерёнка в «Отливе» — туда и обратно; в розовом как была */
     document.getElementById('gearBtn').onclick=()=>{ if(отлив() && TAB==='settings') window.go(доНастроек); else window.go('settings'); };
     /* окна приложения общие: в «Отливе» каждое открывается с начала и без эмодзи */

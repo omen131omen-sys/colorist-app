@@ -147,6 +147,13 @@ header.top .o-date{order:-1}
 .mc .code .num{font-family:var(--fd);font-size:19px;font-weight:400;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .code .nm{font-size:13px;font-weight:500;color:var(--ink);overflow:hidden;margin-top:2px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* длинное название — две строки, многоточие на второй: в одну строку 8 карточек были одинаковыми «Очень дли…» */
 .mc .code.long .num{font-family:var(--f);font-size:13.5px;font-weight:500;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* длинное название без номера (> 16 знаков) — под стеклом на всю ширину карточки, кегль меньше:
+   рядом со стеклом на 390 оставалось ~80 px и видно было «Очень длинное…»; бренд — рядом со стеклом */
+.mc .hd.wide{grid-template-areas:"g nm" "num num";row-gap:6px}
+.mc .hd.wide .glass{grid-area:g}
+.mc .hd.wide .code{display:contents}
+.mc .hd.wide .code .nm{grid-area:nm;margin-top:0}
+.mc .hd.wide .code .num{grid-area:num;font-size:12.5px;line-height:1.25}
 .mc .g{font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap}
 .mc .g small{font-size:12px;font-weight:400;color:var(--ink);margin-left:3px}
 .strand{position:relative;height:6px;border-radius:3px;overflow:hidden;background:var(--s)}

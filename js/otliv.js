@@ -237,12 +237,16 @@ const Отлив = (()=>{
   const kv=(k,v,cls='')=>`<div class="kv"><span class="k">${k}</span><b class="${cls}">${v}</b></div>`;
   function отчёт(){
     const works=DB.works.filter(w=>inPeriod(w.дата,_repPeriod)), exps=(DB.expenses||[]).filter(e=>inPeriod(e.дата,_repPeriod));
-    const rev=works.reduce((s,w)=>s+w.цена,0), spend=exps.reduce((s,e)=>s+(e.сумма||0),0), profit=rev-spend;
-    const hours=works.reduce((s,w)=>s+workHours(w),0);
+    const св=сводкаПериода(works, exps);   // report.js — те же числа, что в розовом
+    const мин=v=>(v<0?'−':'')+руб(Math.abs(v));
     let h=`<h1 class="sr">Отчёт</h1>`+период('report',_repPeriod);
-    h+=`<div class="rgrid up mid"><div><span class="cap">Выручка</span><b>${руб(rev)}</b></div><div><span class="cap">Расход</span><b>${руб(spend)}</b></div>
-      <div><span class="cap">Прибыль</span><b class="${profit<0?'warn':''}">${profit<0?'−':''}${руб(Math.abs(profit))}</b></div><div><span class="cap">Работ</span><b>${works.length}</b></div></div>`;
-    h+=`<div class="rk up">${kv('Средний чек',руб(works.length?rev/works.length:0))}${kv('Доход в час',руб(hours?rev/hours:0)+'<small>/ч</small>')}${kv('Часов отработано',(Math.round(hours*10)/10).toLocaleString('ru-RU')+'<small>ч</small>')}</div>`;
+    // верхний блок — по макету «Отчёт 2.0» (13.12); расход за период целиком — в категориях ниже
+    h+=`<div class="up mid hero2"><span class="cap">Выручка</span><b class="big">${руб(св.выручка)}</b>
+      <div class="two"><div><span class="cap">Прибыль</span><b class="${св.прибыль<0?'warn':''}">${мин(св.прибыль)}</b></div>
+        <div><span class="cap">Маржа</span>${св.маржа==null?'<b>—</b>'
+          :`<b class="${св.маржа<0?'warn':''}">${(св.маржа<0?'−':'')+Math.round(Math.abs(св.маржа)).toLocaleString('ru-RU')}<small>₽ · ${минус(св.маржаПроц)}%</small></b>`}</div></div>
+      <div class="four"><div><span>Работ</span><b>${св.работ}</b></div><div><span>Часов</span><b>${св.часов.toLocaleString('ru-RU')}<small>ч</small></b></div>
+        <div><span>Ср. чек</span><b>${руб(св.срЧек)}</b></div><div><span>В час</span><b>${Math.round(св.вЧас).toLocaleString('ru-RU')}<small>₽/ч</small></b></div></div></div>`;
     const поКат={}; exps.forEach(e=>поКат[e.категория]=(поКат[e.категория]||0)+(e.сумма||0));
     const кк=EXP_CAT_KEYS.filter(k=>поКат[k]).sort((a,b)=>поКат[b]-поКат[a]);
     if(кк.length) h+=`<div class="rt"><span class="cap">Расход по категориям</span></div><div class="rk up">${кк.map(k=>kv(EXP_CATS[k],руб(поКат[k]))).join('')}</div>`;

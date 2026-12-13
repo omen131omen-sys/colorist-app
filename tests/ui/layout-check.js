@@ -31,7 +31,7 @@ async (page) => {
     const out = [];
     // контейнеры с фоном или рамкой, внутри которых стоит текст: розовое, затем «Отлив»
     const BOX = '.card,.chip,.stat,.step-card,.btn,.badge,.sheet,.confirm,.toast,.iconbtn,.alert-chip,.seg,.kv,.sgroup,.srow,.orow,.pick,.tabbar,button,'
-      + '.mc,.sv,.wk,.day,.eq,.esum,.msum,.rgrid,.rk,.mb,.sg,.addsvc,.empty-w,.o-empty';
+      + '.mc,.sv,.wk,.day,.eq,.esum,.msum,.hero2,.hero2 b,.hero2 .num,.rk,.mb,.sg,.addsvc,.empty-w,.o-empty';
     const vis = el => { let r = el.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
       for (let p = el.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p);
         if (/(auto|hidden|scroll)/.test(cs.overflow + cs.overflowY + cs.overflowX)) { const b = p.getBoundingClientRect();

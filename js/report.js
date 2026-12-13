@@ -7,32 +7,52 @@ let _repPeriod='month';
 const MONTHS_SHORT=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 function setRepPeriod(p){ _repPeriod=p; document.getElementById('view').innerHTML=renderReport(); }
 function workHours(w){ const t = w.время || ((sById(w.услуга_id)||{}).время_мин) || 0; return t/60; }
+/* Верхний блок Отчёта — общий для обоих оформлений: считаем в одном месте, рисует каждое по-своему.
+   Маржа — только у работ с себестоимостью (margCounted), и процент — от выручки этих же работ:
+   работы до MARG_FROM без себестоимости иначе занизили бы процент своей выручкой.
+   Маржа (с работ) и прибыль (выручка − все траты) — разные метрики, см. docs/architecture.md. */
+function сводкаПериода(works, exps){
+  const выручка=works.reduce((s,w)=>s+w.цена,0);
+  const расход=exps.reduce((s,e)=>s+(e.сумма||0),0);
+  const сМаржой=works.filter(margCounted);
+  const маржа=сМаржой.length ? сМаржой.reduce((s,w)=>s+(w.маржа||0),0) : null;
+  const выручкаСМаржой=сМаржой.reduce((s,w)=>s+w.цена,0);
+  const часов=works.reduce((s,w)=>s+workHours(w),0);
+  return {выручка, расход, прибыль:выручка-расход, маржа,
+    маржаПроц: маржа!=null && выручкаСМаржой ? Math.round(маржа/выручкаСМаржой*100) : null,
+    работ:works.length, часов:Math.round(часов*10)/10,
+    срЧек: works.length ? выручка/works.length : 0, вЧас: часов ? выручка/часов : 0};
+}
+const числоРу=v=>Math.round(v).toLocaleString('ru-RU');
 function renderReport(){
   const works=DB.works.filter(w=>inPeriod(w.дата,_repPeriod));
   const exps=(DB.expenses||[]).filter(e=>inPeriod(e.дата,_repPeriod));
 
-  const rev=works.reduce((s,w)=>s+w.цена,0);
-  const spend=exps.reduce((s,e)=>s+(e.сумма||0),0);
-  const profit=rev-spend;
+  const св=сводкаПериода(works, exps);
   const margWorks=works.filter(margCounted);          // маржа только с MARG_FROM
-  const cost=margWorks.reduce((s,w)=>s+(w.себестоимость||0),0);
-  const hours=works.reduce((s,w)=>s+workHours(w),0);
 
   const seg=`<div class="seg" style="margin-bottom:${_repPeriod==='month'?'8px':'12px'}">${W_PERIODS.map(([k,l])=>
     `<button class="${_repPeriod===k?'on':''}" onclick="setRepPeriod('${k}')">${l}</button>`).join('')}</div>`
     + (_repPeriod==='month'?monthNav('renderReport'):'');
 
+  // Верхний блок — по макету «Отчёт 2.0» (13.12): выручка крупно, прибыль | маржа, строка средних.
+  // Расход за период целиком — в «Расход по категориям» ниже.
+  const ед=t=>`<small>${t}</small>`;
+  const минусом=v=>(v<0?'−':'')+числоРу(Math.abs(v));
   let h=seg;
-  h+=`<div class="grid-stat">
-    <div class="stat"><div class="lab">Выручка</div><div class="num mono">${money(rev)}</div></div>
-    <div class="stat"><div class="lab">Расход</div><div class="num mono">${money(spend)}</div></div>
-    <div class="stat"><div class="lab">Прибыль</div><div class="num mono" style="color:${profit>=0?'var(--green)':'var(--red)'}">${money(profit)}</div></div>
-    <div class="stat"><div class="lab">Работ</div><div class="num mono">${works.length}</div></div>
-  </div>`;
-  h+=`<div class="card" style="margin-top:4px">
-    <div class="kv"><span class="k">Средний чек</span><span class="v">${money(works.length?rev/works.length:0)}</span></div>
-    <div class="kv"><span class="k">Доход в час</span><span class="v">${money(hours?rev/hours:0)}/ч</span></div>
-    <div class="kv"><span class="k">Часов отработано</span><span class="v">${Math.round(hours*10)/10} ч</span></div>
+  h+=`<div class="stat hero2">
+    <div class="lab">Выручка</div><div class="num mono big">${числоРу(св.выручка)}${ед('₽')}</div>
+    <div class="two">
+      <div><div class="lab">Прибыль</div><div class="num mono" style="color:${св.прибыль>=0?'var(--green)':'var(--red)'}">${минусом(св.прибыль)}${ед('₽')}</div></div>
+      <div><div class="lab">Маржа</div>${св.маржа==null?'<div class="num mono muted">—</div>'
+        :`<div class="num mono"${св.маржа<0?' style="color:var(--red)"':''}>${минусом(св.маржа)}${ед('₽ · '+String(св.маржаПроц).replace('-','−')+'%')}</div>`}</div>
+    </div>
+    <div class="four">
+      <div><div class="lab">Работ</div><div class="num mono">${св.работ}</div></div>
+      <div><div class="lab">Часов</div><div class="num mono">${св.часов.toLocaleString('ru-RU')}${ед('ч')}</div></div>
+      <div><div class="lab">Ср. чек</div><div class="num mono">${числоРу(св.срЧек)}${ед('₽')}</div></div>
+      <div><div class="lab">В час</div><div class="num mono">${числоРу(св.вЧас)}${ед('₽/ч')}</div></div>
+    </div>
   </div>`;
 
   // Расход по категориям (за период)

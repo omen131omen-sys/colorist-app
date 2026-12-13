@@ -245,6 +245,16 @@ label.chk > span{font-size:13.5px; font-weight:600; color:var(--ink); line-heigh
 .stat .num{font-family:var(--font-ui);font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
 .stat .lab{text-transform:uppercase; letter-spacing:.05em; font-size:10.5px}
 .grid-stat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+/* Верхний блок Отчёта (макет «Отчёт 2.0», 13.12): выручка крупно, ниже прибыль | маржа, ниже строка средних */
+.hero2{margin-bottom:4px}
+.hero2 .num.big{font-size:34px;line-height:1.1}
+.hero2 .num small{font-size:12px;font-weight:600;color:var(--muted);margin-left:3px;letter-spacing:0}
+.hero2 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.hero2 .two>div+div{padding-left:12px;border-left:1px solid var(--line)}
+.hero2 .two .num{font-size:21px}
+.hero2 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.hero2 .four .num{font-size:16px;white-space:nowrap}
+.hero2 .four .num small{font-size:10.5px;margin-left:2px}
 .mbars{display:flex; align-items:flex-end; gap:7px; height:118px}
 .mbar{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%}
 .mbar-v{font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums}

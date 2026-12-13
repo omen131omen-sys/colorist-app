@@ -449,15 +449,20 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .ex .del:active{box-shadow:var(--in-sm)}
 .ex .del svg{width:18px;height:18px}
 
-/* ===== Отчёт: как в розовом — цифры периода, средние, расход по категориям, месяцы, услуги, итоги за всё время, внимание ===== */
-.rgrid{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border-radius:16px;overflow:hidden}
-.rgrid>div{padding:14px 16px}
-.rgrid>div:nth-child(2n){box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2)}
-.rgrid>div:nth-child(n+3){box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
-.rgrid>div:nth-child(4){box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2),inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
-.rgrid b{display:block;margin-top:6px;font-family:var(--fd);font-size:24px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink);white-space:nowrap}
-.rgrid b small,.rk b small,.rsv .r b small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
-.rgrid b.warn{font-family:var(--f);font-weight:700}
+/* ===== Отчёт: верхний блок по макету «Отчёт 2.0» (13.12) — выручка крупно, прибыль | маржа, строка средних;
+   ниже как в розовом — расход по категориям, месяцы, услуги, итоги за всё время, внимание ===== */
+.hero2{margin-top:14px;padding:14px 16px 12px;border-radius:16px}
+.hero2 .big{display:block;margin-top:6px;font-family:var(--fd);font-size:40px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.hero2 b small{font-family:var(--f);font-size:13px;color:var(--ink-2);margin-left:3px;letter-spacing:0;font-weight:600}
+.hero2 .two{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;padding-top:12px;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.hero2 .two>div+div{padding-left:14px;box-shadow:inset 1px 0 0 var(--gr1),inset 2px 0 0 var(--gr2)}
+.hero2 .two b{display:block;margin-top:5px;font-family:var(--fd);font-size:24px;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--ink)}
+.hero2 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:0 8px;margin-top:14px;padding-top:12px;box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
+.hero2 .four span{display:block;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.hero2 .four b{display:block;margin-top:5px;font-family:var(--fd);font-size:18px;font-weight:400;line-height:1;color:var(--ink);white-space:nowrap}
+.hero2 .four b small{font-size:11px;margin-left:2px}
+.hero2 b.warn{font-family:var(--f);font-weight:700}
+.rk b small,.rsv .r b small{font-family:var(--f);font-size:12px;color:var(--ink-2);margin-left:3px;letter-spacing:0}
 .rt{display:flex;justify-content:space-between;align-items:baseline;margin:28px 4px 0}
 .rk{margin-top:10px;padding:4px 16px;border-radius:16px}
 .rk .kv{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -494,7 +499,7 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 
 /* ===== Цвет по смыслу (12.12): коралл — только «плохо»: к заказу, мало, закончилась, маржа ниже нормы и в минус ===== */
 .day .r span.warn{font-weight:600}
-.order,.day .r span.warn,.gh .low,.mc.low .st,.mc.gone .st,.wk .ft b.warn,.sh .kv b.warn,.rgrid b.warn,.rk .kv b.warn,.rsv .r span.warn{color:var(--warn)}
+.order,.day .r span.warn,.gh .low,.mc.low .st,.mc.gone .st,.wk .ft b.warn,.sh .kv b.warn,.hero2 b.warn,.rk .kv b.warn,.rsv .r span.warn{color:var(--warn)}
 /* фирменный акцент активного — морское стекло (выбран 12.12): выбранная вкладка, выбранный период, главные кнопки */
 .dock .puck,.dock button[aria-current="page"] .lb,.seg button.up{color:var(--acc-t)}
 .addsvc{background:var(--acc);color:var(--on-acc);box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -4px var(--acc)}

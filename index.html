@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#a9857b">
+<!-- строка состояния — цветом оформления ещё до первой отрисовки: скрипты в конце страницы, а iOS берёт
+     цвет сразу. Те же цвета — ЦВЕТ_ПАНЕЛИ в js/otliv.js (тест otliv.test.js сверяет) -->
+<script>try{var c={light:'#FFFFFF',dark:'#1B1C1F'}[localStorage.getItem('colorist_skin')];if(c)document.querySelector('meta[name=theme-color]').content=c;}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="icon180.png?v=3">
 <link rel="apple-touch-icon" href="icon180.png?v=3">

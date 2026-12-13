@@ -55,3 +55,16 @@ test('длинное название в две строки: начало це�
   assert.deepEqual(две('Кислотная смывка шаг 1', 16), ['Кислотная смывка', 'шаг 1']);
   assert.deepEqual(две('Суперсложноеоднословное', 10), ['Суперсложноеоднословное', '']);
 });
+
+/* Строка состояния iPhone: цвет ставят двое — скрипт в <head> (до первой отрисовки) и Отлив.применить
+   (при запуске и смене оформления). Разойдутся — при запуске строка мигнёт другим цветом. */
+test('цвет строки состояния: в <head> и в ЦВЕТ_ПАНЕЛИ одинаковый; светлое — белым', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'js', 'otliv.js'), 'utf8');
+  const цвет = (s, k) => (s.match(new RegExp(k + ":'(#[0-9A-Fa-f]{6})'")) || [])[1];
+  const панель = js.match(/const ЦВЕТ_ПАНЕЛИ=\{[^}]*\}/)[0];
+  const голова = html.match(/<script>try\{var c=\{[^}]*\}/)[0];
+  assert.equal(цвет(панель, 'light'), '#FFFFFF');
+  for (const k of ['light', 'dark']) assert.equal(цвет(голова, k), цвет(панель, k), k);
+});

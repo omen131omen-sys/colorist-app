@@ -421,7 +421,9 @@ const Отлив = (()=>{
     const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ const t=безЭмодзиТекст(n.nodeValue); if(t!==n.nodeValue) n.nodeValue=t; } }
 
   /* ---------- применить оформление ---------- */
-  const ЦВЕТ_ПАНЕЛИ={pink:'#a9857b', light:'#F6F4F0', dark:'#2B2D31'};
+  /* строка состояния iPhone: светлое — белым (#F6F4F0 iOS показывала серым), тёмное — темнее фона, как
+     край экрана. Те же цвета — во встроенном скрипте в <head> index.html: он красит ещё до первой отрисовки */
+  const ЦВЕТ_ПАНЕЛИ={pink:'#a9857b', light:'#FFFFFF', dark:'#1B1C1F'};
   function применить(k, перерисовать=true){
     if(!ОФОРМЛЕНИЯ[k]) k='pink';
     localStorage.setItem(SKIN_KEY,k);

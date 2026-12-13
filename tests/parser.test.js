@@ -183,3 +183,14 @@ test('новый материал из строки прихода: назван
   assert.deepEqual(н('Igora 6.0 2 уп 1480 ₽'), { название: 'Igora 6.0', бренд: 'Igora', тип: 'краска', цена: 740 });
   assert.deepEqual(н('Оксид Капус 9% 1 шт'), { название: 'Оксид Капус 9%', бренд: 'Kapous', тип: 'оксид', цена: null });
 });
+
+test('процент без такого оксида на складе не уходит к краске по слову бренда («Igora 9%» при «Краска Igora 12.0»)', () => {
+  const a = loadApp(emptyDB({ materials: [...MATERIALS, mat('ig12', 'Schwarzkopf', 'Краска Igora 12.0', 'краска', 56, 747)] }));
+  const [l] = a.run('parseFormulaText("Igora 9% (60)", DB.materials)');
+  assert.equal(l.материал_id, null, 'краска не подставляется');
+  assert.equal(l.кандидаты, null);
+  assert.equal(l.граммы, 60);
+  // а оксид с таким процентом — находится, бренд уточняет
+  const [o] = a.run('parseFormulaText("Londa 6% (45)", DB.materials)');
+  assert.equal(o.материал_id, 'ox6l');
+});

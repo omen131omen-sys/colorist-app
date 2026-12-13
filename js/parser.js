@@ -48,8 +48,10 @@ function matchMaterial(norm, mats, used){
     const cm=norm.match(/(\d{1,2}\.\d{1,2})/);
     if(cm) cand=mats.filter(m=>m.тип==='краска' && _matCode(m)===cm[1]);
   }
-  // по типу ничего не нашлось («бонд», а уходов на складе нет) — пробуем по словам
-  if(!cand.length && ищем.length) cand=byTokens(mats);
+  // по типу ничего не нашлось («бонд», а уходов на складе нет) — пробуем по словам.
+  // Но процент в строке — это оксид: «Igora 9%» без такого оксида на складе не должен уходить
+  // к краске «Igora 12.0» по слову бренда (списались бы 60 г краски вместо оксида, тихо).
+  if(!cand.length && ищем.length) cand=byTokens(pm ? mats.filter(m=>m.тип==='оксид') : mats);
   // сужаем по подсказкам («вв 6.2», «лонда 6%», «би хеир»)
   if(cand.length>1 && ищем.length){
     const hit=byTokens(cand);

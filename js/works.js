@@ -168,7 +168,8 @@ function parseFormula(){
   const lines=parseFormulaText(text, DB.materials);
   if(!lines.length) return toast('Не удалось распознать формулу');
   _nw.lines=lines; drawNewWork();
-  const bad=lines.filter(l=>!l.материал_id).length;
+  // «распознана ✓» — только когда у каждой строки есть материал и граммы больше нуля
+  const bad=lines.filter(строкаФормулыНеГотова).length;
   toast(bad? `Распознано, уточните ${bad} ${plural(bad,'строку','строки','строк')}` : 'Формула распознана ✓');
 }
 function drawNewWork(){
@@ -182,8 +183,10 @@ function drawNewWork(){
     const чуж=!ln.материал_id && !!ln.бренд;
     const amb=!ln.материал_id && !чуж && ln.кандидаты && ln.кандидаты.length;
     const bad=!ln.материал_id && !amb;
+    // материал есть, а граммов нет (или минус) — строка тоже не готова: проведётся с 0 г
+    const гОш=m ? строкаФормулыНеГотова(ln) : (ln.граммы<0 ? 'не может быть меньше нуля' : '');
     const style = amb ? 'border-color:var(--amber-line);background:var(--amber-soft)'
-                : bad ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
+                : (bad||гОш) ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
     const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(ln)}</span>`
                 : amb ? '<span style="color:var(--amber)">найдено несколько — выберите серию</span>'
                 : bad ? '<span style="color:var(--red)">не распознано — выберите</span>' : '';
@@ -196,7 +199,8 @@ function drawNewWork(){
         <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn?' style="border-color:var(--red)"':''}
           onchange="_nw.lines[${i}].граммы=+this.value;recalcNw()"><span>г</span></label>
         <div class="xs grow" style="${warn?'color:var(--red)':''}">${
-          warn?`⚠ не хватает ${fmtG(ln.граммы-availFor(ln.материал_id))} г (есть ${fmtG(availFor(ln.материал_id))} г) — остаток уйдёт в 0`
+          гОш?`<span class="fld-st" style="margin:0">${гОш}</span>`
+          :warn?`⚠ не хватает ${fmtG(ln.граммы-availFor(ln.материал_id))} г (есть ${fmtG(availFor(ln.материал_id))} г) — остаток уйдёт в 0`
           :m?`<span class="muted">остаток ${fmtG(m.остаток_г)} г · ${money1(цг)}/г<br>строка <b style="color:var(--ink)">${money(ln.граммы*цг)}</b></span>`:''}</div>
         <span class="iconbtn" onclick="_nw.lines.splice(${i},1);drawNewWork()" aria-label="Убрать строку">✕</span>
       </div>

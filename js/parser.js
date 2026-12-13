@@ -82,23 +82,43 @@ function чужойБрендВСтроке(слова, m, mats, hay){
   }
   return null;
 }
+/* Номер через слэш или дефис — как пишут Estel и Igora: «7/1», «7-1» → 7.1. Так же разбирает
+   «Завести склад списком» (_строкаСклада): одна запись номера понимается везде одинаково. */
+const _номерЧерез=s=>s.replace(/(^|[^\d.,\/-])(\d{1,2})[\/-](\d{1,2})(?![\d\/]|[.,-]\d)/g,'$1$2.$3');
 function parseFormulaText(text, mats){
   const chunks=(text||'').split(/[+\n;]+/).map(s=>s.trim()).filter(Boolean);
   const lines=[];
   chunks.forEach(ch=>{
-    const norm=ch.toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
+    const norm=_номерЧерез(ch.toLowerCase().replace(/(\d),(\d)/g,'$1.$2'));
+    // граммы: «30 гр», «30 г.», «30 грамм(ов)», «30g», «30 мл»; число в скобках после материала —
+    // граммы и без единицы: «7/1 (30)» (так пишет DIKIDI); иначе — число в конце строки
     let grams=null;
-    const gm=norm.match(/(\d+(?:\.\d+)?)\s*(?:гр|г|g|мл|ml)(?![а-яёa-z])/i);
+    const gm=norm.match(/(\d+(?:\.\d+)?)\s*(?:грамм[а-яё]*|гр|г|g|мл|ml)(?![а-яёa-z])/i);
     if(gm) grams=parseFloat(gm[1]);
-    let bn=null;
-    if(grams==null){ bn=norm.match(/(\d+(?:\.\d+)?)\s*$/); if(bn) grams=parseFloat(bn[1]); }
+    let sk=null, bn=null;
+    if(grams==null){ sk=norm.match(/\(\s*(\d+(?:\.\d+)?)\s*\)/); if(sk) grams=parseFloat(sk[1]); }
+    // число в конце — граммы, если это не сам номер оттенка: «SoColor 9.0» без граммов — 0 г, а не 9
+    if(grams==null){
+      bn=norm.match(/(\d+(?:\.\d+)?)\s*$/);
+      const код=norm.match(/\d{1,2}\.\d{1,2}/);
+      if(bn && код && код.index===bn.index) bn=null;
+      if(bn) grams=parseFloat(bn[1]);
+    }
     const pm=norm.match(/(\d+(?:\.\d+)?)\s*%/);
-    const r=matchMaterial(norm, mats, [gm&&gm[0], pm&&pm[0], bn&&bn[0]]);
+    const r=matchMaterial(norm, mats, [gm&&gm[0], pm&&pm[0], sk&&sk[0], bn&&bn[0]]);
     if(grams!=null || r.id || r.кандидаты){
       lines.push({материал_id:r.id, граммы:grams||0, raw:ch, кандидаты:r.кандидаты, бренд:r.бренд});
     }
   });
   return lines;
+}
+/* Чего не хватает строке расхода, чтобы провести работу: '' — готова. Граммы 0 — не «распознано»:
+   «грамм» раньше не читался, строки были зелёными, и работа проводилась с 0 г. */
+function строкаФормулыНеГотова(l){
+  if(!l.материал_id) return 'материал';
+  if(l.граммы<0) return 'не может быть меньше нуля';
+  if(!(l.граммы>0)) return 'нет граммов';
+  return '';
 }
 /* ==================== ФОРМУЛА ГОЛОСОМ ====================
    Диктовка (микрофон клавиатуры iPhone или распознавание в браузере) → текст формулы в том виде,

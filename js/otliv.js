@@ -172,11 +172,11 @@ const Отлив = (()=>{
     const box=document.getElementById('shelf'), rail=document.getElementById('rail'); if(!box) return;
     const q=_stockQuery.trim().toLowerCase();
     // пустой склад ведёт к делу, как в розовом: одной карточкой или всем списком из заметок
-    if(!DB.materials.length){ const ждём=учётЖдётСервера(); box.innerHTML=`<div class="o-empty in">Склад пуст${ждём?`<p class="cap">${ждём}</p>`:''}<div class="acts">
+    if(!DB.materials.length){ const ждём=учётЖдётСервера(); box.innerHTML=`<div class="o-empty up">Склад пуст${ждём?`<p class="cap">${ждём}</p>`:''}<div class="acts">
       <button type="button" class="up" onclick="editMaterial()">Добавить материал</button>
       <button type="button" class="acc" onclick="складСпискомSheet()">Завести списком</button></div></div>`; rail.hidden=true; return; }
     if(q){ const list=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q))); rail.hidden=true;
-      box.innerHTML=list.length ? `<p class="found">Найдено: ${list.length}</p><div class="grid">${list.map(карточка).join('')}</div>` : '<div class="o-empty in">Ничего не нашлось</div>'; return; }
+      box.innerHTML=list.length ? `<p class="found">Найдено: ${list.length}</p><div class="grid">${list.map(карточка).join('')}</div>` : '<div class="o-empty up">Ничего не нашлось</div>'; return; }
     let h='', П=[];
     for(const g of БЛОКИ){
       const items=DB.materials.filter(m=>m.тип===g.k); if(!items.length) continue;
@@ -198,7 +198,7 @@ const Отлив = (()=>{
   function услуги(){
     return `<h1 class="sr">Услуги</h1><div class="gh" role="heading" aria-level="2" style="cursor:default"><span class="t">Прайс-лист</span><span class="n">${DB.services.length}</span></div>
       <div class="svc-list">${DB.services.length ? DB.services.map(s=>`<button type="button" class="sv up" data-svc="${s.id}"><span class="ico" aria-hidden="true">${svcSvg(s)}</span>
-        <span class="nm">${esc(s.название)}</span><span class="pr"><b>${цена(s)}</b></span></button>`).join('') : '<div class="o-empty in">Услуг пока нет</div>'}</div>`;
+        <span class="nm">${esc(s.название)}</span><span class="pr"><b>${цена(s)}</b></span></button>`).join('') : '<div class="o-empty up">Услуг пока нет</div>'}</div>`;
   }
   /* рисунки иконок услуг сдвинуты в своей сетке 24×24 — ставим каждую по центру контура; мерить можно только на видимом экране */
   function центрИконок(){ document.querySelectorAll('.sv .ico svg:not([data-c])').forEach(s=>{ const b=s.getBBox(); if(!b.width) return;
@@ -220,7 +220,7 @@ const Отлив = (()=>{
     const выр=all.reduce((s,w)=>s+w.цена,0), мг=маржаИтог(all);
     let h=`<h1 class="sr">Работы</h1>`+период('works',_wPeriod);
     h+=`<div class="msum up mid"><div><span class="cap">Выручка</span><b>${руб(выр)}</b></div><div><span class="cap">Маржа</span><b>${мг?(мг.м<0?'−':'')+руб(Math.abs(мг.м)):'—'}</b></div></div>`;
-    if(!all.length) return h+'<div class="empty-w in">За этот период работ нет</div>';
+    if(!all.length) return h+'<div class="empty-w up">За этот период работ нет</div>';
     const дни={}; all.forEach(w=>(дни[w.дата]=дни[w.дата]||[]).push(w));
     Object.keys(дни).sort((a,b)=>b.localeCompare(a)).forEach(d=>{ const list=дни[d], м=маржаИтог(list);
       h+=`<section aria-label="${fmtDateFull(d)}"><div class="day in"><div><span class="cap">${fmtDateFull(d)}</span>
@@ -258,7 +258,7 @@ const Отлив = (()=>{
     h+=`<div class="esum up mid"><span class="cap">Расход за период</span><b>${руб(итог)}</b></div>`;
     h+=`<button type="button" class="eq up" data-eq><span class="ico" aria-hidden="true">${КЛЮЧ}</span>
       <span style="min-width:0"><div class="t">Оборудование</div><div class="s">${обор.length} ${plural(обор.length,'позиция','позиции','позиций')} · вложено <b>${руб(equipTotal())}</b></div></span>${ВПРАВО}</button>`;
-    if(!list.length) return h+'<div class="empty-w in">За этот период трат нет</div>';
+    if(!list.length) return h+'<div class="empty-w up">За этот период трат нет</div>';
     const дни={}; list.forEach(e=>(дни[e.дата]=дни[e.дата]||[]).push(e));
     Object.keys(дни).sort((a,b)=>b.localeCompare(a)).forEach(d=>{ const it=дни[d];
       h+=`<section aria-label="${fmtDateFull(d)}"><div class="eday"><span class="cap">${fmtDateFull(d)}</span><b>${руб(it.reduce((s,e)=>s+e.сумма,0))}</b></div>
@@ -317,7 +317,7 @@ const Отлив = (()=>{
         return `<div class="rsv up"><div class="row1"><span style="min-width:0"><div class="t">${esc(k)}</div><div class="s">${o.n} ${plural(o.n,'работа','работы','работ')} · ср. чек ${money(o.rev/o.n)}</div></span>
           <span class="r"><b>${руб(o.rev)}</b>${o.mn?`<span class="${плохо?'warn':''}">маржа ${минус(rp)} %</span>`:''}</span></div>
           <div class="trk in"><i style="width:${Math.max(4,Math.round(o.rev/maxR*100))}%"></i></div></div>`; }).join('');
-    } else h+='<div class="empty-w in">За период работ нет</div>';
+    } else h+='<div class="empty-w up">За период работ нет</div>';
     const allRev=DB.works.reduce((s,w)=>s+w.цена,0), allSp=(DB.expenses||[]).reduce((s,e)=>s+(e.сумма||0),0);
     const matSp=(DB.expenses||[]).filter(e=>e.категория==='материалы').reduce((s,e)=>s+e.сумма,0);
     const склад=DB.materials.reduce((s,m)=>s+m.остаток_г*gpr(m),0);

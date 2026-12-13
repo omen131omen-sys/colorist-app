@@ -426,7 +426,9 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .sg{margin-top:16px;padding:2px 0;border-radius:16px}
 .srow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px 10px 12px;text-align:left}
 .srow+.srow{box-shadow:inset 0 1px 0 var(--gr1),inset 0 2px 0 var(--gr2)}
-.srow .ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--dimple-bg);box-shadow:var(--dimple)}
+/* кружок иконки — выпуклый, как карточки (решение 13.12): вдавленная лунка с тенью сверху-слева сдвигала
+   видимый центр, и иконка казалась смещённой, хотя геометрически стояла ровно */
+.srow .ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low)}
 .srow .ico svg{width:19px;height:19px}
 .srow .t{flex:1;min-width:0;font-size:15.5px;font-weight:500;color:var(--ink)}
 .srow .v{max-width:48%;font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

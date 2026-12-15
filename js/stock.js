@@ -48,12 +48,8 @@ function renderStock(){
 }
 /* Группы Склада по порядку. По нему же sortMats ставит типы в общих списках. */
 const ГРУППЫ_СКЛАДА = [
-  {k:'краска', ic:'🎨', title:'Краска'},
-  {k:'оксид', ic:'🧪', title:'Оксид / активатор'},
-  {k:'пудра', ic:'✨', title:'Порошок'},
-  {k:'смывка', ic:'🧴', title:'Смывка'},
-  {k:'уход', ic:'💆', title:'Уход'},
-];
+  {k:'краска', ic:'🎨'}, {k:'оксид', ic:'🧪'}, {k:'пудра', ic:'✨'}, {k:'смывка', ic:'🧴'}, {k:'уход', ic:'💆'}, {k:'химия', ic:'🌀'},
+].map(g=>({...g, title:TYPE[g.k]}));
 /* Порядок на складе. Сначала тип — как группы Склада, неизвестный тип в конце: в общем списке
    (выпадашка материала, поиск) иначе «Оксид 1.5%» по коду «1.5» вставал к краскам первого уровня.
    Внутри типа краски — как в палитре: уровень от светлого к тёмному (10→1), корректоры 0.xx
@@ -65,11 +61,11 @@ function sortMats(list){
     const ta=_типПоряд(a.тип), tb=_типПоряд(b.тип);
     if(ta!==tb) return ta-tb;
     if(a.тип==='оксид' && b.тип==='оксид'){
-      const pa=parseFloat(_matPct(a)), pb=parseFloat(_matPct(b));
+      const pa=parseFloat(процентМатериала(a)), pb=parseFloat(процентМатериала(b));
       if(isFinite(pa) && isFinite(pb) && pa!==pb) return pa-pb;
       return a.название.localeCompare(b.название,'ru');
     }
-    const ca=_matCode(a), cb=_matCode(b);
+    const ca=номерМатериала(a), cb=номерМатериала(b);
     if(ca && cb){
       // уровень 7N — 7, как у 7.1; у BBC18 уровня нет — ниже всех уровней (раньше '7N'.split дал бы NaN)
       const na=частиНомера(ca), nb=частиНомера(cb);
@@ -86,7 +82,7 @@ function sortMats(list){
 function renderStockBody(){
   const q=_stockQuery.trim().toLowerCase();
   if(q){
-    const mm=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+TYPE[m.тип]).toLowerCase().includes(q)));
+    const mm=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q)));
     if(!mm.length) return `<div class="empty"><div class="em">🔍</div><div class="sm">Ничего не найдено по «${esc(_stockQuery)}»</div></div>`;
     return `<div class="sm muted" style="margin:2px 2px 8px">Найдено: ${mm.length}</div><div class="mgrid">${mm.map(matCardHtml).join('')}</div>`;
   }
@@ -678,7 +674,7 @@ function editMaterial(id, з){
 /* На этикетке пишут мл, работаем в граммах. Плотность НЕ равна 1:
    замер по тюбику краски — 108 г брутто − 15 г тара = 93 г на заявленные 100 мл (0.93).
    Подставляем прикидку по типу; если взвесила — вписывает своё, оно в приоритете. */
-const DENSITY={краска:0.93, оксид:1.05, смывка:1, уход:1, пудра:1};
+const DENSITY={краска:0.93, оксид:1.05, смывка:1, уход:1, пудра:1, химия:1};
 function autoNet(el){
   const net=document.getElementById('f_net'); if(!net) return;
   if(net.value && net.dataset.auto!=='1') return;   // введённое вручную не трогаем

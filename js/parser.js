@@ -112,6 +112,19 @@ function чужойБрендВСтроке(слова, cands, mats, hay){
    одинаково. Имя — с тех пор, когда понимали только слэш и дефис. кромеДат — для «Завести списком»:
    «Склад 05.12» — дата (её узнаёт _ДАТА по нулю впереди), а не оттенок 5.12. */
 const _номерЧерез=(s, кромеДат)=>String(s).replace(_НОМЕР_В_ТЕКСТЕ, x=>(кромеДат && _ДАТА.test(x)) ? x : (канонНомер(x)||x));
+/* «7G» — номер (Goldwell Topchic 7G, Matrix 7G) или 7 граммов латинской g? Номер, если другого номера в строке
+   нет и есть другое число — граммы («7G (30 гр)», «7G 30г», «7G 30») или такой номер есть у краски склада
+   («Topchic 7G» без граммов). Иначе граммы: «6.2 5g», «30g». Раньше граммы искались первыми и забирали сам
+   номер: «7G (30 гр)» давало 7 г и не находило краску. Возвращает {без} — строку, где номер закрыт пробелами
+   той же длины (в ней ищем граммы, проценты и число в конце), или null. */
+function _номерНаG(s, mats){
+  const все=[...s.matchAll(/(?<![\d.,\/@~-])(\d{1,2})g(?![a-zа-яё\d@])/gi)].filter(m=>+m[1]<=12);
+  if(все.length!==1) return null;
+  const m=все[0], без=s.slice(0, m.index)+' '.repeat(m[0].length)+s.slice(m.index+m[0].length);
+  if(найтиНомер(без)) return null;
+  const код=канонНомер(m[0]);
+  return /\d/.test(без) || (mats||[]).some(x=>x.тип==='краска' && _matCode(x)===код) ? {без} : null;
+}
 function parseFormulaText(text, mats){
   const chunks=(text||'').split(/[+\n;]+/).map(s=>s.trim()).filter(Boolean);
   const lines=[];
@@ -119,19 +132,21 @@ function parseFormulaText(text, mats){
     const norm=_номерЧерез(ch.toLowerCase().replace(/(\d),(\d)/g,'$1.$2'));
     // граммы: «30 гр», «30 г.», «30 грамм(ов)», «30g», «30 мл»; число в скобках после материала —
     // граммы и без единицы: «7/1 (30)» (так пишет DIKIDI); иначе — число в конце строки
+    // номер на g («7G») сначала закрываем — граммы, проценты и число в конце ищем без него
+    const g=_номерНаG(norm, mats), поиск=g ? g.без : norm;
     let grams=null;
-    const gm=norm.match(/(\d+(?:\.\d+)?)\s*(?:грамм[а-яё]*|гр|г|g|мл|ml)(?![а-яёa-z])/i);
+    const gm=поиск.match(/(\d+(?:\.\d+)?)\s*(?:грамм[а-яё]*|гр|г|g|мл|ml)(?![а-яёa-z])/i);
     if(gm) grams=parseFloat(gm[1]);
     let sk=null, bn=null;
-    if(grams==null){ sk=norm.match(/\(\s*(\d+(?:\.\d+)?)\s*\)/); if(sk) grams=parseFloat(sk[1]); }
+    if(grams==null){ sk=поиск.match(/\(\s*(\d+(?:\.\d+)?)\s*\)/); if(sk) grams=parseFloat(sk[1]); }
     // число в конце — граммы, если это не сам номер оттенка: «SoColor 9.0» без граммов — 0 г, а не 9
     if(grams==null){
-      bn=norm.match(/(\d+(?:\.\d+)?)\s*$/);
-      const код=найтиНомер(norm);
+      bn=поиск.match(/(\d+(?:\.\d+)?)\s*$/);
+      const код=найтиНомер(поиск);
       if(bn && код && код.i===bn.index) bn=null;
       if(bn) grams=parseFloat(bn[1]);
     }
-    const pm=norm.match(/(\d+(?:\.\d+)?)\s*(%|vol(?![a-z]))/);
+    const pm=поиск.match(/(\d+(?:\.\d+)?)\s*(%|vol(?![a-z]))/);
     const r=matchMaterial(norm, mats, [gm&&gm[0], pm&&pm[0], sk&&sk[0], bn&&bn[0]]);
     if(grams!=null || r.id || r.кандидаты){
       lines.push({материал_id:r.id, граммы:grams||0, raw:ch, кандидаты:r.кандидаты, бренд:r.бренд});
@@ -168,11 +183,15 @@ function голосВФормулу(text){
   // Число с единицей («5g», «30ml») — не номер
   const буквенный=w=>(/^\d{1,2}[a-z@]{1,3}\d{0,2}$/.test(w) || /^([a-z]{3,4}\d|[a-z]{1,4}[@-]\d)/.test(w))
     && !/^\d+(g|gr|ml|mg)$/.test(w) && канонНомер(w);
-  const куски_слов=t.split(/\s+/).filter(Boolean)
-    .flatMap(w=>буквенный(w) ? [w] : w.replace(/(\d)([а-яa-z])/g,'$1 $2').replace(/([а-яa-z])(\d)/g,'$1 $2').split(' '));
+  // «7g 30 грамм» — номер 7G (за ним целое число — граммы); «6.2 5g», «5g 6.2» — 5 граммов
+  const числоДальше=w=>!!w && (/^\d+(?![\d.])/.test(w) || w in _ЧИСЛА || /^полтор/.test(w));
+  const номерНаG=(w, след)=>/^(\d{1,2})g$/.test(w) && +w.slice(0,-1)<=12 && числоДальше(след);
+  const слова_=t.split(/\s+/).filter(Boolean);
+  const куски_слов=слова_.flatMap((w,i)=>буквенный(w) || номерНаG(w, слова_[i+1]) ? [w]
+    : w.replace(/(\d)([а-яa-z])/g,'$1 $2').replace(/([а-яa-z])(\d)/g,'$1 $2').split(' '));
   // слова → значки
   let т=куски_слов.filter(Boolean).map(w=>{
-    if(буквенный(w)) return {код:канонНомер(w)};
+    if(буквенный(w) || /^\d{1,2}g$/.test(w)) return {код:канонНомер(w)};   // «7g» целым дошёл только номером
     if(/^\d+(\.\d+)?$/.test(w)) return {n:parseFloat(w), s:w};
     if(w==='полтора'||w==='полторы') return {n:1.5, s:'1.5'};
     if(w in _ЧИСЛА) return {n:_ЧИСЛА[w], s:String(_ЧИСЛА[w]), слово:true};
@@ -328,6 +347,9 @@ function _строкаСклада(raw){
       const u=m[3].toLowerCase(), n=_число(m[2]);
       if(u==='мл'||u==='ml') т.push({к:'мл', n});
       else if(u==='л') т.push({к:'мл', n:n*1000});
+      // «7G» вплотную, уровень до 12 и не после номера (там это остаток «6.1 5g») — номер Goldwell/Matrix
+      else if(u==='g' && /^\d{1,2}g$/i.test(m[0]) && Number.isInteger(n) && n<=12 && (!т.length || т[т.length-1].к!=='код'))
+        т.push({к:'код', v:канонНомер(m[0])});
       else if(/^(гр|г|g|грамм)/.test(u)) т.push({к:'г', n});
       else т.push({к:'руб', n});
     }

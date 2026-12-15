@@ -66,3 +66,10 @@ test('голос → разбор на чужом складе: «семь др�
   assert.equal(id, null); assert.equal(гр, 60);
   assert.ok(канд.includes('ol00') && канд.includes('bb00'));
 });
+
+test('голос: «7g» перед числом — номер 7G, «6.2 5g» — граммы', () => {
+  assert.equal(г('7g 30 грамм'), '7G 30гр');
+  assert.equal(г('7g тридцать грамм'), '7G 30гр');
+  assert.equal(г('6gb 20g'), '6GB 20гр');
+  assert.equal(г('6.2 5g'), '6.2 5гр');
+});

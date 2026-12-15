@@ -258,3 +258,16 @@ test('склад с номерами через точку разбираетс�
   assert.deepEqual(formula('6.2 (20гр)')[0].канд, ['l62', 'bb62']);
   assert.equal(formula('Estel 0.66 (3 гр)')[0].id, 'e066');
 });
+
+test('буквенный код на g (Goldwell 7G): граммы ищутся без него', () => {
+  // раньше регулярка граммов забирала сам номер: «7G (30 гр)» давало 7 г, краска не находилась
+  assert.deepEqual(формулаЧ('7G (30 гр)'), [{ id: 'gt7g', г: 30, канд: null }]);
+  assert.deepEqual(формулаЧ('7G 30г'), [{ id: 'gt7g', г: 30, канд: null }]);
+  assert.deepEqual(формулаЧ('Topchic 7g 30'), [{ id: 'gt7g', г: 30, канд: null }]);
+  assert.deepEqual(формулаЧ('6GB 20g'), [{ id: 'gt6gb', г: 20, канд: null }]);
+  assert.deepEqual(формулаЧ('Topchic 7G'), [{ id: 'gt7g', г: 0, канд: null }]);   // номер есть у краски склада
+  assert.deepEqual(формулаЧ('7N (30гр)'), [{ id: 'mx7n', г: 30, канд: null }]);
+  assert.deepEqual(формулаЧ('30g'), [{ id: null, г: 30, канд: null }]);
+  assert.deepEqual(formula('6.2 5g')[0], { id: null, г: 5, канд: ['l62', 'bb62'] }); // другой номер в строке — 5 г
+  assert.deepEqual(приходЧ('Goldwell Topchic 7G 2 шт 1800'), [{ id: 'gt7g', уп: 2, канд: null }]);
+});

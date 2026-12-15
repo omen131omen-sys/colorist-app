@@ -68,12 +68,14 @@ const MATERIALS = [
 ];
 
 /* Склад с чужими записями номера (выдумано, цены условные): Matrix пишет буквы, Wella — слэш и ведущий ноль,
-   Estel — дефис и слэш, Lebel — буква с дефисом, у OLLIN номер 0/0 рядом с BB 0.0 и OLLIN Silk 0.0.
+   Goldwell — 7G (латинская g, как у граммов), Estel — дефис и слэш, Lebel — буква с дефисом, у OLLIN номер 0/0 рядом с BB 0.0 и OLLIN Silk 0.0.
    Lumia 4.0 и 4.00 — две разные тубы (у Lumia есть интенсивный натуральный .00). */
 const ЧУЖИЕ = [
   mat('mx7n', 'Matrix', 'Краска SoColor 7N', 'краска', 90, 700),
   mat('mx7nn', 'Matrix', 'Краска SoColor 7NN', 'краска', 90, 700),
   mat('mx8a', 'Matrix', 'Краска SoColor 8A', 'краска', 90, 700),
+  mat('gt7g', 'Goldwell', 'Краска Topchic 7G', 'краска', 60, 900),      // буквенный код на g — не граммы
+  mat('gt6gb', 'Goldwell', 'Краска Topchic 6GB', 'краска', 60, 900),
   mat('wk71', 'Wella', 'Краска Koleston 7/1', 'краска', 60, 900),
   mat('ws713', 'Wella', 'Краска Shinefinity 07/13', 'краска', 60, 1100),
   mat('ee71', 'Estel', 'Краска Princess Essex 7-1', 'краска', 60, 400),

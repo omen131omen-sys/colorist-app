@@ -98,3 +98,16 @@ test('уровень буквенного номера — для полок и 
   assert.ok(и('8A') < и('7.1') && и('7.1') < и('7NN') && и('7.13') < и('7N'), порядок.join(' '));
   assert.ok(и('4.00') > и('7N') && и('0.0') > и('4.00') && и('BBC18') > и('0.66'), порядок.join(' '));
 });
+
+test('код на g — номер, а не граммы: 7G, 6GB; «30g» и «6.2 5g» — граммы', () => {
+  assert.equal(канон('7G'), '7G');
+  assert.equal(канон('7g'), '7G');
+  assert.equal(канон('6GB'), '6GB');
+  assert.equal(канон('30g'), null);
+  const f = t => app.run('parseFormulaText(__arg, DB.materials).map(l=>[l.материал_id, l.граммы])', t);
+  assert.deepEqual(f('7G (30 гр)'), [['gt7g', 30]]);
+  assert.deepEqual(f('7G 30г'), [['gt7g', 30]]);
+  assert.deepEqual(f('6GB 20g'), [['gt6gb', 20]]);
+  assert.deepEqual(f('30g'), [[null, 30]]);
+  assert.deepEqual(f('7.1 5g')[0][1], 5);          // рядом есть номер — 5g это граммы
+});

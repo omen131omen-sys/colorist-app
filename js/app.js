@@ -25,13 +25,10 @@ function go(tab){
   window.scrollTo(0,0);
 }
 function fabFor(tab){
-  // Приход бывает после каждой закупки, новый материал — редко: ему хватит «＋».
-  // На пустом складе приходовать нечего: обе кнопки — на самом экране («Добавить материал», «Завести списком»).
+  // Один вход на склад — «Приход»: и новое, и пополнение (решение 15.12, «＋» убран — тот же путь вторым входом).
+  // На пустом складе кнопка — на самом экране.
   if(tab==='stock' && !DB.materials.length) return '';
-  if(tab==='stock') return `<div class="row" style="gap:8px">
-    <button class="btn" style="flex:1;width:auto" onclick="складСпискомSheet()">📥 Пришло</button>
-    <button class="btn ghost" style="flex:none;width:54px;padding:12px 0" onclick="editMaterial()" aria-label="Добавить материал">＋</button>
-  </div>`;
+  if(tab==='stock') return `<button class="btn" onclick="складСпискомSheet()">📥 Приход</button>`;
   if(tab==='services') return `<button class="btn" onclick="editService()">＋ Новая услуга</button>`;
   if(tab==='works') return `<button class="btn" onclick="newWork()">＋ Работа</button>`;
   if(tab==='expenses') return `<button class="btn" onclick="editExpense()">＋ Добавить расход</button>`;

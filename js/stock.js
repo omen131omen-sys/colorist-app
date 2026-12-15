@@ -96,7 +96,7 @@ function renderStockBody(){
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
   // недоделанный список не должен теряться: после «Создать» кнопки «Завести списком» на экране уже нет
   if(DB.materials.length && черновикСписка()) h += `<div class="card tap" onclick="складСпискомSheet()"><div class="row between">
-    <div class="grow"><div class="title">Пришло: черновик</div><div class="sm muted">${черновикСписка()}</div></div><span class="muted">›</span></div></div>`;
+    <div class="grow"><div class="title">Приход: черновик</div><div class="sm muted">${черновикСписка()}</div></div><span class="muted">›</span></div></div>`;
   ГРУППЫ_СКЛАДА.forEach(g=>{
     const items = sortMats(DB.materials.filter(m=>m.тип===g.k));
     if(!items.length) return;
@@ -105,10 +105,9 @@ function renderStockBody(){
     h += accHeader(g.k, g.ic, g.title, items.length, lowN, open);
     if(open) h += `<div class="mgrid">` + items.map(matCardHtml).join('') + `</div>`;
   });
-  // пустой склад ведёт к делу: одной карточкой или всем списком из заметок
-  if(!DB.materials.length) h += emptyBox('📦','Склад пуст', учётЖдётСервера()) + `<div class="row" style="gap:8px;justify-content:center">
-    <button class="btn soft wauto" onclick="editMaterial()">Добавить материал</button>
-    <button class="btn wauto" onclick="складСпискомSheet()">Пришло</button></div>`;
+  // пустой склад ведёт к делу: «Приход» — один вход и для первого заполнения
+  if(!DB.materials.length) h += emptyBox('📦','Склад пуст', учётЖдётСервера()) + `<div class="row" style="justify-content:center">
+    <button class="btn wauto" onclick="складСпискомSheet()">Приход</button></div>`;
   return h;
 }
 
@@ -504,7 +503,7 @@ function doIncoming(){
     + (хвост.length?' · '+хвост.join(' · '):''));
 }
 
-/* ==================== ПРИШЛО ====================
+/* ==================== ПРИХОД ====================
    Один вход для всего, что мастер принесла из магазина (и для первого заполнения склада): текст списком → сверка →
    «Записать». Строка, которой нет на складе, — новая карточка; которая есть — приход граммами к ней (трата, цена
    грамма по покупке); шапка одного бренда без серии при номере, который есть на складе, — вопрос кнопками в строке.
@@ -751,9 +750,9 @@ function спСверка(сп){
 }
 function drawСписок(){
   const сп=_список, св=спСверка(сп);
-  openSheet('Пришло', `
+  openSheet('Приход', `
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
-      <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ЧТО ПРИШЛО</div>
+      <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">СПИСОК ПОКУПОК</div>
       <div class="xs muted" style="margin-bottom:6px">Строка: бренд, серия, объём, цена. Под ней номера через запятую</div>
       <textarea id="sp_text" rows="6" style="resize:vertical" onchange="_список.text=this.value"
         oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)"

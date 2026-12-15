@@ -1041,7 +1041,7 @@ function seed(){
 }
 
 /* ==================== ХРАНИЛИЩЕ ==================== */
-const APP_BUILD = '2026-12-15 · 36';   // поднимать при каждой выкладке
+const APP_BUILD = '2026-12-15 · 37';   // поднимать при каждой выкладке
 const KEY = 'colorist_v7';
 let DB;
 function load(){
@@ -2956,9 +2956,14 @@ function спУбратьГруппу(id){
 const крас=s=>`<span style="color:var(--red)">${s}</span>`;
 /* Поле серии в сверке; «Верно» рядом — подставили похожее: человек оставляет или правит. */
 function спПолеСтроки(id, поле, значение, подпись, похоже){
+  // плашки-подсказки под полем — те же, что в карточке (полеПодсказки): свой склад, потом справочник, кириллица →
+  // как на коробке. У серии отбор по бренду этой же серии (data-brand). Без них бренд и серию печатали руками
+  const сугг=`id="sp_${поле}_${id}" data-sug="${поле}"${поле==='серия'?` data-brand="sp_бренд_${id}"`:''} autocomplete="off" spellcheck="false"
+      oninput="показатьПодсказки(this)" onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"`;
   return `<label class="fld" style="margin:8px 0 0"><span>${подпись}</span>
-    <div class="row" style="gap:6px;flex-wrap:nowrap"><input style="flex:1;min-width:0;width:auto" value="${esc(значение)}" onchange="спПоле('${id}','${поле}',this.value)">${
-      похоже?`<button class="btn sm soft wauto" style="flex:none" onclick="event.preventDefault();спВерно('${id}')">Верно</button>`:''}</div></label>`;
+    <div class="row" style="gap:6px;flex-wrap:nowrap"><input style="flex:1;min-width:0;width:auto" ${сугг} value="${esc(значение)}" onchange="спПоле('${id}','${поле}',this.value)">${
+      похоже?`<button class="btn sm soft wauto" style="flex:none" onclick="event.preventDefault();спВерно('${id}')">Верно</button>`:''}</div>
+    <span class="sug bchips" onmousedown="event.preventDefault()"></span></label>`;
 }
 /* Серия в сверке: всё, что уйдёт на склад, — полями с текущими значениями, а не только то, чего
    не было в тексте: «100 мл» вместо «60 мл» и цену правят здесь же, а не после, в каждой карточке.
@@ -3023,7 +3028,10 @@ function спБезСерииHtml(строка, строки){
     </div>
     <label class="fld" style="margin-bottom:6px"><span style="color:var(--red)">${b
       ? `${esc(r.слова)} есть у ${esc(кто)}` : r.слова ? `серия «${esc(r.слова)}» не узнана` : 'серия не узнана'}</span>
-      <input ${b?'placeholder="Бренд" ':''}onchange="${b?'спБренд':'спСерия'}(${строка}, this.value)"></label>
+      <input ${b?'placeholder="Бренд" ':''}data-sug="${b?'бренд':'серия'}" autocomplete="off" spellcheck="false"
+        oninput="показатьПодсказки(this)" onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"
+        onchange="${b?'спБренд':'спСерия'}(${строка}, this.value)">
+      <span class="sug bchips" onmousedown="event.preventDefault()"></span></label>
     <div class="xs muted">${строки.map(({r})=>esc(r.номер)+(r.остаток_г!=null?' · '+fmtG(r.остаток_г)+' г':'')).join(', ')}</div>
   </div>`;
 }
@@ -3330,8 +3338,9 @@ function полеПодсказки(id, поле, значение, образе
       oninput="показатьПодсказки(this);${наВвод||''}" onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"${наСмену?` onchange="${наСмену}"`:''}>
     <span class="sug bchips" onmousedown="event.preventDefault()"></span></label>`;
 }
+const _коробкаПодсказок=el=>{ const к=el.closest('label')||el.parentElement; return к && к.querySelector('.sug'); };
 function показатьПодсказки(el){
-  const box=el.parentElement && el.parentElement.querySelector('.sug'); if(!box) return;
+  const box=_коробкаПодсказок(el); if(!box) return;
   clearTimeout(box._т);
   const бр=el.dataset.brand ? ((document.getElementById(el.dataset.brand)||{}).value||'') : '';
   const в=вариантыПодсказки(el.dataset.sug, el.value, бр, DB.materials).filter(x=>x.знач!==el.value.trim());
@@ -3340,12 +3349,12 @@ function показатьПодсказки(el){
     x.бренд && !_безТире(бр) ? ` <small>${esc(x.бренд)}</small>` : ''}</button>`).join('');
 }
 function скрытьПодсказки(el){
-  const box=el.parentElement && el.parentElement.querySelector('.sug'); if(!box) return;
+  const box=_коробкаПодсказок(el); if(!box) return;
   // нажатие на плашку на телефоне снимает фокус раньше click — плашки уходят чуть позже
   box._т=setTimeout(()=>{ box.innerHTML=''; }, 220);
 }
 function выбратьПодсказку(btn, i){
-  const box=btn.parentElement, x=(box._в||[])[i], el=box.parentElement.querySelector('input'); if(!x || !el) return;
+  const box=btn.parentElement, x=(box._в||[])[i], el=(box.closest('label')||box.parentElement).querySelector('input'); if(!x || !el) return;
   el.value=x.знач;
   if(x.бренд && el.dataset.brand){
     const b=document.getElementById(el.dataset.brand);

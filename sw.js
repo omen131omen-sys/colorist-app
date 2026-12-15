@@ -1,6 +1,6 @@
 // Офлайн-кэш: после первого открытия приложение работает без интернета.
 // Новый файл в приложении → добавить сюда и поднять номер кэша.
-const CACHE = 'colorist-v8';
+const CACHE = 'colorist-v9';
 const JS = ['core','brands','costing','store','parser','stock','order','services','works','expenses','report','settings','sync','otliv','app'];
 const ASSETS = ['./', './index.html', './css/app.css', './css/otliv.css', ...JS.map(n => './js/' + n + '.js'),
                 ...['onest-cyrillic','onest-latin','prata-cyrillic','prata-latin'].map(n => './fonts/' + n + '.woff2'),

@@ -510,6 +510,36 @@ function складСпискомSheet(){
   if(!_список) _список={text:'', группы:[], строки:[], бренды:[], n:0};
   drawСписок();
 }
+/* Продолжение слова прямо в поле списка: набрал «he» — плашка «Helen Seward», при узнанном бренде в строке — его
+   серии («лю» → Lumia). Варианты — те же, что у полей карточки (вариантыПодсказки): свой склад, потом справочник,
+   кириллица ведёт к латинице. Нажатие заменяет недописанное слово значением как на коробке. Без текущего слова
+   в начале строки — бренды склада (с пустого склада ничего: коробок у всех разные). */
+function спПродолжение(ta){
+  const box=document.getElementById('sp_sug'); if(!box || !ta) return;
+  clearTimeout(box._т);
+  const до=ta.value.slice(0, ta.selectionStart), нач=до.lastIndexOf('\n')+1, строка=до.slice(нач);
+  const m=строка.match(/(^|[\s,;·]+)([a-zA-Zа-яА-ЯёЁ][\wа-яА-ЯёЁ'’-]*)$/u);
+  const слово=m ? m[2] : '', словаДо=строка.slice(0, m ? m.index+m[1].length : строка.length).trim().split(/\s+/).filter(Boolean);
+  const бренд=словаДо.length ? _найтиБренд(_латиницей(словаДо), _брендыСклада(DB.materials)) : null;
+  // после бренда серии показываем сразу, без букв; после серии и чисел — ничего (дальше объём и цена)
+  if(!слово && словаДо.length && (!бренд || словаДо.length>бренд.k+бренд.n)) { box.innerHTML=''; return; }
+  const поле=бренд ? 'серия' : 'бренд';
+  let в=вариантыПодсказки(поле, слово, бренд ? бренд.b : '', DB.materials).filter(x=>_нрм(x.знач)!==_нрм(слово));
+  if(!слово && !бренд) в=в.slice(0,5);
+  box._в=в; box._слово=слово; box._поз=[ta.selectionStart-слово.length, ta.selectionStart];
+  box.innerHTML=в.map((x,i)=>`<button type="button" onclick="спВставить(${i})">${esc(x.знач)}${x.бренд && !бренд ? ` <small>${esc(x.бренд)}</small>` : ''}</button>`).join('');
+}
+function спСкрытьПродолжение(){ const box=document.getElementById('sp_sug'); if(box) box._т=setTimeout(()=>{ box.innerHTML=''; }, 220); }
+function спВставить(i){
+  const box=document.getElementById('sp_sug'), ta=document.getElementById('sp_text'); if(!box || !ta) return;
+  const x=(box._в||[])[i]; if(!x) return;
+  const [a,b]=box._поз, вставка=x.знач+' ';
+  ta.value=ta.value.slice(0,a)+вставка+ta.value.slice(b);
+  _список.text=ta.value;
+  const поз=a+вставка.length; ta.focus(); ta.setSelectionRange(поз, поз);
+  clearTimeout(box._т); box.innerHTML='';
+  спПродолжение(ta);   // после бренда сразу серии
+}
 function спРазобрать(){
   const el=document.getElementById('sp_text');
   const t=(el?el.value:_список.text||'').trim();
@@ -667,8 +697,11 @@ function drawСписок(){
   openSheet('Завести склад списком', `
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">СПИСОК МАТЕРИАЛОВ</div>
+      <div class="xs muted" style="margin-bottom:6px">Строка: бренд, серия, объём, цена. Под ней номера через запятую</div>
       <textarea id="sp_text" rows="6" style="resize:vertical" onchange="_список.text=this.value"
+        oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)"
         placeholder="${esc(ОБРАЗЕЦ_СКЛАДА).replace(/\n/g,'&#10;')}">${esc(сп.text||'')}</textarea>
+      <div class="sug bchips" id="sp_sug" onmousedown="event.preventDefault()"></div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sm" style="flex:1;width:auto" onclick="спРазобрать()">🔎 Разобрать</button>
         ${сп.строки.length||сп.группы.length?`<button class="btn sm ghost" style="flex:none" onclick="спОчистить()">Очистить</button>`:''}
@@ -737,7 +770,7 @@ function editMaterial(id, з){
     <div id="f_code">${картКод(тип)}</div>
     <div class="mname" id="f_nameBox"></div>
     <div class="fld-row">
-      <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="decimal" value="${m?m.остаток_г:''}" placeholder="93"></label>
+      <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="decimal" value="${m?m.остаток_г:''}"></label>
       <label class="fld"><span>Цена, ₽ за г</span><input id="f_price" type="number" inputmode="decimal" step="0.01" value="${цТекст}" placeholder="8.9"></label>
     </div>
     <div class="fld-row">
@@ -897,7 +930,8 @@ function вариантыПодсказки(поле, текст, бренд, ma
   }
   const все=[...свои, ...общие];
   let выбор;
-  if(!t) выбор=свои;
+  // без букв: свои; у серии при названном бренде и пустом складе — серии этого бренда из справочника
+  if(!t) выбор=(поле!=='бренд' && _нрм(_безТире(бренд)) && !свои.length) ? общие : свои;
   else {
     const прямо=все.filter(x=>x.написания.some(ф=>_сНачалаСлова(ф, t)));
     // кириллица → латиница: «мажир» нашло Majirel по «мажирель» — к ней и серии, что с неё начинаются

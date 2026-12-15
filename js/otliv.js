@@ -183,11 +183,11 @@ const Отлив = (()=>{
     // пустой склад ведёт к делу, как в розовом: одной карточкой или всем списком из заметок
     if(!DB.materials.length){ const ждём=учётЖдётСервера(); box.innerHTML=`<div class="o-empty up">Склад пуст${ждём?`<p class="cap">${ждём}</p>`:''}<div class="acts">
       <button type="button" class="up" onclick="editMaterial()">Добавить материал</button>
-      <button type="button" class="acc" onclick="складСпискомSheet()">Завести списком</button></div></div>`; rail.hidden=true; return; }
+      <button type="button" class="acc" onclick="складСпискомSheet()">Пришло</button></div></div>`; rail.hidden=true; return; }
     if(q){ const list=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q))); rail.hidden=true;
       box.innerHTML=list.length ? `<p class="found">Найдено: ${list.length}</p><div class="grid">${list.map(карточка).join('')}</div>` : '<div class="o-empty up">Ничего не нашлось</div>'; return; }
     let h='', П=[];
-    if(typeof черновикСписка==='function' && черновикСписка()) h+=`<button type="button" class="up o-draft" onclick="складСпискомSheet()"><b>Завести списком: черновик</b><span class="cap">${черновикСписка()}</span></button>`;
+    if(typeof черновикСписка==='function' && черновикСписка()) h+=`<button type="button" class="up o-draft" onclick="складСпискомSheet()"><b>Пришло: черновик</b><span class="cap">${черновикСписка()}</span></button>`;
     for(const g of БЛОКИ){
       const items=DB.materials.filter(m=>m.тип===g.k); if(!items.length) continue;
       const малоN=items.filter(m=>m.остаток_г<=m.мин_остаток_г).length, open=!!_stockOpen[g.k];
@@ -359,7 +359,7 @@ const Отлив = (()=>{
   const ЭКРАНЫ={stock:склад, services:услуги, works:работы, expenses:расход, report:отчёт, settings:настройки};
   function кнопкиВнизу(tab){
     if(tab==='stock' && !DB.materials.length) return '';   // пустой склад: кнопки на самом экране
-    if(tab==='stock') return `<div class="fab-st"><button class="addsvc up mid" type="button" onclick="incomingSheet()">${ПРИХОД}Приход списком</button>
+    if(tab==='stock') return `<div class="fab-st"><button class="addsvc up mid" type="button" onclick="складСпискомSheet()">${ПРИХОД}Пришло</button>
       <button class="plus up mid" type="button" onclick="editMaterial()" aria-label="Добавить материал">${ПЛЮС}</button></div>`;
     if(tab==='services') return `<button class="addsvc up mid" type="button" onclick="editService()">${ПЛЮС}Новая услуга</button>`;
     if(tab==='works') return `<button class="addsvc up mid" type="button" onclick="newWork()">${ПЛЮС}Работа</button>`;

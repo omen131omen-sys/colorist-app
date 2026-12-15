@@ -29,7 +29,7 @@ function fabFor(tab){
   // На пустом складе приходовать нечего: обе кнопки — на самом экране («Добавить материал», «Завести списком»).
   if(tab==='stock' && !DB.materials.length) return '';
   if(tab==='stock') return `<div class="row" style="gap:8px">
-    <button class="btn" style="flex:1;width:auto" onclick="incomingSheet()">📥 Приход списком</button>
+    <button class="btn" style="flex:1;width:auto" onclick="складСпискомSheet()">📥 Пришло</button>
     <button class="btn ghost" style="flex:none;width:54px;padding:12px 0" onclick="editMaterial()" aria-label="Добавить материал">＋</button>
   </div>`;
   if(tab==='services') return `<button class="btn" onclick="editService()">＋ Новая услуга</button>`;

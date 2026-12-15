@@ -184,7 +184,7 @@ function parseFormula(){
   _nw.lines=lines; drawNewWork();
   // «разобрана ✓» — только когда у каждой строки есть материал и граммы больше нуля
   const bad=lines.filter(строкаФормулыНеГотова).length;
-  toast(bad? `Уточните ${bad} ${plural(bad,'строку','строки','строк')}` : 'Формула разобрана ✓');
+  if(bad) toast(`Уточните ${bad} ${plural(bad,'строку','строки','строк')}`);   // про успех не сообщаем: внимание — на то, что не нашлось
 }
 /* «Запомнить» под строкой формулы: какое слово строки записать в словарь мастера — как оно написано в строке, или
    null (кнопки нет). Строка была вопросом или без материала, и материал выбран руками (ln.ручной). Слово — то, которого
@@ -272,7 +272,6 @@ function drawNewWork(){
     const запомнить=m ? словоЗапомнить(ln, DB.materials, DB.словарь) : null;
     const style = (amb||нет) ? 'border-color:var(--amber-line);background:var(--amber-soft)'
                 : (bad||чуж||гОш) ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
-    const ок = m && !гОш && !warn;   // строка готова: материал есть, граммы в порядке — зелёная рамка (в «Отливе» без цвета)
     const выбрать=(знач)=>`выбратьВСтроке(${i},${знач})`;
     const сырая=ln.raw ? `<span class="xs muted ell">«${esc(ln.raw)}»</span>` : '';
     // Выпадашка — во всю ширину строки: рядом с граммами она обрезала «Lumia 7.34» до «7.3»,
@@ -284,7 +283,7 @@ function drawNewWork(){
         <label class="fld" style="margin:8px 0 0">${выборМатериала(null, null, выбрать('this.value'))}</label></div>`
       : `<label class="fld" style="margin-bottom:8px">${bad?`<span><span style="color:var(--red)">выберите материал</span></span>`:''}
         ${выборМатериала(ln.материал_id, null, выбрать('this.value'))}</label>`;
-    return `<div class="step-card${ок?' ln-ok':''}" id="nwl${i}" style="${style}">
+    return `<div class="step-card" id="nwl${i}" style="${style}">
       ${верх}
       <div class="row" style="gap:10px">
         <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn||гОш?' style="border-color:var(--red)"':''}

@@ -430,8 +430,10 @@ function parseIncomingText(text, mats){
       sm=хвост.match(/(?:^|[\s=—–])(-?\d+(?:\.\d+)?)\s*$/);
     }
     const r=matchMaterial(norm, mats, [sm&&sm[0], gm&&gm[0], qm&&qm[0], pm&&pm[0]]);
-    return incFill({материал_id:r.id, кандидаты:r.кандидаты, бренд:r.бренд, raw:ch, граммы:gm?parseFloat(gm[1]):null,
-      уп:qm?parseFloat(qm[1]):null, сумма:sm?parseFloat(sm[1]):null});
+    // минуса в приходе не бывает: «-56 г» и «-10» — не граммы и не сумма, поле остаётся пустым
+    const g=gm?parseFloat(gm[1]):null, с=sm?parseFloat(sm[1]):null;
+    return incFill({материал_id:r.id, кандидаты:r.кандидаты, бренд:r.бренд, raw:ch, граммы:g!=null&&g>=0?g:null,
+      уп:qm?parseFloat(qm[1]):null, сумма:с!=null&&с>=0?с:null});
   });
 }
 /* Сколько граммов было в прошлом приходе этого материала (по тратам) — столько подставляем и в этот. */

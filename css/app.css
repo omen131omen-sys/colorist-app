@@ -358,7 +358,9 @@ span.link{padding:6px 0;margin:-6px 0;cursor:pointer}
 .mname b{min-width:0; font-size:15px; color:var(--ink); overflow-wrap:anywhere}
 .mname .muted{font-size:13px}
 /* Варианты бренда и серии — плашками под полем; пустые не занимают места */
-label.fld > span.sug{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0}
+/* плашки-подсказки у поля — всплывающим списком поверх формы, страницу не растягивают (15.12) */
+label.fld{position:relative}
+label.fld > span.sug{display:flex; flex-wrap:wrap; gap:6px; position:absolute; left:0; right:0; top:100%; z-index:30; margin:4px 0 0; padding:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow)}
 label.fld > span.sug:empty{display:none}
 .bchips.sug button{padding:6px 11px; font-size:13px}
 .fld-row.sug-row{align-items:flex-start}
@@ -368,7 +370,5 @@ label.fld > span.sug:empty{display:none}
 .sv-name{font-size:14px; overflow-wrap:anywhere}
 .step-card.sv-ask{border-color:var(--amber-line); background:var(--amber-soft)}
 
-/* строка формулы с материалом и граммами — готова: зелёная рамка (15.12) */
-.step-card.ln-ok{border-color:var(--green);background:var(--green-soft)}
 /* тост при открытой шторке — над её кнопками, а не поверх них */
 .sheet-bg.open ~ .toast{bottom:calc(150px + env(safe-area-inset-bottom))}

@@ -155,7 +155,7 @@ function matSheet(id){
       ${кв('Тип', esc(TYPE[m.тип]||m.тип))}
       ${кв('Цена за грамм', естьЦ?рубГ(ц):'—')}
       ${кв('Остаток', fmtG(m.остаток_г)+' г')}
-      ${кв('Мин. остаток', fmtG(m.мин_остаток_г)+' г')}
+      ${кв('Напомнить купить при', fmtG(m.мин_остаток_г)+' г')}
       ${кв('Статус', `<span style="color:${st.badge==='r'?'var(--red)':st.badge==='a'?'var(--amber)':'var(--green)'}">${st.txt}</span>`)}
       ${кв('Стоимость остатка', естьЦ?money(m.остаток_г*ц):'—')}
     </div>`,
@@ -217,6 +217,7 @@ function restockMat(id){
       <label class="fld"><span>Сумма, ₽</span>
         <input id="rs" type="number" inputmode="numeric" value="${естьЦ&&г?Math.round(г*ц):''}" oninput="rsИзменена()"></label>
     </div>
+    <div class="xs muted" id="rprev" style="margin:-4px 0 12px">${rПредпросмотр(m, г, естьЦ&&г?Math.round(г*ц):null)}</div>
     <div class="fld-row" style="align-items:flex-end">
       <label class="fld" style="flex:1"><span>Дата покупки</span>
         <input id="rd" type="date" value="${todayISO()}"></label>
@@ -224,14 +225,6 @@ function restockMat(id){
         <input id="rx" type="checkbox"${естьЦ&&г?' checked':' disabled'}>
         <span>В расход</span>
       </label>
-    </div>
-    <div class="xs muted" id="rprev" style="margin:-4px 0 10px">${rПредпросмотр(m, г, естьЦ&&г?Math.round(г*ц):null)}</div>
-    <div class="divider"></div>
-    <label class="fld"><span>…или поправить граммы без денег</span>
-      <input id="rg" type="text" inputmode="text" autocomplete="off" placeholder="${ОБРАЗЕЦ_ПОПРАВКИ}"></label>
-    <div class="row between" style="gap:10px;align-items:center">
-      <span class="sm muted">Текущий остаток: ${fmtG(m.остаток_г)} г</span>
-      <button class="btn sm soft wauto" style="flex:none" onclick="поВесамSheet('${id}')">По весам</button>
     </div>`,
     [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
      `<button class="btn" onclick="doRestockMat('${id}')">Добавить</button>`]);
@@ -250,15 +243,10 @@ function провестиПриход(m, граммы, сумма, дата, в�
 }
 function doRestockMat(id){
   const m=mById(id);
-  const rg=document.getElementById('rg'), g=числоПоправки(rg.value);
-  статусПоля(rg, g==null ? 'не число' : '');
-  if(g==null) return;
-  if(g!==0){ // корректировка граммами, без денег. Минус — чтобы убрать лишнее (ошиблись в приходе)
-    const было=m.остаток_г;
-    m.остаток_г = Math.max(0, округлиГ(m.остаток_г+g));
-    save(); closeSheet(); go('stock');
-    return toast('Остаток '+fmtG(было)+' → '+fmtG(m.остаток_г)+' г (без денег)');
-  }
+  const rg=document.getElementById('rg'), g=rg ? числоПоправки(rg.value) : 0;   // поля поправки в приходе больше нет (15.12)
+  if(rg){ статусПоля(rg, g==null ? 'не число' : ''); if(g==null) return; }
+  if(g){ const было=m.остаток_г; m.остаток_г=Math.max(0, округлиГ(m.остаток_г+g)); save(); closeSheet(); go('stock');
+    return toast('Остаток '+fmtG(было)+' → '+fmtG(m.остаток_г)+' г (без денег)'); }
   if(!числаВПорядке([['rq', true], ['rs']])) return;
   const граммы=+document.getElementById('rq').value||0;
   if(граммы<=0) return статусПоля(document.getElementById('rq'), 'должно быть больше нуля');
@@ -387,8 +375,8 @@ function incSet(i, поле, v){
   // минус не проводится: строка не готова, у поля статус. Перерисовываем, только когда статус
   // появился или ушёл — иначе касание соседнего поля терялось бы в перерисовке
   const былМинус=(r.граммы<0)||(r.сумма<0);
-  if(поле==='г'){ r.граммы=+v||0; r._gТронут=true; return (былМинус||r.граммы<0) ? наМесте(drawIncoming) : incTotals(); }
-  if(поле==='с'){ r.сумма=+v||0; r._sТронут=true; return (былМинус||r.сумма<0) ? наМесте(drawIncoming) : incTotals(); }
+  if(поле==='г'){ r.граммы=Math.max(0, +v||0); r._gТронут=true; return incTotals(); }   // минуса в приходе нет
+  if(поле==='с'){ r.сумма=Math.max(0, +v||0); r._sТронут=true; return incTotals(); }
   if(поле==='m'){ r.материал_id=v||null; r.кандидаты=null; r.бренд=null; }
   if(!r._gТронут) r.граммы=null;
   if(!r._sТронут) r.сумма=null;
@@ -433,9 +421,9 @@ function incRowHtml(r, i){
     ${!m && !amb ? `<button class="btn sm soft" style="margin-bottom:8px" onclick="incНовый(${i})">Новый материал</button>` : ''}
     <div class="fld-row" style="gap:8px">
       <label class="fld" style="margin-bottom:0"><span>Пришло, г</span>
-        <input type="number" inputmode="decimal" value="${v(r.граммы)}" onchange="incSet(${i},'г',this.value)">${минус(r.граммы)}</label>
+        <input type="number" inputmode="decimal" min="0" value="${v(r.граммы)}" onchange="incSet(${i},'г',this.value)"></label>
       <label class="fld" style="margin-bottom:0"><span>Сумма, ₽</span>
-        <input type="number" inputmode="numeric" value="${v(r.сумма)}" onchange="incSet(${i},'с',this.value)">${минус(r.сумма)}</label>
+        <input type="number" inputmode="numeric" min="0" value="${v(r.сумма)}" onchange="incSet(${i},'с',this.value)"></label>
     </div>
     ${m && !(r.граммы<0) && !(r.сумма<0)?`<div class="xs muted" style="margin-top:7px">Остаток ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+(r.граммы||0))}</b> г · цена ${
       ценаИзм?`${ценаГр(ценаСт)} → <b style="color:var(--amber)">${ценаГр(ценаНов)}</b>`:ценаГр(ценаСт)}</div>`:''}
@@ -625,7 +613,7 @@ function спГруппаHtml(g, строки, ст){
         ${чис('цена', g.цена)}</label>
     </div>
     <div class="fld-row sp-2" style="gap:8px;margin-top:8px">
-      <label class="fld" style="margin-bottom:0;min-width:0"><span>${ош.мин?крас(ош.мин):'Мин. остаток, г'}</span>
+      <label class="fld" style="margin-bottom:0;min-width:0"><span>${ош.мин?крас(ош.мин):'Напомнить купить при остатке, г'}</span>
         ${чис('мин', g.мин, ` placeholder="${минГруппы(g, DB.materials)}"`)}</label>
       <div class="xs muted sp-up">${нетто>0?'1 уп. = '+fmtG(нетто)+' г':''}</div>
     </div>`;
@@ -797,8 +785,9 @@ function editMaterial(id, з){
       <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="decimal" value="${m?m.остаток_г:''}"></label>
       <label class="fld"><span>Цена, ₽ за г</span><input id="f_price" type="number" inputmode="decimal" step="0.01" value="${цТекст}" placeholder="8.9"></label>
     </div>
+    ${m?`<div class="row" style="justify-content:flex-end;margin:-6px 0 10px"><button class="btn sm soft wauto" onclick="поВесамSheet('${m.id}')">Остаток по весам</button></div>`:''}
     <div class="fld-row">
-      <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:''}" placeholder="${минИзСписка(тип, +(н.нетто_г)||0 || (н.объём_мл ? н.объём_мл*(DENSITY[тип]||1) : 0) || 100, DB.materials)}"></label>
+      <label class="fld"><span>Напомнить купить при остатке, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
       <div></div>
     </div>`,
     // новый материал — можно сразу весь склад списком; из прихода списком — назад к нему
@@ -881,7 +870,7 @@ function saveMaterialW(id){
   // цена, остаток, порог — не меньше нуля: «−5 г» сохранялось
   if(!числаВПорядке([['f_price'],['f_rest'],['f_min']])) return;
   const g=x=>document.getElementById(x).value;
-  const obj={...м, остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||минИзСписка(м.тип, +м.нетто_г||100, DB.materials)};   // пусто — то же правило, что в списке
+  const obj={...м, остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||30};
   obj.название=названиеМатериала(obj, имя);
   const m = id ? mById(id) : {id:uid('m'), объём_мл:0, тара_г:0, нетто_г:неттоНового(м, obj.остаток_г), цена_упаковки:0};
   Object.assign(m, obj);

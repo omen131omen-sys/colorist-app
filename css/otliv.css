@@ -605,6 +605,4 @@ nav.tabbar{display:none!important}                         /* розовое м�
 .o-draft b{font-size:15px;font-weight:600;color:var(--ink)}
 .o-draft .cap{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
 
-/* «Отлив»: хорошее без цвета — готовая строка формулы выглядит обычно */
-.step-card.ln-ok{border-color:transparent;background:var(--card)}
 .sheet-bg.open ~ .toast{bottom:calc(150px + env(safe-area-inset-bottom))}

@@ -380,6 +380,8 @@ function incSet(i, поле, v){
 /* «Новый материал» из строки, которую не узнали или где бренд чужой: карточка с названием и брендом
    из строки; после сохранения строка привязана к нему, черновик прихода на месте. */
 let _новыйДля=null;
+/* То же для строки формулы «нет на складе» (works.js, заведиИзФормулы): индекс строки в _nw.lines. */
+let _новыйВРаботу=null;
 function incНовый(i){
   const r=_inc.rows[i]; if(!r) return;
   editMaterial(null, {...новыйИзСтроки(r, DB.materials), приход:i});
@@ -706,6 +708,7 @@ const ОБРАЗЕЦ_СЕРИИ={краска:'Lumia', оксид:'Oxigent'};   
 function editMaterial(id, з){
   const m = id?mById(id):null;
   _новыйДля = !m && з && з.приход!=null ? з.приход : null;
+  _новыйВРаботу = !m && з && з.работа!=null ? з.работа : null;
   const н = m || з || {};
   const тип = TYPE[н.тип] ? н.тип : 'краска';
   const ц = m ? gpr(m) : (з && з.цена_г!=null ? з.цена_г : null);
@@ -736,6 +739,7 @@ function editMaterial(id, з){
     // новый материал — можно сразу весь склад списком; из прихода списком — назад к нему
     [ ...(m?[`<button class="btn danger wauto" onclick="delMaterial('${m.id}')">🗑</button>`]
            :_новыйДля!=null?[`<button class="btn ghost wauto" onclick="_новыйДля=null;drawIncoming()">Назад</button>`]
+           :_новыйВРаботу!=null?[`<button class="btn ghost wauto" onclick="_новыйВРаботу=null;drawNewWork()">Назад</button>`]
            :[`<button class="btn ghost wauto" onclick="складСпискомSheet()">Списком</button>`]),
       `<button class="btn" onclick="saveMaterialW('${m?m.id:''}')">Сохранить</button>`]);
   картНазвание();
@@ -825,6 +829,14 @@ function saveMaterialW(id){
   // из строки прихода списком: строка привязана к новому, черновик прихода — на месте
   const r=!id && _новыйДля!=null && _inc ? _inc.rows[_новыйДля] : null;
   _новыйДля=null;
+  // из строки формулы «нет на складе»: строка привязана к новому материалу, черновик работы — на месте
+  const ln=!id && _новыйВРаботу!=null && _nw ? _nw.lines[_новыйВРаботу] : null;
+  _новыйВРаботу=null;
+  if(ln){
+    ln.материал_id=m.id; ln.кандидаты=null; ln.бренд=null; ln.нет_на_складе=null;
+    save(); drawNewWork();
+    return toast('Сохранено');
+  }
   if(r){
     r.материал_id=m.id; r.кандидаты=null; r.бренд=null;
     if(!r._gТронут) r.граммы=null;

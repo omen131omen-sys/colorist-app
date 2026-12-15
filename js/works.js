@@ -180,11 +180,11 @@ function parseFormula(){
   const text=(_nw.формула||'').trim();
   if(!text) return toast('Вставьте формулу');
   const lines=parseFormulaText(text, DB.materials, DB.словарь);
-  if(!lines.length) return toast('Не удалось распознать формулу');
+  if(!lines.length) return toast('В формуле не нашлось ни материалов, ни граммов');
   _nw.lines=lines; drawNewWork();
-  // «распознана ✓» — только когда у каждой строки есть материал и граммы больше нуля
+  // «разобрана ✓» — только когда у каждой строки есть материал и граммы больше нуля
   const bad=lines.filter(строкаФормулыНеГотова).length;
-  toast(bad? `Распознано, уточните ${bad} ${plural(bad,'строку','строки','строк')}` : 'Формула распознана ✓');
+  toast(bad? `Уточните ${bad} ${plural(bad,'строку','строки','строк')}` : 'Формула разобрана ✓');
 }
 /* «Запомнить» под строкой формулы: какое слово строки записать в словарь мастера — как оно написано в строке, или
    null (кнопки нет). Строка была вопросом или без материала, и материал выбран руками (ln.ручной). Слово — то, которого
@@ -218,6 +218,35 @@ function словоЗапомнить(ln, mats, словарь){
   }
   return null;
 }
+/* Подпись материала на кнопке: собранное название без бренда («Lumia 6.2», «Оксид 3%»); у двух кандидатов
+   подписи совпали (два «Оксид 3%») — с брендом. Слово «Краска» в начале не пишем: почти весь склад — краска. */
+function подписьКнопки(m, все){
+  const осн=m=>String(m.серия!==undefined ? основаНазвания(m) : m.название).replace(/^краска\s+/i,'').trim() || m.название;
+  const о=осн(m);
+  return (все||[]).some(x=>x && x.id!==m.id && осн(x).toLowerCase()===о.toLowerCase()) ? подписьВыбора(m) : о;
+}
+/* Кнопки кандидатов в строке формулы: первые три — кнопками, остальное и весь склад — «ещё…» (прозрачный
+   выбор поверх кнопки, как у поля материала). Нажал — материал выбран, граммы строки на месте. */
+function кнопкиКандидатов(ids, i){
+  const ms=(ids||[]).map(mById).filter(Boolean);
+  return `<div class="ln-cands">${ms.slice(0,3).map(c=>
+    `<button class="btn sm ghost" onclick="выбратьВСтроке(${i},'${esc(c.id)}')">${esc(подписьКнопки(c, ms))}</button>`).join('')}
+    <span class="btn sm ghost ln-more">ещё…<select aria-label="Другой материал" onchange="выбратьВСтроке(${i},this.value)"><option value="">— выбрать —</option>${matOptions(null, ms.slice(3).map(c=>c.id))}</select></span></div>`;
+}
+/* Материал строки выбран руками: кандидаты, чужой бренд и «нет на складе» больше не нужны. ручной — строка была
+   вопросом или без материала: под ней может появиться «Запомнить». */
+function выбратьВСтроке(i, id){
+  const ln=_nw.lines[i]; if(!ln) return;
+  ln.ручной=!ln.материал_id;
+  ln.материал_id=id||null; ln.кандидаты=null; ln.бренд=null; ln.нет_на_складе=null;
+  наМесте(drawNewWork);
+}
+/* «Завести» у строки «нет на складе»: карточка нового материала с типом, брендом, серией, номером или процентом
+   из строки; после сохранения строка привязана к нему (saveMaterialW), черновик работы на месте. */
+function заведиИзФормулы(i){
+  const ln=_nw.lines[i]; if(!ln || !ln.нет_на_складе) return;
+  editMaterial(null, {...ln.нет_на_складе, работа:i});
+}
 function запомнитьСловоСтроки(i){
   const ln=_nw.lines[i]; if(!ln) return;
   const w=словоЗапомнить(ln, DB.materials, DB.словарь); if(!w) return;
@@ -231,23 +260,31 @@ function drawNewWork(){
     // при правке строка стоит по цене из работы — та же, что пойдёт в себестоимость
     const цг=m ? (ln.материал_id in было ? было[ln.материал_id] : gpr(m)) : 0;
     const warn=!_nw._noStock && m && ln.граммы>availFor(ln.материал_id);
-    // бренд в строке не тот, что у кандидата, — как нераспознанная, кандидат первым в списке
-    const чуж=!ln.материал_id && !!ln.бренд;
-    const amb=!ln.материал_id && !чуж && ln.кандидаты && ln.кандидаты.length;
-    const bad=!ln.материал_id && !amb;
+    // Строка без материала — одна из четырёх: чужой бренд (подпись «в строке …, на складе …» и кнопки
+    // кандидатов), вопрос (кнопки кандидатов: «Lumia 6.2», «Be Hair 3С 6.2»), «нет на складе» (кнопка
+    // «Завести» и выбор из склада), ничего не нашлось (выбор из склада). Пока материала нет, работа не проводится.
+    const чуж=!m && !!ln.бренд && !!(ln.кандидаты||[]).length;
+    const amb=!m && !чуж && !!(ln.кандидаты||[]).length;
+    const нет=!m && !чуж && !amb && !!ln.нет_на_складе;
+    const bad=!m && !amb && !чуж && !нет;
     // материал есть, а граммов нет (или минус) — строка тоже не готова: проведётся с 0 г
     const гОш=m ? строкаФормулыНеГотова(ln) : (ln.граммы<0 ? 'не может быть меньше нуля' : '');
     const запомнить=m ? словоЗапомнить(ln, DB.materials, DB.словарь) : null;
-    const style = amb ? 'border-color:var(--amber-line);background:var(--amber-soft)'
-                : (bad||гОш) ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
-    const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(ln)}</span>`
-                : amb ? '<span style="color:var(--amber)">найдено несколько — выберите серию</span>'
-                : bad ? '<span style="color:var(--red)">не распознано — выберите</span>' : '';
+    const style = (amb||нет) ? 'border-color:var(--amber-line);background:var(--amber-soft)'
+                : (bad||чуж||гОш) ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
+    const выбрать=(знач)=>`выбратьВСтроке(${i},${знач})`;
+    const сырая=ln.raw ? `<span class="xs muted ell">«${esc(ln.raw)}»</span>` : '';
     // Выпадашка — во всю ширину строки: рядом с граммами она обрезала «Lumia 7.34» до «7.3»,
     // а для колориста это другой оттенок. Граммы — второй строкой, рядом остаток и цена строки.
-    return `<div class="step-card" style="${style}">
-      <label class="fld" style="margin-bottom:8px">${label?`<span>${label}</span>`:''}
-        ${выборМатериала(ln.материал_id, (amb||чуж)?ln.кандидаты:null, `_nw.lines[${i}].ручной=!_nw.lines[${i}].материал_id;_nw.lines[${i}].материал_id=this.value||null;_nw.lines[${i}].кандидаты=null;_nw.lines[${i}].бренд=null;drawNewWork()`)}</label>
+    const верх = (amb||чуж) ? `<div class="ln-q">${чуж?`<span class="xs" style="color:var(--red)">${подписьЧужогоБренда(ln)}</span>`:сырая}
+        ${кнопкиКандидатов(ln.кандидаты, i)}</div>`
+      : нет ? `<div class="ln-q"><div class="row between" style="gap:8px;margin-bottom:7px"><span class="xs" style="color:var(--amber);font-weight:700">нет на складе</span>${сырая}</div>
+        <div class="ln-cands"><button class="btn sm ghost" onclick="заведиИзФормулы(${i})">Завести</button></div>
+        <label class="fld" style="margin:8px 0 0">${выборМатериала(null, null, выбрать('this.value'))}</label></div>`
+      : `<label class="fld" style="margin-bottom:8px">${bad?`<span><span style="color:var(--red)">выберите материал</span></span>`:''}
+        ${выборМатериала(ln.материал_id, null, выбрать('this.value'))}</label>`;
+    return `<div class="step-card" id="nwl${i}" style="${style}">
+      ${верх}
       <div class="row" style="gap:10px">
         <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn||гОш?' style="border-color:var(--red)"':''}
           onchange="_nw.lines[${i}].граммы=+this.value;наМесте(drawNewWork)"><span>г</span></label>
@@ -257,9 +294,8 @@ function drawNewWork(){
           :m?`<span class="muted">остаток ${fmtG(m.остаток_г)} г · ${money1(цг)}/г<br>строка <b style="color:var(--ink)">${money(ln.граммы*цг)}</b></span>`:''}</div>
         <span class="iconbtn" onclick="_nw.lines.splice(${i},1);drawNewWork()" aria-label="Убрать строку">✕</span>
       </div>
-      ${amb?`<div class="xs" style="margin-top:8px;color:var(--amber)">«${esc(ln.raw||'')}»: ${ln.кандидаты.map(cid=>{const c=mById(cid);return c?esc(c.название):'';}).filter(Boolean).join(' / ')}</div>`:''}
       ${bad&&ln.raw?`<div class="xs muted" style="margin-top:8px">Из формулы: «${esc(ln.raw)}»</div>`:''}
-      ${запомнить?`<button class="btn sm soft" style="margin-top:8px" onclick="запомнитьСловоСтроки(${i})">Запомнить: «${esc(запомнить)}» = ${esc(подписьВыбора(m))}</button>`:''}
+      ${запомнить?`<button class="btn sm soft" style="margin-top:8px" onclick="запомнитьСловоСтроки(${i})">Запомнить: «${esc(запомнить)}» = ${esc(подписьКнопки(m, []))}</button>`:''}
     </div>`;
   }).join('');
 
@@ -365,13 +401,22 @@ function saveWork(){
   // уже у поля (drawNewWork), показываем первое. Минус в граммах возвращал краску на склад.
   const неГотово=_nw.lines.some(l=>l.материал_id && строкаФормулыНеГотова(l)) || _nw.lines.some(l=>l.граммы<0)
     || _nw.цена<0 || _nw.время<0 || (_nw.нормы||[]).some(x=>x.кол<0);
+  // Строка без материала (вопрос, «нет на складе», ничего не нашлось) — не проводим: раньше она молча
+  // пропускалась, и работа списывала меньше, чем в формуле. Показываем первую такую строку.
+  const безМатериала=_nw.lines.findIndex(l=>!l.материал_id);
+  if(безМатериала>=0 && !неГотово){
+    наМесте(drawNewWork);
+    const el=document.getElementById('nwl'+безМатериала);
+    if(el && el.scrollIntoView) el.scrollIntoView({block:'center'});
+    const raw=_nw.lines[безМатериала].raw;
+    return toast(raw ? `Выберите материал в строке «${raw}»` : 'Выберите материал или уберите пустую строку');
+  }
   if(неГотово){
     наМесте(drawNewWork);
     const ош=document.querySelector('#sheetBody .fld-st');
     if(ош && ош.scrollIntoView) ош.scrollIntoView({block:'center'});
     return;
   }
-  const bad=_nw.lines.filter(l=>!l.материал_id).length;
   // Цены шагов и снимок норм — с учётом исходной работы (см. составРаботы): собираем, пока она в базе.
   const {шаги, нормы}=nwСостав();
   // Формула необязательна: у консультации, укладки и подобных материалов нет вовсе.
@@ -398,7 +443,6 @@ function saveWork(){
   if(_nw===_черновикРаботы) _черновикРаботы=null;    // проведена — черновик больше не нужен
   DB.works.push(w); save(); closeSheet(); go('works');
   const notes=[];
-  if(bad) notes.push(`${bad} ${plural(bad,'нераспознанная строка пропущена','нераспознанные строки пропущены','нераспознанных строк пропущено')}`);
   if(zeroed) notes.push(`${zeroed} ${plural(zeroed,'позиция','позиции','позиций')} в 0`);
   if(w.маржа<0) notes.push('⚠ в минус');
   const base = wasEdit ? 'Работа изменена' : (noStock ? 'Работа добавлена (задним числом)' : 'Работа проведена');

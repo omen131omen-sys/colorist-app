@@ -382,6 +382,14 @@ html[data-theme="dark"] .sheet .step-card{--red-soft:#3B3333;--amber-soft:#332E2
   background-image:var(--chev);background-repeat:no-repeat;background-position:right 14px center;background-size:14px}
 .sheet .pick-t{min-width:0;font-size:16px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
 .sheet .pick select{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;box-shadow:none;cursor:pointer}
+/* строка формулы-вопрос (works.js): кандидаты кнопками в ряд, длинное название переносится внутри кнопки
+   (в две строки — с отступом сверху и снизу); «ещё…» — прозрачный выбор поверх кнопки, как у .pick */
+.sheet .ln-q{margin-bottom:10px}
+.sheet .ln-q>.xs{display:block;margin-bottom:7px}
+.sheet .ln-cands{display:flex;flex-wrap:wrap;gap:8px}
+.sheet .ln-cands .btn{flex:1 1 auto;width:auto;min-width:0;margin-top:0;padding:8px 14px;white-space:normal;text-align:center;overflow-wrap:anywhere;line-height:1.25}
+.sheet .ln-cands .ln-more{position:relative;flex:0 0 auto;color:var(--ink-2)}
+.sheet .ln-more select{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;box-shadow:none;cursor:pointer}
 .sheet .qty{display:flex;align-items:center;gap:4px;flex:none}
 .sheet .qty button{width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--ink);background-color:var(--card);background-image:var(--blast);box-shadow:var(--low);cursor:pointer}
 .sheet .qty b{min-width:46px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}

@@ -196,6 +196,12 @@ async (page) => {
       reconcile: "сверкаСкладаSheet()",
       reconcileSuggest: "сверкаСкладаSheet(); const s=document.getElementById('svs0'); if(s){ s.value='de'; показатьПодсказки(s); }",
       restockMinus: "restockMat(DB.materials[0].id); document.getElementById('rq').value='-1'; document.getElementById('rs').value='-100'; doRestockMat(DB.materials[0].id)",
+      // строка формулы (задание 27): кандидаты кнопками (два номера, два процента, длинные названия смывок, пять
+      // пигментов — три кнопки и «ещё…»), чужой бренд, «нет на складе» с «Завести», ничего не нашлось;
+      // «Запомнить» под строкой после выбора руками; словарь в Настройках
+      formulaQuestions: "_черновикРаботы=null; newWork(); document.getElementById('nw_formula').value='6.2 (20гр) + 3% (45гр) + Кислотная смывка (30гр) + прямой пигмент (2гр) + Igora 6.0 (5гр) + lumia 9.9 (10гр) + Ш (30гр)'; parseFormula()",
+      formulaRemember: "_черновикРаботы=null; newWork(); document.getElementById('nw_formula').value='Ш (30гр) + прямой синий (5гр)'; parseFormula(); выбратьВСтроке(0, DB.materials.find(m=>/шаг 1/.test(m.название)).id); выбратьВСтроке(1, DB.materials.find(m=>/синий/i.test(m.название)).id)",
+      dictionary: "DB.словарь=[{id:'dx1',слово:'ш',материал_id:DB.materials.find(m=>/шаг 1/.test(m.название)).id},{id:'dx2',слово:'bbs18',материал_id:DB.materials[0].id}]; словарьSheet()",
       newWorkLong:"newWork(); document.getElementById('nw_formula').value='Кислотная смывка шаг 1 (30гр) + пигмент синий (2гр)'; parseFormula(); _nw.lines.forEach((l,i)=>{ if(!l.материал_id){ l.материал_id=DB.materials.find(m=>/шаг 1/.test(m.название)).id; } }); drawNewWork()",
       editMaterial: "editMaterial(DB.materials[0].id)", service: "svcSheet(DB.services[1].id)",
       editService: "editService(DB.services[1].id)",

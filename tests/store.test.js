@@ -326,6 +326,28 @@ test('название из полей: серия и номер, бренд ч�
   assert.equal(app.run('основаНазвания(__arg)', м('краска', 'Helen Seward', 'Lumia', '6.2', null)), 'Lumia 6.2');
 });
 
+test('сверка склада: блоки по бренду, серии и типу, с вопросами — первыми; «Готово» снимает вопросы и собирает названия', () => {
+  const app = migrated(emptyDB({ materials: ФОРМЫ }));
+  const бл = app.run('блокиСверки(DB.materials).map(g=>[g.бренд, g.серия, g.тип, g.вопрос, g.ms.length])');
+  const первыйБезВопроса = бл.findIndex(g => !g[3]);
+  assert.ok(бл.slice(первыйБезВопроса).every(g => !g[3]), 'блоки с вопросами — все наверху');
+  assert.deepEqual(бл.find(g => g[1] === 'Lumia'), ['Helen Seward', 'Lumia', 'краска', false, 1]);
+  assert.deepEqual(бл.find(g => g[1] === 'Sens'), ['Estel', 'Sens', 'краска', true, 1]);
+  app.run('сверкаЗакрыть(DB.materials); DB._сверка_склада=false');
+  assert.equal(app.run('нужнаСверкаСклада()'), false);
+  const имена = app.run('Object.fromEntries(DB.materials.map(m=>[m.id, m.название]))');
+  assert.equal(имена.f1, 'Lumia 6.2 · Helen Seward');
+  assert.equal(имена.f3, 'OLLIN 0.0');
+  assert.equal(имена.f4, 'Sens 6.11 · Estel');
+  assert.equal(имена.f7, 'Оксид 3% · Londa');
+  assert.equal(имена.f9, 'Глосс · Helen Seward');
+  assert.equal(имена.f10, 'Прямой пигмент синий (Ollin)');
+  assert.equal(имена.f12, 'Кислотная смывка шаг 1 · Hair Sekta');
+  // после «Готово» миграции делать нечего, экран больше не нужен
+  app.run('мигрируй()');
+  assert.equal(app.run('нужнаСверкаСклада()'), false);
+});
+
 test('пустая база и склад, заведённый уже полями, — экрана сверки нет', () => {
   assert.equal(migrated(emptyDB()).run('нужнаСверкаСклада()'), false);
   const app = migrated(emptyDB({ materials: [{ ...mat('a', 'Londa', 'Оксид 3% · Londa', 'оксид', 1000, 700), серия: '', номер: '', процент: 3, цена_г: 0.7 }] }));

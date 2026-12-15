@@ -197,7 +197,7 @@ nav.tabbar .ico svg{width:24px; height:24px; display:block}
 
 /* Form */
 label.fld{display:block; margin-bottom:12px}
-label.fld > span{display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:5px}
+label.fld > span:not(.sug){display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:5px}
 /* статус под полем: «не может быть меньше нуля» (числаВПорядке, core.js) — красным, без тоста */
 .fld-st{font-size:12px; font-weight:600; color:var(--red); margin-top:5px; line-height:1.3}
 input,select,textarea{width:100%; font-family:inherit; font-size:16px; padding:12px;
@@ -343,3 +343,19 @@ span.link{padding:6px 0;margin:-6px 0;cursor:pointer}
 .gram{display:flex;align-items:center;gap:6px;flex:none}
 .gram input{width:78px;text-align:center;padding:10px 8px}
 .gram span{font-weight:700;color:var(--muted)}
+/* Карточка материала (задание 26, макет 13.12): собранное название плашкой под номером */
+.mname{display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; margin:-2px 0 14px; padding:10px 12px;
+  border-radius:11px; background:var(--brand-soft)}
+.mname .lab{flex:none; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--brand)}
+.mname b{min-width:0; font-size:15px; color:var(--ink); overflow-wrap:anywhere}
+.mname .muted{font-size:13px}
+/* Варианты бренда и серии — плашками под полем; пустые не занимают места */
+label.fld > span.sug{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0}
+label.fld > span.sug:empty{display:none}
+.bchips.sug button{padding:6px 11px; font-size:13px}
+.fld-row.sug-row{align-items:flex-start}
+/* Сверка склада: строка — номер (процент, название), остаток, цена за грамм; блок с вопросом — янтарный */
+.sv-o{flex:none; width:58px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums}
+.sv-c{flex:none; width:64px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums}
+.sv-name{font-size:14px; overflow-wrap:anywhere}
+.step-card.sv-ask{border-color:var(--amber-line); background:var(--amber-soft)}

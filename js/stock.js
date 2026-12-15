@@ -27,7 +27,7 @@ function matCardHtml(m){
   const st = stockState(m);
   const pct = Math.max(4, Math.min(100, m.остаток_г/(m.нетто_г)*100));
   return `<div class="card tap gcard" onclick="matSheet('${m.id}')">
-    <div class="title ell" style="font-size:13.5px;line-height:1.25">${esc(m.название)}</div>
+    <div class="title ell" style="font-size:13.5px;line-height:1.25">${esc(основаНазвания(m))}</div>
     <div class="xs muted ell" style="margin-top:2px">${esc(m.бренд)}</div>
     <div class="bar ${st.cls}" style="margin-top:8px"><i style="width:${pct}%"></i></div>
     <div class="row between" style="margin-top:6px">
@@ -138,22 +138,22 @@ function withBrand(название, бренд){
   return название.toLowerCase().includes(key) ? название : название+' · '+br;
 }
 /* «Заказать» (orderSheet) — в цехе «Заказ» (js/order.js): по поставщикам, с отправкой в мессенджер. */
+/* Цена грамма на экране — до копеек: в карточке её и правят, «9,6» вместо 9,59 сбивало бы. */
+const рубГ=v=>(Math.round(v*100)/100).toLocaleString('ru-RU')+' ₽';
 function matSheet(id){
   const m = mById(id);
-  const st = stockState(m);
-  openSheet(esc(m.название), `
+  const st = stockState(m), ц=gpr(m), естьЦ=isFinite(ц);
+  const кв=(k,v)=>`<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  openSheet(esc(основаНазвания(m)), `
     <div class="card">
-      <div class="kv"><span class="k">Бренд</span><span class="v">${esc(m.бренд)}</span></div>
-      <div class="kv"><span class="k">Тип</span><span class="v">${esc(TYPE[m.тип]||m.тип)}</span></div>
-      ${m.объём_мл?`<div class="kv"><span class="k">Объём упаковки</span><span class="v">${m.объём_мл} мл</span></div>`:''}
-      <div class="kv"><span class="k">Вес полной упаковки</span><span class="v">${fmtG(m.нетто_г)} г</span></div>
-      ${m.тара_г?`<div class="kv"><span class="k">Вес пустой тары</span><span class="v">${m.тара_г} г</span></div>`:''}
-      <div class="kv"><span class="k">Цена упаковки</span><span class="v">${money(m.цена_упаковки)}</span></div>
-      <div class="kv"><span class="k">Цена за грамм</span><span class="v">${money1(gpr(m))}</span></div>
-      <div class="kv"><span class="k">Текущий остаток</span><span class="v">${fmtG(m.остаток_г)} г${m.объём_мл?` · ≈${Math.round(m.остаток_г/m.нетто_г*10)/10} уп.`:''}</span></div>
-      <div class="kv"><span class="k">Мин. остаток</span><span class="v">${m.мин_остаток_г} г</span></div>
-      <div class="kv"><span class="k">Статус</span><span class="v" style="color:${st.badge==='r'?'var(--red)':st.badge==='a'?'var(--amber)':'var(--green)'}">${st.txt}</span></div>
-      <div class="kv"><span class="k">Стоимость остатка</span><span class="v">${money(m.остаток_г*gpr(m))}</span></div>
+      ${_безТире(m.бренд)?кв('Бренд', esc(m.бренд)):''}
+      ${m.серия?кв('Серия', esc(m.серия)):''}
+      ${кв('Тип', esc(TYPE[m.тип]||m.тип))}
+      ${кв('Цена за грамм', естьЦ?рубГ(ц):'—')}
+      ${кв('Остаток', fmtG(m.остаток_г)+' г')}
+      ${кв('Мин. остаток', fmtG(m.мин_остаток_г)+' г')}
+      ${кв('Статус', `<span style="color:${st.badge==='r'?'var(--red)':st.badge==='a'?'var(--amber)':'var(--green)'}">${st.txt}</span>`)}
+      ${кв('Стоимость остатка', естьЦ?money(m.остаток_г*ц):'—')}
     </div>`,
     [
       `<button class="btn soft" onclick="restockMat('${id}')">📥 Приход</button>`,
@@ -641,64 +641,140 @@ function спСоздать(){
     + (ждут ? ` · ${ждут} в черновике` : ''));
 }
 
-/* з — заготовка нового из строки прихода списком ({название, бренд, тип, цена, приход}): после
-   сохранения строка прихода привязывается к новому материалу (saveMaterialW). */
+/* ==================== КАРТОЧКА МАТЕРИАЛА ====================
+   По макету 13.12 (ветка «макеты», proto/kartochka.html): тип; бренд и серия; номер (у окислителя — процент, у пудры,
+   смывки, ухода, химии — название); собранное название плашкой — меняется при вводе; остаток и цена за грамм;
+   минимум. Объёма, граммов в упаковке и тары в карточке больше нет: мастер покупает граммы, а не тюбики
+   (тара — в окне «По весам»). Бренд и серия — с вариантами плашками под полем (вариантыПодсказки).
+   з — заготовка нового из строки прихода списком ({название, бренд, тип, серия, номер, процент, цена_г, приход}):
+   после сохранения строка прихода привязывается к новому материалу (saveMaterialW). */
+let _карт=null;   // открытая карточка: цена как была (не перезаписать её округлённой, если не трогали), введённое
+const _типКода=т=>т==='краска' ? 'номер' : т==='оксид' ? 'процент' : 'имя';
+const ОБРАЗЕЦ_СЕРИИ={краска:'Lumia', оксид:'Oxigent'};   // у пудры, ухода, химии серии обычно нет — поле пустое
 function editMaterial(id, з){
   const m = id?mById(id):null;
   _новыйДля = !m && з && з.приход!=null ? з.приход : null;
   const н = m || з || {};
+  const тип = TYPE[н.тип] ? н.тип : 'краска';
+  const ц = m ? gpr(m) : (з && з.цена_г!=null ? з.цена_г : null);
+  const цТекст = ц!=null && isFinite(ц) ? String(Math.round(ц*100)/100) : '';
+  // у материала без полей номер и процент — из названия, как их понимает разбор
+  const номер = н.номер!==undefined ? н.номер : (н.название ? (номерМатериала(н)||'') : '');
+  const процент = н.процент!==undefined ? н.процент : (н.название ? процентМатериала(н) : null);
+  const имя = (тип==='краска' && номер) || тип==='оксид' ? '' : (н.номер!==undefined ? имяМатериала(н) : (н.название||''));
+  _карт={цена:ц, цТекст, имя, номер, процент:процент==null?'':String(процент)};
   openSheet(m?'Изменить материал':'Новый материал', `
-    <label class="fld"><span>Название</span><input id="f_name" value="${esc(н.название||'')}" placeholder="Краска 6.0"></label>
-    <label class="fld"><span>Бренд</span><input id="f_brand" value="${esc(н.бренд||'')}" placeholder="Helen Seward"></label>
-    <label class="fld"><span>Тип</span><select id="f_type">
-      ${Object.keys(TYPE).map(t=>`<option value="${t}" ${н.тип===t?'selected':''}>${TYPE[t]}</option>`).join('')}
+    <label class="fld"><span>Тип</span><select id="f_type" onchange="картТип()">
+      ${Object.keys(TYPE).map(t=>`<option value="${t}" ${тип===t?'selected':''}>${TYPE[t]}</option>`).join('')}
     </select></label>
+    <div class="fld-row sug-row">
+      ${полеПодсказки('f_brand', 'бренд', _безТире(н.бренд), 'Helen Seward', 'картНазвание()')}
+      ${полеПодсказки('f_series', 'серия', н.серия||'', ОБРАЗЕЦ_СЕРИИ[тип]||'', 'картНазвание()', 'f_brand')}
+    </div>
+    <div id="f_code">${картКод(тип)}</div>
+    <div class="mname" id="f_nameBox"></div>
     <div class="fld-row">
-      <label class="fld"><span>Объём упаковки, мл</span><input id="f_ml" type="number" inputmode="numeric" value="${m&&m.объём_мл?m.объём_мл:''}" placeholder="100" oninput="autoNet(this)"></label>
-      <label class="fld"><span>Цена упаковки, ₽</span><input id="f_price" type="number" inputmode="numeric" value="${m?m.цена_упаковки:з&&з.цена?з.цена:''}" placeholder="620"></label>
+      <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="decimal" value="${m?m.остаток_г:''}" placeholder="93"></label>
+      <label class="fld"><span>Цена, ₽ за г</span><input id="f_price" type="number" inputmode="decimal" step="0.01" value="${цТекст}" placeholder="8.9"></label>
     </div>
     <div class="fld-row">
-      <label class="fld"><span>Грамм в упаковке</span><input id="f_net" type="number" inputmode="numeric" value="${m?m.нетто_г:''}" placeholder="100"></label>
-      <label class="fld"><span>Пустая тара, г</span><input id="f_tare" type="number" inputmode="numeric" value="${m&&m.тара_г?m.тара_г:''}" placeholder="—"></label>
-    </div>
-    <div class="fld-row">
-      <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="numeric" value="${m?m.остаток_г:''}" placeholder="84"></label>
       <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
+      <div></div>
     </div>`,
     // новый материал — можно сразу весь склад списком; из прихода списком — назад к нему
     [ ...(m?[`<button class="btn danger wauto" onclick="delMaterial('${m.id}')">🗑</button>`]
            :_новыйДля!=null?[`<button class="btn ghost wauto" onclick="_новыйДля=null;drawIncoming()">Назад</button>`]
            :[`<button class="btn ghost wauto" onclick="складСпискомSheet()">Списком</button>`]),
       `<button class="btn" onclick="saveMaterialW('${m?m.id:''}')">Сохранить</button>`]);
+  картНазвание();
+}
+/* Поле номера по типу: краска — номер и, пока номера нет, название (прямой пигмент); окислитель — процент;
+   остальное — название на всю ширину. Значения — из уже введённого: смена типа их не стирает. */
+function картКод(тип){
+  const к=_карт||{}, кк=_типКода(тип);
+  if(кк==='имя') return `<label class="fld"><span>Название</span><input id="f_name" value="${esc(к.имя||'')}" placeholder="Пудра осветляющая" oninput="картНазвание()"></label>`;
+  if(кк==='процент') return `<div class="fld-row">
+      <label class="fld"><span>Процент</span><input id="f_pct" inputmode="decimal" autocomplete="off" value="${esc(к.процент||'')}" placeholder="6" oninput="картНазвание()"></label><div></div></div>`;
+  return `<div class="fld-row">
+      <label class="fld"><span>Номер</span><input id="f_num" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(к.номер||'')}" placeholder="6.2" oninput="картНазвание()"></label>
+      <label class="fld" id="f_nameWrap"><span>Или название</span><input id="f_name" value="${esc(к.имя||'')}" placeholder="Пигмент синий" oninput="картНазвание()"></label></div>`;
+}
+function картТип(){
+  картЗапомнить();
+  const т=document.getElementById('f_type').value, b=document.getElementById('f_code'), с=document.getElementById('f_series');
+  if(b) b.innerHTML=картКод(т);
+  if(с) с.placeholder=ОБРАЗЕЦ_СЕРИИ[т]||'';
+  картНазвание();
+}
+function картЗапомнить(){
+  const v=id=>{ const el=document.getElementById(id); return el ? el.value : null; };
+  if(!_карт) _карт={};
+  if(v('f_num')!=null) _карт.номер=v('f_num');
+  if(v('f_pct')!=null) _карт.процент=v('f_pct');
+  if(v('f_name')!=null) _карт.имя=v('f_name');
+}
+/* Номер как в базе: канон («7/1», «7-1», «07n» → 7.1, 7N), иначе — как вписан (точкой вместо , / -). */
+const номерИзПоля=v=>{ const s=String(v==null?'':v).trim(); return канонНомер(s) || s.replace(/(\d)[,\/-](\d)/g,'$1.$2'); };
+/* Черновик материала по полям карточки — для плашки и сохранения: {м, имя}. */
+function картЧерновик(){
+  const v=id=>{ const el=document.getElementById(id); return el ? el.value : null; };
+  const тип=v('f_type') || 'краска', кк=_типКода(тип), к=_карт||{};
+  const м={тип, бренд:String(v('f_brand')||'').trim(), серия:String(v('f_series')||'').trim(), номер:'', процент:null};
+  if(кк==='номер') м.номер=номерИзПоля(v('f_num')!=null ? v('f_num') : к.номер);
+  if(кк==='процент') м.процент=канонПроцент(v('f_pct')!=null ? v('f_pct') : к.процент, true);
+  const имя = кк==='процент' || (кк==='номер' && м.номер) ? '' : String(v('f_name')!=null ? v('f_name') : (к.имя||'')).trim();
+  return {м, имя};
+}
+/* Плашка «Название Lumia 6.2 · Helen Seward»: основа жирно, бренд — серым, как в макете. */
+function плашкаНазвания({м, имя}){
+  const о=основаНазвания(м, имя), полн=названиеМатериала(м, имя);
+  const хвост=о && полн.length>о.length ? полн.slice(о.length).trim() : '';
+  return `<span class="lab">Название</span><b>${о?esc(о):'—'}</b>${хвост?`<span class="muted">${esc(хвост)}</span>`:''}`;
+}
+function картНазвание(){
+  const b=document.getElementById('f_nameBox'); if(!b) return;
+  const ч=картЧерновик();
+  b.innerHTML=плашкаНазвания(ч);
+  // у краски с номером название собирается из серии и номера — поле «Название» прячем, место остаётся
+  const w=document.getElementById('f_nameWrap'); if(w) w.style.visibility = ч.м.номер ? 'hidden' : '';
+}
+/* Граммы упаковки нового материала — только для полей сборки 35 (цена упаковки, «уп.» в заказе, полоска остатка).
+   Краске — объём тюбика серии или бренда из справочника × плотность; иначе — остаток при заведении; нет и его — 100. */
+function неттоНового(м, остаток){
+  const спр=м.тип==='краска' ? брендСправочника(м.бренд) : null;
+  const сер=спр && (спр.серии||[]).find(x=>x.серия.toLowerCase()===String(м.серия||'').toLowerCase());
+  const мл=(сер && сер.объём) || (спр && спр.объём);
+  if(мл>0) return Math.round(мл*(DENSITY[м.тип]||1));
+  return остаток>0 ? остаток : 100;
 }
 /* На этикетке пишут мл, работаем в граммах. Плотность НЕ равна 1:
-   замер по тюбику краски — 108 г брутто − 15 г тара = 93 г на заявленные 100 мл (0.93).
-   Подставляем прикидку по типу; если взвесила — вписывает своё, оно в приоритете. */
+   замер по тюбику краски — 108 г брутто − 15 г тара = 93 г на заявленные 100 мл (0.93). */
 const DENSITY={краска:0.93, оксид:1.05, смывка:1, уход:1, пудра:1, химия:1};
-function autoNet(el){
-  const net=document.getElementById('f_net'); if(!net) return;
-  if(net.value && net.dataset.auto!=='1') return;   // введённое вручную не трогаем
-  const t=(document.getElementById('f_type')||{}).value||'краска';
-  const ml=+el.value||0;
-  net.value = ml>0 ? Math.round(ml*(DENSITY[t]||1)) : '';     // минус в объёме — не повод считать минус граммов
-  net.dataset.auto='1';
-}
 function saveMaterialW(id){
+  const {м, имя}=картЧерновик(), кк=_типКода(м.тип);
+  const полеКода=document.getElementById(кк==='номер' ? 'f_num' : кк==='процент' ? 'f_pct' : 'f_name');
+  if(кк==='процент' && String(полеКода.value).trim() && м.процент==null) return статусПоля(полеКода, 'не процент');
+  if(!основаНазвания(м, имя)) return статусПоля(полеКода, кк==='номер' ? 'введите номер или название'
+    : кк==='процент' ? 'введите процент или серию' : 'введите название');
+  статусПоля(полеКода, '');
+  // цена, остаток, порог — не меньше нуля: «−5 г» сохранялось
+  if(!числаВПорядке([['f_price'],['f_rest'],['f_min']])) return;
   const g=x=>document.getElementById(x).value;
-  const name=g('f_name').trim(); if(!name) return toast('Введите название');
-  // объём, граммы, тара, цена, остаток, порог — не меньше нуля: «−60 мл» и «−5 г» сохранялись
-  if(!числаВПорядке([['f_ml'],['f_price'],['f_net'],['f_tare'],['f_rest'],['f_min']])) return;
-  const obj={ бренд:g('f_brand').trim()||'—', название:name, тип:g('f_type'),
-    объём_мл:+g('f_ml')||0, тара_г:+g('f_tare')||0,
-    нетто_г:+g('f_net')||1, цена_упаковки:+g('f_price')||0,
-    остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||0 };
-  const новый={id:uid('m'),...obj};
-  if(id){ Object.assign(mById(id), obj); } else DB.materials.push(новый);
+  const obj={...м, остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||0};
+  obj.название=названиеМатериала(obj, имя);
+  const m = id ? mById(id) : {id:uid('m'), объём_мл:0, тара_г:0, нетто_г:неттоНового(м, obj.остаток_г), цена_упаковки:0};
+  Object.assign(m, obj);
+  delete m._сверить;   // сохранила карточку — значит, поля проверены
+  // цену трогаем, только если её правили: 9.59 в поле — это 892/93 до копейки, а не новая цена 9.59
+  const pv=g('f_price').trim();
+  if(!id || pv!==(_карт&&_карт.цТекст)) задатьЦенуГ(m, pv==='' ? null : +pv);
+  if(!id) DB.materials.push(m);
+  _карт=null;
   // из строки прихода списком: строка привязана к новому, черновик прихода — на месте
   const r=!id && _новыйДля!=null && _inc ? _inc.rows[_новыйДля] : null;
   _новыйДля=null;
   if(r){
-    r.материал_id=новый.id; r.кандидаты=null; r.бренд=null;
+    r.материал_id=m.id; r.кандидаты=null; r.бренд=null;
     if(!r._gТронут) r.граммы=null;
     if(!r._sТронут) r.сумма=null;
     incFill(r); save(); drawIncoming();
@@ -708,6 +784,178 @@ function saveMaterialW(id){
   // и будет выглядеть как непополнившаяся.
   _stockOpen[obj.тип]=true; _stockQuery='';
   save(); closeSheet(); go('stock'); toast('Сохранено');
+}
+
+/* ==================== ВАРИАНТЫ БРЕНДА И СЕРИИ ====================
+   Плашки под полем, не datalist и не select: datalist на телефоне показывает что хочет, select не даёт вписать своё.
+   Варианты — по началу любого слова написаний (brands.js): сначала то, что есть на складе этого мастера, потом
+   справочник; для серии при вписанном бренде — только его серии. Кириллица ведёт к латинице как на коробке:
+   «эст» → Estel, «мажир» → Majirel и Majirel Cool Cover (серии, начатые с найденной), «кул» → Majirel Cool Cover.
+   Нажал — в поле значение как на коробке; не выбрал — остаётся его текст. Не больше пяти. Чистая функция:
+   DOM нет, тест в stock-list.test.js. Возвращает [{знач, бренд}] (бренд — у серии: чья она). */
+const _нрм=s=>String(s==null?'':s).toLowerCase().replace(/ё/g,'е').replace(/[’`]/g,"'").replace(/\s+/g,' ').trim();
+function _сНачалаСлова(ф, t){
+  const w=_нрм(ф).split(/[\s-]+/).filter(Boolean);
+  for(let k=0;k<w.length;k++) if(w.slice(k).join(' ').startsWith(t)) return true;
+  return false;
+}
+function вариантыПодсказки(поле, текст, бренд, mats, n=5){
+  const t=_нрм(текст), спр=typeof СПРАВОЧНИК_БРЕНДОВ!=='undefined' ? СПРАВОЧНИК_БРЕНДОВ : [];
+  const свои=[], общие=[], частота=new Map();
+  const ещё=к=>частота.set(к, (частота.get(к)||0)+1);
+  if(поле==='бренд'){
+    (mats||[]).forEach(m=>{ const b=_безТире(m && m.бренд); if(b) ещё(b); });
+    [...частота].sort((a,b)=>b[1]-a[1]).forEach(([b])=>{
+      if(свои.some(x=>_нрм(x.знач)===_нрм(b))) return;
+      const з=брендСправочника(b);
+      свои.push({знач:b, бренд:'', написания:[b, ...(з ? [з.бренд, ...(з.написания||[])] : [])]});
+    });
+    спр.forEach(x=>общие.push({знач:x.бренд, бренд:'', написания:[x.бренд, ...(x.написания||[])]}));
+  } else {
+    const спрБ=брендСправочника(бренд), b=_нрм(_безТире(бренд));
+    const тотБренд=x=>!b || _нрм(x)===b || (!!спрБ && _нрм(x)===_нрм(спрБ.бренд));
+    (mats||[]).forEach(m=>{ if(m && m.серия && !m._сверить && тотБренд(_безТире(m.бренд))) ещё(m.серия+'\u0000'+_безТире(m.бренд)); });
+    [...частота].sort((a,b)=>b[1]-a[1]).forEach(([к])=>{
+      const [с, бр]=к.split('\u0000'), з=брендСправочника(бр);
+      const сер=з && (з.серии||[]).find(x=>_нрм(x.серия)===_нрм(с));
+      свои.push({знач:с, бренд:бр, написания:[с, ...(сер ? сер.написания||[] : [])]});
+    });
+    спр.forEach(x=>{ if(b && спрБ!==x) return;
+      (x.серии||[]).forEach(с=>общие.push({знач:с.серия, бренд:x.бренд, написания:[с.серия, ...(с.написания||[])]})); });
+  }
+  const все=[...свои, ...общие];
+  let выбор;
+  if(!t) выбор=свои;
+  else {
+    const прямо=все.filter(x=>x.написания.some(ф=>_сНачалаСлова(ф, t)));
+    // кириллица → латиница: «мажир» нашло Majirel по «мажирель» — к ней и серии, что с неё начинаются
+    const лат=/[а-я]/.test(t) ? прямо.map(x=>_нрм(x.знач)).filter(z=>/^[a-z0-9]/.test(z)) : [];
+    выбор=все.filter(x=>прямо.includes(x) || лат.some(z=>_нрм(x.знач).startsWith(z+' ')));
+  }
+  const было=new Set(), out=[];
+  for(const x of выбор){
+    const к=_нрм(x.знач)+'|'+(поле==='бренд' ? '' : _нрм(x.бренд));
+    if(было.has(к)) continue; было.add(к);
+    out.push({знач:x.знач, бренд:x.бренд});
+    if(out.length>=n) break;
+  }
+  return out;
+}
+/* Поле с плашками: ввод и фокус показывают варианты, нажатие — значение в поле, потом срабатывают input и change.
+   брендИз — id поля бренда (у серии): по нему отбор серий, и выбранная серия ставит бренд, если его нет. */
+function полеПодсказки(id, поле, значение, образец, наВвод, брендИз, наСмену){
+  return `<label class="fld"><span>${поле==='бренд'?'Бренд':'Серия'}</span>
+    <input id="${id}" value="${esc(значение)}"${образец?` placeholder="${esc(образец)}"`:''} autocomplete="off" spellcheck="false"
+      data-sug="${поле}"${брендИз?` data-brand="${брендИз}"`:''}
+      oninput="показатьПодсказки(this);${наВвод||''}" onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"${наСмену?` onchange="${наСмену}"`:''}>
+    <span class="sug bchips" onmousedown="event.preventDefault()"></span></label>`;
+}
+function показатьПодсказки(el){
+  const box=el.parentElement && el.parentElement.querySelector('.sug'); if(!box) return;
+  clearTimeout(box._т);
+  const бр=el.dataset.brand ? ((document.getElementById(el.dataset.brand)||{}).value||'') : '';
+  const в=вариантыПодсказки(el.dataset.sug, el.value, бр, DB.materials).filter(x=>x.знач!==el.value.trim());
+  box._в=в;
+  box.innerHTML=в.map((x,i)=>`<button type="button" onclick="выбратьПодсказку(this,${i})">${esc(x.знач)}${
+    x.бренд && !_безТире(бр) ? ` <small>${esc(x.бренд)}</small>` : ''}</button>`).join('');
+}
+function скрытьПодсказки(el){
+  const box=el.parentElement && el.parentElement.querySelector('.sug'); if(!box) return;
+  // нажатие на плашку на телефоне снимает фокус раньше click — плашки уходят чуть позже
+  box._т=setTimeout(()=>{ box.innerHTML=''; }, 220);
+}
+function выбратьПодсказку(btn, i){
+  const box=btn.parentElement, x=(box._в||[])[i], el=box.parentElement.querySelector('input'); if(!x || !el) return;
+  el.value=x.знач;
+  if(x.бренд && el.dataset.brand){
+    const b=document.getElementById(el.dataset.brand);
+    if(b && !b.value.trim()){ b.value=x.бренд; b.dispatchEvent(new Event('change')); }
+  }
+  el.dispatchEvent(new Event('input'));
+  clearTimeout(box._т); box.innerHTML='';
+  el.dispatchEvent(new Event('change'));
+}
+
+/* ==================== СВЕРКА СКЛАДА ====================
+   После перехода на поля (материалыВПоля, store.js) — по образцу сверки «Завести списком»: весь склад строками,
+   по бренду и серии; то, в чём разбор названия не уверен (_сверить), — сверху, «уточните». Бренд, серию, номер
+   правят здесь же. «Готово» снимает вопросы у всех, собирает названия из полей и больше экран не показывает.
+   До «Готово» приложение работает, экран открывается при каждом запуске. */
+/* Блоки сверки: бренд + серия + тип (в строке у краски номер, у окислителя процент, у прочих — название);
+   блоки с вопросами — первыми, дальше как на складе. былиВопросы — id материалов, что были под вопросом при открытии
+   окна: поправленный блок остаётся на месте (только гаснет подсветка), а не прыгает вниз, в «Без вопросов».
+   g.вопрос — раздел «Уточните», g.уточнить — вопрос ещё не снят. Чистая функция — тест в store.test.js. */
+function блокиСверки(mats, былиВопросы){
+  const бл=new Map();
+  sortMats(mats||[]).forEach(m=>{
+    const k=_нрм(_безТире(m.бренд))+'|'+_нрм(m.серия)+'|'+m.тип;
+    if(!бл.has(k)) бл.set(k, {бренд:_безТире(m.бренд), серия:m.серия||'', тип:m.тип, ms:[]});
+    бл.get(k).ms.push(m);
+  });
+  const out=[...бл.values()];
+  const были=былиВопросы ? new Set(былиВопросы) : null;
+  out.forEach(g=>{ g.уточнить=g.ms.some(m=>m._сверить); g.вопрос=были ? g.ms.some(m=>были.has(m.id)) : g.уточнить; });
+  return out.filter(g=>g.вопрос).concat(out.filter(g=>!g.вопрос));
+}
+let _св=[], _свБыли=null;
+function сверкаСкладаSheet(){
+  _свБыли=(DB.materials||[]).filter(m=>m && m._сверить).map(m=>m.id);
+  openSheet('Сверка склада', `<div id="sv_box">${сверкаHtml()}</div>`,
+    [`<button class="btn" onclick="сверкаГотово()">Готово</button>`]);
+}
+function сверкаHtml(){
+  _св=блокиСверки(DB.materials, _свБыли);
+  const блок=(g, i)=>{
+    const кк=_типКода(g.тип);
+    const строки=g.ms.map(m=>{
+      const ц=gpr(m);
+      const поле = кк==='номер' && m.номер ? `<input class="sp-n" aria-label="Номер" autocomplete="off" spellcheck="false" value="${esc(m.номер)}" onchange="свНомер('${m.id}',this.value)">`
+        : кк==='процент' ? `<input class="sp-n" aria-label="Процент" inputmode="decimal" autocomplete="off" value="${m.процент==null?'':esc(String(m.процент))}" onchange="свНомер('${m.id}',this.value)">`
+        : `<span class="sp-n sv-name">${esc(основаНазвания(m))}</span>`;
+      return `<div class="sp-r">${поле}<span class="sv-o">${fmtG(m.остаток_г)} г</span><span class="sv-c">${isFinite(ц)?(Math.round(ц*100)/100).toLocaleString('ru-RU'):'—'}</span></div>`;
+    }).join('');
+    return `<div class="step-card${g.уточнить?' sv-ask':''}">
+      <div class="xs muted">${esc(TYPE[g.тип]||g.тип)}</div>
+      <div class="fld-row sp-2 sug-row" style="gap:8px;margin-top:6px">
+        ${полеПодсказки('svb'+i, 'бренд', g.бренд, '', '', '', `свПоле(${i},'бренд',this.value)`)}
+        ${полеПодсказки('svs'+i, 'серия', g.серия, '', '', 'svb'+i, `свПоле(${i},'серия',this.value)`)}
+      </div>
+      <div class="sp-cap"><span class="sp-n">${кк==='номер'?'Номер':кк==='процент'?'Процент':'Название'}</span><span class="sv-o">Остаток</span><span class="sv-c">₽ за г</span></div>
+      ${строки}
+    </div>`;
+  };
+  const вопр=_св.filter(g=>g.вопрос), прочие=_св.filter(g=>!g.вопрос);
+  // число у «Уточните» — сколько вопросов осталось; сняли все — раздел «Уточнено»
+  const осталось=вопр.reduce((s,g)=>s+g.ms.filter(m=>m._сверить).length,0), всего=прочие.reduce((s,g)=>s+g.ms.length,0);
+  const заголовок=(t, n)=>`<div class="section-title"><span>${t}</span><span class="muted mono">${n}</span></div>`;
+  return (вопр.length ? заголовок(осталось ? 'Уточните' : 'Уточнено', осталось || '')+вопр.map((g,i)=>блок(g, i)).join('') : '')
+    + (прочие.length ? заголовок('Без вопросов', всего)+прочие.map((g,i)=>блок(g, вопр.length+i)).join('') : '');
+}
+function _свПеререндер(){ const b=document.getElementById('sv_box'); if(b) наМесте(()=>обновитьНаМесте(b, сверкаHtml())); }
+/* Правка бренда или серии блока — всем его материалам; вопрос снимается: человек посмотрел и решил. */
+function свПоле(i, поле, v){
+  const g=_св[i]; if(!g) return;
+  const знач=String(v==null?'':v).trim();
+  if(знач===(поле==='бренд' ? g.бренд : g.серия)) return;
+  g.ms.forEach(m=>{ m[поле]=знач; delete m._сверить; m.название=названиеМатериала(m); });
+  save(); _свПеререндер();
+}
+function свНомер(id, v){
+  const m=mById(id); if(!m) return;
+  if(m.тип==='оксид'){ const p=канонПроцент(v, true); if(p==null && String(v).trim()) return _свПеререндер(); m.процент=p; }
+  else m.номер=номерИзПоля(v);
+  delete m._сверить; m.название=названиеМатериала(m);
+  save(); _свПеререндер();
+}
+/* «Готово»: вопросы сняты, названия собраны из полей — с этого момента материал называется так, как его
+   собирает карточка («Lumia 6.2 · Helen Seward»). */
+function сверкаГотово(){
+  сверкаЗакрыть(DB.materials);
+  DB._сверка_склада=false;
+  save(); closeSheet(); go('stock'); toast('Склад сверен');
+}
+function сверкаЗакрыть(mats){
+  (mats||[]).forEach(m=>{ if(!m) return; delete m._сверить; if(m.серия!==undefined) m.название=названиеМатериала(m); });
 }
 function delMaterial(id){ confirmDo('Удалить материал?', ()=>{
   DB.materials=DB.materials.filter(m=>m.id!==id); save(); closeSheet(); go('stock'); toast('Удалено'); }); }

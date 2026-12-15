@@ -595,3 +595,36 @@ test('«7G, 9G» в списке — номера Goldwell, а не граммы
   ]);
 });
 
+/* Задание 26: варианты бренда и серии под полем карточки — чистая функция вариантыПодсказки. */
+const варианты = (app, поле, текст, бренд = '') =>
+  app.run('вариантыПодсказки(__arg.п, __arg.т, __arg.б, DB.materials)', { п: поле, т: текст, б: бренд }).map(x => x.знач);
+
+test('варианты: кириллица ведёт к латинице как на коробке («эст», «мажир», «кул»)', () => {
+  const a = loadApp(emptyDB());
+  assert.equal(варианты(a, 'бренд', 'эст')[0], 'Estel');
+  assert.deepEqual(варианты(a, 'серия', 'мажир'), ['Majirel', 'Majirel Cool Cover']);
+  assert.ok(варианты(a, 'серия', 'мажи').includes('Majiblond'));
+  // «кул» — и «культ» у Matrix SoColor Cult: по началу слова это честный вариант; Majirel Cool Cover — первым, по справочнику
+  assert.equal(варианты(a, 'серия', 'кул')[0], 'Majirel Cool Cover');
+  assert.ok(!варианты(a, 'серия', 'кул').includes('Majirel'), 'кул — не Majirel');
+  // по началу любого слова: «cool» — второе слово Majirel Cool Cover
+  assert.ok(варианты(a, 'серия', 'cool').includes('Majirel Cool Cover'));
+});
+
+test('варианты: свой склад выше справочника, серии — только вписанного бренда, не больше пяти', () => {
+  const свой = { ...mat('x', 'Esthetic House', 'Краска Estetica 7.1', 'краска', 60, 500), серия: 'Estetica', номер: '7.1', процент: null, цена_г: 8 };
+  const a = loadApp(emptyDB({ materials: [свой] }));
+  assert.deepEqual(варианты(a, 'бренд', 'est').slice(0, 2), ['Esthetic House', 'Estel']);
+  assert.ok(варианты(a, 'бренд', 'e').length <= 5);
+  // серии при бренде Helen Seward — только его; бренд кириллицей тоже узнаётся
+  assert.deepEqual(варианты(a, 'серия', 'b', 'Helen Seward'), ['BB']);
+  assert.deepEqual(варианты(a, 'серия', 'люм', 'хелен сьюард'), ['Lumia']);
+  // пустое поле — только своё: серии своего склада этого бренда
+  assert.deepEqual(варианты(a, 'серия', '', 'Esthetic House'), ['Estetica']);
+  assert.deepEqual(варианты(a, 'серия', '', 'Estel'), []);
+  // серия своего склада под вопросом (_сверить) — не вариант: это ещё догадка миграции
+  const b = loadApp(emptyDB({ materials: [{ ...свой, _сверить: true }] }));
+  assert.deepEqual(варианты(b, 'серия', '', 'Esthetic House'), []);
+  // бренд у серии — чтобы выбор серии без бренда поставил и его
+  assert.equal(a.run('вариантыПодсказки("серия", "кул", "", [])[0].бренд'), "L'Oréal Professionnel");
+});

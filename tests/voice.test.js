@@ -60,7 +60,9 @@ test('голос → разбор на чужом складе: «семь др�
   const { ЧУЖИЕ, emptyDB: пусто } = require('./helpers');
   const a = loadApp(пусто({ materials: ЧУЖИЕ }));
   const р = t => a.run('parseFormulaText(голосВФормулу(__arg), DB.materials).map(l=>[l.материал_id, l.граммы, l.кандидаты])', t);
-  assert.deepEqual(р('коулстон семь дробь один тридцать грамм'), [[null, 30, ['wk71', 'ee71']]]);
+  // «коулстон» — опечатка в серии Koleston (две правки на восемь букв, задание 27): находит её, а не две 7.1
+  assert.deepEqual(р('коулстон семь дробь один тридцать грамм'), [['wk71', 30, null]]);
+  assert.deepEqual(р('семь дробь один тридцать грамм'), [[null, 30, ['wk71', 'ee71']]]);
   assert.deepEqual(р('эстель семь один двадцать грамм'), [['ee71', 20, null]]);
   const [[id, гр, канд]] = р('ноль ноль шестьдесят грамм');
   assert.equal(id, null); assert.equal(гр, 60);

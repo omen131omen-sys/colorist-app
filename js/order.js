@@ -176,7 +176,7 @@ function поставщикSheet(id, бренд, назад){
     <div class="seg2" style="margin-bottom:14px">${Object.keys(КАНАЛЫ).map(x=>`<button class="${x===к?'on':''}" onclick="каналПоставщика('${x}')">${КАНАЛЫ[x]}</button>`).join('')}</div>
     ${полеКонтакта?`<label class="fld"><span>${полеКонтакта[0]}</span><input id="ps_contact" value="${esc(_пост.контакт)}" placeholder="${полеКонтакта[1]}" ${к==='mail'?'type="email" inputmode="email"':к==='wa'?'type="tel" inputmode="tel"':'autocapitalize="off"'} autocomplete="off"></label>`
       :''}
-    <label class="fld"><span>Подпись в конце заказа</span><input id="ps_sign" value="${esc(_пост.подпись)}" placeholder="Варя, колорист"></label>`,
+    <label class="fld"><span>Подпись в конце заказа</span><input id="ps_sign" value="${esc(_пост.подпись)}" placeholder=""></label>`,
     [_пост.id?`<button class="btn danger wauto" onclick="удалитьПоставщика()" aria-label="Удалить">🗑</button>`
              :`<button class="btn ghost" onclick="закрытьПоставщика()">Отмена</button>`,
      `<button class="btn" onclick="сохранитьПоставщика()">Сохранить</button>`]);

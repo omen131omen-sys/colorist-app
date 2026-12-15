@@ -323,9 +323,10 @@ if(typeof window!=='undefined' && window.addEventListener){
 }
 /* Своё окно подтверждения (нативный confirm() блокируется в песочнице артефакта). */
 let _confirmCb=null;
-function confirmDo(msg, onYes, yesLabel){
+function confirmDo(msg, onYes, yesLabel, мирно){
   document.getElementById('confirmMsg').textContent=msg;
   const y=document.getElementById('confirmYes'); y.textContent=yesLabel||'Удалить';
+  y.className='btn'+(мирно?'':' danger');   // «Обновить» — не красная, как «Удалить»
   _confirmCb=onYes;
   document.getElementById('confirmBg').classList.add('open');
 }

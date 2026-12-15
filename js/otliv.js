@@ -155,7 +155,8 @@ const Отлив = (()=>{
   function склад(){
     const z=DB.materials.filter(срочно).length;
     return `<div class="o-sklad"><section class="hero" aria-label="Сводка"><h1 class="sr">Склад</h1>
-      ${z?`<button class="order" type="button" id="oOrder">${z} ${plural(z,'позиция','позиции','позиций')} к заказу${СТРЕЛКА}</button>`:''}</section>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${z?`<button class="order" type="button" id="oOrder">${z} ${plural(z,'позиция','позиции','позиций')} к заказу${СТРЕЛКА}</button>`:'<span></span>'}
+      ${DB.materials.length?`<button class="order fas" type="button" onclick="фасовкаSheet()">Фасовка${СТРЕЛКА}</button>`:''}</div></section>
       <label class="find in">${ЛУПА}<input id="oQ" type="search" placeholder="Оттенок, серия, бренд" autocomplete="off" spellcheck="false" aria-label="Поиск по складу" value="${esc(_stockQuery)}">
         <button class="x" type="button" id="oQx" ${_stockQuery?'':'hidden'} aria-label="Очистить поиск">✕</button></label>
       <div class="list" id="shelf" aria-live="polite"></div></div>`;
@@ -486,7 +487,7 @@ const Отлив = (()=>{
     /* окна приложения общие: в «Отливе» каждое открывается с начала и без эмодзи */
     const _open=window.openSheet, _confirm=window.confirmDo, _toast=window.toast;
     window.openSheet=function(t,b,f){ _open(t,b,f); if(отлив()){ document.getElementById('sheetBody').scrollTop=0; безЭмодзи(document.getElementById('sheet')); } };
-    window.confirmDo=function(m,cb,y){ _confirm(m,cb,y); безЭмодзи(document.querySelector('.confirm')); };
+    window.confirmDo=function(m,cb,y,мирно){ _confirm(m,cb,y,мирно); безЭмодзи(document.querySelector('.confirm')); };
     window.toast=function(m){ _toast(отлив()?безЭмодзиТекст(String(m)).trim():m); };
     /* мастер работы и приход перерисовывают куски окна сами — чистим и после них */
     [document.getElementById('sheet'),document.querySelector('.confirm')].forEach(el=>{ let идёт=false;

@@ -438,9 +438,10 @@ if(typeof window!=='undefined' && window.addEventListener){
 }
 /* Своё окно подтверждения (нативный confirm() блокируется в песочнице артефакта). */
 let _confirmCb=null;
-function confirmDo(msg, onYes, yesLabel){
+function confirmDo(msg, onYes, yesLabel, мирно){
   document.getElementById('confirmMsg').textContent=msg;
   const y=document.getElementById('confirmYes'); y.textContent=yesLabel||'Удалить';
+  y.className='btn'+(мирно?'':' danger');   // «Обновить» — не красная, как «Удалить»
   _confirmCb=onYes;
   document.getElementById('confirmBg').classList.add('open');
 }
@@ -2182,6 +2183,9 @@ function _новаяГруппа(сп, голова, p, строка, mats){
       if(g.бренд==='—'){ g.бренд=с.бренд; g.серия=с.серия; }   // «Lumia» → Lumia от Helen Seward
       if(!типСлов) g.тип=с.тип;
       if(g.объём==null && (с.объём || с.нетто_г)){ g.объём=с.объём; g.ед='мл'; g.нетто_г=с.нетто_г; }
+      // тот же тюбик, что на складе (объём совпал или там не записан): граммы — свои, со склада (взвешены
+      // или заведены раньше), а не пересчёт мл в граммы
+      else if(g.ед==='мл' && g.объём>0 && с.нетто_г>0 && (!с.объём || с.объём===g.объём)) g.нетто_г=с.нетто_г;
       if(g.цена==null) g.цена=с.цена;
     }
   }
@@ -2405,9 +2409,11 @@ function кандидатыПоНомеру(g, r, mats){
 /* «Приход»: граммы и деньги строки. Граммы — число после номера, без него полная упаковка. Цена грамма — цена
    упаковки / нетто; у строки «Lumia 6.2 186 г 1240 ₽» (граммы и цена в одной строке, объёма упаковки в «мл» нет)
    цена — за эти граммы, а не за упаковку: так пишут покупку, а не фасовку. */
-function приходСтроки(сп, r){
+function приходСтроки(сп, r, m){
   const g=сп.группы.find(x=>x.id===r.группа); if(!g) return {граммы:0, сумма:0, ценаГ:null, нетто:0};
-  const нетто=неттоГруппы(g);
+  // приход к материалу со склада: упаковка — его граммы, если фасовка та же (объём совпал или не записан)
+  const свой=m && m.нетто_г>0 && (!(g.объём>0) || g.ед!=='мл' || !m.объём_мл || +m.объём_мл===+g.объём);
+  const нетто=свой ? +m.нетто_г : неттоГруппы(g);
   const граммы=r.остаток_г!=null ? r.остаток_г : нетто;
   const заГраммы=r.остаток_г>0 && g.цена>0 && g.строка===r.строка && !/\d\s*(мл|ml|л)(?![a-zа-яё])/i.test(r.raw||'');
   const ценаГ=g.цена>0 ? (заГраммы ? g.цена/r.остаток_г : (нетто>0 ? g.цена/нетто : null)) : null;
@@ -2666,6 +2672,7 @@ function renderStockBody(){
   if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} на исходе`, 'открыть список', "открытьЗаказ()"));
   // Резервное копирование живёт в Настройках — на Складе не мозолит.
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
+  if(DB.materials.length) h += `<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><button class="btn sm ghost wauto" onclick="фасовкаSheet()">Фасовка</button></div>`;
   // недоделанный список не должен теряться: после «Создать» кнопки «Завести списком» на экране уже нет
   if(DB.materials.length && черновикСписка()) h += `<div class="card tap" onclick="складСпискомSheet()"><div class="row between">
     <div class="grow"><div class="title">Приход: черновик</div><div class="sm muted">${черновикСписка()}</div></div><span class="muted">›</span></div></div>`;
@@ -3075,6 +3082,71 @@ function doIncoming(){
     + (хвост.length?' · '+хвост.join(' · '):''));
 }
 
+/* ==================== ФАСОВКА ====================
+   Сколько граммов в упаковке — по весам мастера, а не пересчётом мл (общий коэффициент 0.93 был замером одного
+   тюбика Helen Seward). Строки собираются со склада сами: краска и окислитель — серия бренда одного объёма
+   («Keune Tinta Color · 60 мл»), остальное — каждый материал отдельно (два шампуня бренда — разные вещи).
+   Поправка граммов меняет нетто у всех материалов строки; остаток не трогаем, цена грамма — от той же цены
+   упаковки (заплатили за тюбик столько же, граммов в нём меньше — грамм дороже). Приход берёт граммы новых
+   оттенков серии со склада (parser.js, _новаяГруппа), так что поправленное идёт и в следующие покупки. */
+function фасовкиСклада(mats){
+  const строки=new Map();
+  (mats||[]).forEach(m=>{
+    const серийный=m.тип==='краска' || m.тип==='оксид';
+    const серия=серийный ? String(m.серия||'').trim() : '';
+    const мл=+m.объём_мл>0 ? +m.объём_мл : 0;
+    const ключ=серийный ? [m.тип, (m.бренд||'').toLowerCase(), серия.toLowerCase(), мл].join('|') : 'm|'+m.id;
+    if(!строки.has(ключ)) строки.set(ключ, {ключ, тип:m.тип, бренд:_безТире(m.бренд), серия, имя:серийный ? '' : m.название, мл, ids:[], нетто:[]});
+    const с=строки.get(ключ); с.ids.push(m.id); с.нетто.push(+m.нетто_г||0);
+  });
+  const типы=Object.keys(TYPE);
+  return [...строки.values()].map(с=>{
+    const есть=с.нетто.filter(x=>x>0), разные=[...new Set(есть)];
+    return {...с, г:разные.length===1 ? разные[0] : null, мин:есть.length ? Math.min(...есть) : 0, макс:есть.length ? Math.max(...есть) : 0};
+  }).sort((a,b)=>типы.indexOf(a.тип)-типы.indexOf(b.тип) || (a.бренд+a.серия+a.имя).localeCompare(b.бренд+b.серия+b.имя, 'ru') || a.мл-b.мл);
+}
+/* Новые граммы упаковки материалу: остаток как был, цена грамма — от прежней цены упаковки. */
+function задатьФасовку(m, г){
+  const было=+m.нетто_г||0;
+  if(!(г>0) || г===было) return false;
+  const ц=typeof m.цена_г==='number' ? m.цена_г : null;
+  const заУпаковку = ц!=null && было>0 ? ц*было : (+m.цена_упаковки||0);
+  m.нетто_г=г;
+  задатьЦенуГ(m, заУпаковку>0 ? заУпаковку/г : ц);
+  return true;
+}
+let _фас=null;
+function фасовкаSheet(){
+  _фас={строки:фасовкиСклада(DB.materials), новые:{}};
+  let тип='';
+  const ряды=_фас.строки.map((с,i)=>{
+    const заг=с.тип!==тип ? `<div class="section-title"><span>${esc(TYPE[с.тип]||с.тип)}</span></div>` : ''; тип=с.тип;
+    const имя=с.имя || с.серия || с.бренд || '—';
+    const под=[с.имя||!с.серия ? '' : с.бренд, с.мл ? с.мл+' мл' : '', с.ids.length>1 ? с.ids.length+' шт.' : '',
+      с.г==null && с.макс ? `сейчас ${fmtG(с.мин)}–${fmtG(с.макс)} г` : ''].filter(Boolean).join(' · ');
+    return `${заг}<div class="sp-r" style="margin-top:10px">
+        <div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(имя)}</b>${под?`<div class="xs muted ell">${esc(под)}</div>`:''}</div>
+        <input class="sp-o" type="number" inputmode="decimal" min="0" aria-label="Граммов в упаковке" value="${с.г==null?'':с.г}" placeholder="${с.г==null&&с.макс?'разные':''}" onchange="_фас.новые[${i}]=this.value">
+        <span class="xs muted" style="flex:none;width:14px">г</span>
+      </div>`;
+  }).join('');
+  openSheet('Фасовка', ряды,
+    [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`, `<button class="btn" onclick="фасовкаСохранить()">Сохранить</button>`]);
+}
+function фасовкаСохранить(){
+  const правки=Object.entries(_фас.новые).map(([i,v])=>({с:_фас.строки[+i], г:Math.round((+v)*10)/10}))
+    .filter(x=>x.с && x.г>0 && x.с.нетто.some(n=>n!==x.г));
+  if(Object.values(_фас.новые).some(v=>v!=='' && !(+v>0))) return toast('Граммы — число больше нуля');
+  if(!правки.length) return closeSheet();
+  const n=правки.reduce((s,x)=>s+x.с.ids.length,0);
+  confirmDo(`Обновить граммы в упаковке у ${n} ${plural(n,'материала','материалов','материалов')}? Остаток не меняется, цена грамма пересчитается от цены упаковки.`, ()=>{
+    let k=0;
+    правки.forEach(x=>x.с.ids.forEach(id=>{ const m=mById(id); if(m && задатьФасовку(m, x.г)) k++; }));
+    _фас=null; save(); closeSheet(); go('stock');
+    toast(`Фасовка: обновлено ${k}`);
+  }, 'Обновить', true);
+}
+
 /* ==================== ПРИХОД ====================
    Один вход для всего, что мастер принесла из магазина (и для первого заполнения склада): текст списком → сверка →
    «Записать». Строка, которой нет на складе, — новая карточка; которая есть — приход граммами к ней (трата, цена
@@ -3229,7 +3301,7 @@ function спСтатусСтроки(g, r, i, s){
   if(s.с==='готово') return ряд(`<span class="muted">новый · ${esc(названиеСклада(g, r))}${g.бренд!=='—' && !g.толькоБренд?' · '+esc(g.бренд):''}</span>`);
   if(s.с==='есть' && s.id){
     const m=mById(s.id); if(!m) return '';
-    const п=приходСтроки(_список, r), было=gpr(m), цГ=x=>(Math.round(x*100)/100).toLocaleString('ru-RU');
+    const п=приходСтроки(_список, r, m), было=gpr(m), цГ=x=>(Math.round(x*100)/100).toLocaleString('ru-RU');
     const изм=п.ценаГ!=null && isFinite(было) && Math.abs(п.ценаГ-было)>=0.005;
     const скачок=изм && было>0 && (п.ценаГ/было>1.5 || п.ценаГ/было<0.67);
     return ряд(`<span style="color:var(--brand);font-weight:600">есть на складе · приход</span> · ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+п.граммы)}</b> г${s.где?' · на складе '+esc(s.где):''}`)
@@ -3298,7 +3370,7 @@ function спСверка(сп){
   const ст=сверкаСкладаПодробно(сп, DB.materials);
   // «есть» без материала — тот же оттенок выше в списке другой фасовкой: для записи это повтор
   const с=ст.map(x=>x.с==='есть' && !x.id ? 'повтор' : x.с);
-  let сумма=0; сп.строки.forEach((r,i)=>{ if(с[i]==='готово' || с[i]==='есть') сумма+=приходСтроки(сп, r).сумма; });
+  let сумма=0; сп.строки.forEach((r,i)=>{ if(с[i]==='готово' || с[i]==='есть') сумма+=приходСтроки(сп, r, ст[i].id && mById(ст[i].id)).сумма; });
   const блоки=[];
   сп.группы.forEach(g=>{
     const строки=сп.строки.map((r,i)=>({r,i})).filter(x=>x.r.группа===g.id);
@@ -3360,7 +3432,7 @@ function спЗаписать(){
   сп.строки.forEach((r,i)=>{
     const s=ст[i]; if(s.с!=='есть' || !s.id) return;
     const m=mById(s.id); if(!m) return;
-    const п=приходСтроки(сп, r); if(!(п.граммы>0)) return;
+    const п=приходСтроки(сп, r, m); if(!(п.граммы>0)) return;
     const ценаДо=m.цена_г;
     const з=провестиПриход(m, п.граммы, п.сумма, дата, вРасход, DB.expenses);
     if(m.цена_г!==ценаДо) ценИзм++;
@@ -3501,9 +3573,10 @@ function неттоНового(м, остаток){
   if(мл>0) return Math.round(мл*(DENSITY[м.тип]||1));
   return остаток>0 ? остаток : 100;
 }
-/* На этикетке пишут мл, работаем в граммах. Плотность НЕ равна 1:
-   замер по тюбику краски — 108 г брутто − 15 г тара = 93 г на заявленные 100 мл (0.93). */
-const DENSITY={краска:0.93, оксид:1.05, смывка:1, уход:1, пудра:1, химия:1};
+/* На этикетке пишут мл, работаем в граммах. Краска — мл = г: коэффициент 0.93 был замером одного тюбика
+   Helen Seward и подставлялся всем брендам (у Keune 60 мл выходило 56 г) — убран 15.12. Уже заведённые
+   материалы хранят свои граммы (нетто_г) и не меняются; новые той же серии берут граммы со склада (parser.js). */
+const DENSITY={краска:1, оксид:1.05, смывка:1, уход:1, пудра:1, химия:1};
 function saveMaterialW(id){
   const {м, имя}=картЧерновик(), кк=_типКода(м.тип);
   const полеКода=document.getElementById(кк==='номер' ? 'f_num' : кк==='процент' ? 'f_pct' : 'f_name');
@@ -3926,7 +3999,7 @@ function поставщикSheet(id, бренд, назад){
     <div class="seg2" style="margin-bottom:14px">${Object.keys(КАНАЛЫ).map(x=>`<button class="${x===к?'on':''}" onclick="каналПоставщика('${x}')">${КАНАЛЫ[x]}</button>`).join('')}</div>
     ${полеКонтакта?`<label class="fld"><span>${полеКонтакта[0]}</span><input id="ps_contact" value="${esc(_пост.контакт)}" placeholder="${полеКонтакта[1]}" ${к==='mail'?'type="email" inputmode="email"':к==='wa'?'type="tel" inputmode="tel"':'autocapitalize="off"'} autocomplete="off"></label>`
       :''}
-    <label class="fld"><span>Подпись в конце заказа</span><input id="ps_sign" value="${esc(_пост.подпись)}" placeholder="Варя, колорист"></label>`,
+    <label class="fld"><span>Подпись в конце заказа</span><input id="ps_sign" value="${esc(_пост.подпись)}" placeholder=""></label>`,
     [_пост.id?`<button class="btn danger wauto" onclick="удалитьПоставщика()" aria-label="Удалить">🗑</button>`
              :`<button class="btn ghost" onclick="закрытьПоставщика()">Отмена</button>`,
      `<button class="btn" onclick="сохранитьПоставщика()">Сохранить</button>`]);
@@ -5807,7 +5880,8 @@ const Отлив = (()=>{
   function склад(){
     const z=DB.materials.filter(срочно).length;
     return `<div class="o-sklad"><section class="hero" aria-label="Сводка"><h1 class="sr">Склад</h1>
-      ${z?`<button class="order" type="button" id="oOrder">${z} ${plural(z,'позиция','позиции','позиций')} к заказу${СТРЕЛКА}</button>`:''}</section>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${z?`<button class="order" type="button" id="oOrder">${z} ${plural(z,'позиция','позиции','позиций')} к заказу${СТРЕЛКА}</button>`:'<span></span>'}
+      ${DB.materials.length?`<button class="order fas" type="button" onclick="фасовкаSheet()">Фасовка${СТРЕЛКА}</button>`:''}</div></section>
       <label class="find in">${ЛУПА}<input id="oQ" type="search" placeholder="Оттенок, серия, бренд" autocomplete="off" spellcheck="false" aria-label="Поиск по складу" value="${esc(_stockQuery)}">
         <button class="x" type="button" id="oQx" ${_stockQuery?'':'hidden'} aria-label="Очистить поиск">✕</button></label>
       <div class="list" id="shelf" aria-live="polite"></div></div>`;
@@ -6138,7 +6212,7 @@ const Отлив = (()=>{
     /* окна приложения общие: в «Отливе» каждое открывается с начала и без эмодзи */
     const _open=window.openSheet, _confirm=window.confirmDo, _toast=window.toast;
     window.openSheet=function(t,b,f){ _open(t,b,f); if(отлив()){ document.getElementById('sheetBody').scrollTop=0; безЭмодзи(document.getElementById('sheet')); } };
-    window.confirmDo=function(m,cb,y){ _confirm(m,cb,y); безЭмодзи(document.querySelector('.confirm')); };
+    window.confirmDo=function(m,cb,y,мирно){ _confirm(m,cb,y,мирно); безЭмодзи(document.querySelector('.confirm')); };
     window.toast=function(m){ _toast(отлив()?безЭмодзиТекст(String(m)).trim():m); };
     /* мастер работы и приход перерисовывают куски окна сами — чистим и после них */
     [document.getElementById('sheet'),document.querySelector('.confirm')].forEach(el=>{ let идёт=false;

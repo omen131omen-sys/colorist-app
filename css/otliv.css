@@ -566,6 +566,7 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .dock .puck,.dock button[aria-current="page"] .lb,.seg button.up{color:var(--acc-t)}
 .addsvc,.o-empty .acts .acc{background:var(--acc);color:var(--on-acc);box-shadow:0 1px 1px rgb(0 0 0 / .2),4px 8px 16px -4px var(--acc)}
 @media (hover:hover){ .order:hover{text-decoration:underline} }
+.order.fas{color:var(--ink-2);font-weight:500}   /* «Фасовка» — не тревога, как «к заказу» */
 
 /* ===== Разметка приложения, которой не было в макете ===== */
 nav.tabbar{display:none!important}                         /* розовое меню; у «Отлива» своё — #dock */

@@ -140,7 +140,7 @@ const Отлив = (()=>{
   function карточка(m){
     const f=доля(m), cls=нет(m)?'gone':мало(m)?'low':'', st=статус(m), n=имя(m), sub=подпись(m), номер=m.тип==='краска'&&номерМатериала(m) || m.тип==='оксид'&&процентМатериала(m);
     const порог=m.нетто_г&&m.мин_остаток_г>0&&m.мин_остаток_г<m.нетто_г ? (m.мин_остаток_г/m.нетто_г*100).toFixed(1) : null;
-    const цена=gpr(m)>0 ? NF.format(gpr(m))+' ₽/г' : '';
+    const цена=gpr(m)>0 ? NF.format(gpr(m))+' ₽/г' : 'нет цены';
     // длинное название без номера — под стеклом на всю ширину карточки: рядом со стеклом его ширина ~80 px
     const под=!номер && n.length>16;
     return `<button type="button" class="mc up ${cls}" data-mat="${m.id}" aria-label="${esc(sub)} ${esc(n)}, ${нет(m)?'нет':NF.format(m.остаток_г)+' г'}${st?', '+st:''}">
@@ -187,6 +187,7 @@ const Отлив = (()=>{
     if(q){ const list=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q))); rail.hidden=true;
       box.innerHTML=list.length ? `<p class="found">Найдено: ${list.length}</p><div class="grid">${list.map(карточка).join('')}</div>` : '<div class="o-empty up">Ничего не нашлось</div>'; return; }
     let h='', П=[];
+    if(typeof черновикСписка==='function' && черновикСписка()) h+=`<button type="button" class="up o-draft" onclick="складСпискомSheet()"><b>Завести списком: черновик</b><span class="cap">${черновикСписка()}</span></button>`;
     for(const g of БЛОКИ){
       const items=DB.materials.filter(m=>m.тип===g.k); if(!items.length) continue;
       const малоN=items.filter(m=>m.остаток_г<=m.мин_остаток_г).length, open=!!_stockOpen[g.k];

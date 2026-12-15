@@ -32,7 +32,7 @@ function matCardHtml(m){
     <div class="bar ${st.cls}" style="margin-top:8px"><i style="width:${pct}%"></i></div>
     <div class="row between" style="margin-top:6px">
       <span class="mono"><b style="font-size:15px">${fmtG(m.остаток_г)}</b> <span class="xs muted">г</span></span>
-      ${st.badge!=='g'?`<span class="badge ${st.badge}" style="padding:2px 7px">${st.txt}</span>`:`<span class="xs muted">${money1(gpr(m))}/г</span>`}
+      ${st.badge!=='g'?`<span class="badge ${st.badge}" style="padding:2px 7px">${st.txt}</span>`:gpr(m)>0?`<span class="xs muted">${money1(gpr(m))}/г</span>`:`<span class="xs" style="color:var(--amber)">нет цены</span>`}
     </div>
   </div>`;
 }
@@ -93,6 +93,9 @@ function renderStockBody(){
   if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} на исходе`, 'открыть список', "открытьЗаказ()"));
   // Резервное копирование живёт в Настройках — на Складе не мозолит.
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
+  // недоделанный список не должен теряться: после «Создать» кнопки «Завести списком» на экране уже нет
+  if(DB.materials.length && черновикСписка()) h += `<div class="card tap" onclick="складСпискомSheet()"><div class="row between">
+    <div class="grow"><div class="title">Завести списком: черновик</div><div class="sm muted">${черновикСписка()}</div></div><span class="muted">›</span></div></div>`;
   ГРУППЫ_СКЛАДА.forEach(g=>{
     const items = sortMats(DB.materials.filter(m=>m.тип===g.k));
     if(!items.length) return;
@@ -328,7 +331,7 @@ function выборМатериала(id, candIds, onchange){
    Общая для прихода списком и мастера работы. */
 function подписьЧужогоБренда(r){
   const ms=(r.кандидаты||[]).map(mById).filter(Boolean);
-  if(!r.бренд || !ms.length) return 'не распознано — выберите';
+  if(!r.бренд || !ms.length) return 'не нашлось — выберите';
   const raw=r.raw||'', i=raw.toLowerCase().indexOf(r.бренд);
   const слово=i>=0 ? raw.substr(i, r.бренд.length) : r.бренд;
   const у=[...new Set(ms.map(m=>(m.бренд && m.бренд!=='—') ? m.бренд : m.название))];
@@ -394,7 +397,7 @@ function incRowHtml(r, i){
               : !m ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
   const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(r)}</span>`
               : amb ? '<span style="color:var(--amber)">найдено несколько — выберите</span>'
-              : !m ? '<span style="color:var(--red)">не распознано — выберите</span>'
+              : !m ? '<span style="color:var(--red)">не нашлось — выберите</span>'
               : esc(TYPE[m.тип]||m.тип);   // тип может прийти из чужой копии — как в карточке
   // цена грамма после этой покупки: сумма / граммы. Скакнула в разы — почти всегда ошибка в граммах или сумме
   // (взяла литр, а написала как за 5 л): молча переписать цену = испортить себестоимость всех работ
@@ -493,7 +496,7 @@ function doIncoming(){
   _stockQuery='';
   save(); closeSheet(); go('stock');
   const хвост=[];
-  if(ценИзм) хвост.push(ценИзм+' ц. обновлено');
+  if(ценИзм) хвост.push('цена обновлена: '+ценИзм);
   if(остались.length) хвост.push(остались.length+' в черновике');
   toast(`Приход: ${rows.length} ${plural(rows.length,'позиция','позиции','позиций')} · +${fmtG(итогГ)} г`
     + (вРасход&&итогС?' · расход '+money(итогС):'')
@@ -504,6 +507,13 @@ function doIncoming(){
    Весь склад одним текстом: вставить → сверка → «Создать». Разбор и создание — parser.js.
    Черновик _список живёт между открытиями, как _inc у прихода. */
 let _список=null;
+/* Что осталось в черновике «Завести списком» — подпись для карточки на Складе, '' — черновика нет. */
+function черновикСписка(){
+  const сп=_список; if(!сп) return '';
+  const n=(сп.строки||[]).length, g=(сп.группы||[]).filter(x=>!x.изСклада).length;
+  if(!n && !g) return '';
+  return n ? `${n} ${plural(n,'строка','строки','строк')} ждут` : `${g} ${plural(g,'серия','серии','серий')} без номеров`;
+}
 function складСпискомSheet(){
   if(!_список) _список={text:'', группы:[], строки:[], бренды:[], n:0};
   drawСписок();
@@ -568,10 +578,10 @@ function спУбратьГруппу(id){
 }
 const крас=s=>`<span style="color:var(--red)">${s}</span>`;
 /* Поле серии в сверке; «Верно» рядом — подставили похожее: человек оставляет или правит. */
-function спПолеСтроки(id, поле, значение, подпись, похоже){
+function спПолеСтроки(id, поле, значение, подпись, похоже, тип){
   // плашки-подсказки под полем — те же, что в карточке (полеПодсказки): свой склад, потом справочник, кириллица →
   // как на коробке. У серии отбор по бренду этой же серии (data-brand). Без них бренд и серию печатали руками
-  const сугг=`id="sp_${поле}_${id}" data-sug="${поле}"${поле==='серия'?` data-brand="sp_бренд_${id}"`:''} autocomplete="off" spellcheck="false"
+  const сугг=`id="sp_${поле}_${id}" data-sug="${поле}"${поле==='серия'?` data-brand="sp_бренд_${id}" data-type="${тип||'краска'}"`:''} autocomplete="off" spellcheck="false"
       oninput="показатьПодсказки(this)" onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"`;
   return `<label class="fld" style="margin:8px 0 0"><span>${подпись}</span>
     <div class="row" style="gap:6px;flex-wrap:nowrap"><input style="flex:1;min-width:0;width:auto" ${сугг} value="${esc(значение)}" onchange="спПоле('${id}','${поле}',this.value)">${
@@ -588,7 +598,7 @@ function спГруппаHtml(g, строки, ст){
     g.похоже==='бренд' ? крас('похоже на '+esc(g.бренд)) : g.бренд==='—' && краска ? крас('нет бренда') : 'Бренд',
     g.похоже==='бренд');
   const серия=спПолеСтроки(g.id, 'серия', g.серия,
-    g.похоже==='серия' ? крас('похоже на '+esc(g.серия)) : 'Серия', g.похоже==='серия');
+    g.похоже==='серия' ? крас('похоже на '+esc(g.серия)) : 'Серия', g.похоже==='серия', g.тип);
   // подставили похожее — у поля кнопка «Верно», в пол-ширины она не помещается: бренд и серия друг под другом
   const брендСерия = g.похоже ? бренд+серия : `<div class="fld-row sp-2" style="gap:8px">${бренд}${серия}</div>`;
   const чис=(поле, знач, доп)=>`<input type="number" inputmode="${поле==='цена'?'numeric':'decimal'}"${доп||''} value="${знач==null?'':знач}" onchange="спПоле('${g.id}','${поле}',this.value)">`;
@@ -727,11 +737,11 @@ function спСоздать(){
   DB.materials.push(...материалы);
   материалы.forEach(m=>{ _stockOpen[m.тип]=true; });
   _список=черн;
-  const ждут=черн ? черн.строки.length+черн.группы.filter(g=>!черн.строки.some(r=>r.группа===g.id)).length : 0;
+  const ждут=черн ? черн.строки.length : 0;
   _stockQuery='';
   save(); closeSheet(); go('stock');
   toast(`Создано: ${материалы.length} ${plural(материалы.length,'материал','материала','материалов')}`
-    + (ждут ? ` · ${ждут} в черновике` : ''));
+    + (ждут ? ` · ${ждут} ${plural(ждут,'строка','строки','строк')} в черновике` : черн ? ' · серия без номеров в черновике' : ''));
 }
 
 /* ==================== КАРТОЧКА МАТЕРИАЛА ====================
@@ -763,7 +773,7 @@ function editMaterial(id, з){
     </select></label>
     <div class="fld-row sug-row">
       ${полеПодсказки('f_brand', 'бренд', _безТире(н.бренд), 'Helen Seward', 'картНазвание()')}
-      ${полеПодсказки('f_series', 'серия', н.серия||'', ОБРАЗЕЦ_СЕРИИ[тип]||'', 'картНазвание()', 'f_brand')}
+      ${полеПодсказки('f_series', 'серия', н.серия||'', ОБРАЗЕЦ_СЕРИИ[тип]||'', 'картНазвание()', 'f_brand', undefined, 'f_type')}
     </div>
     <div id="f_code">${картКод(тип)}</div>
     <div class="mname" id="f_nameBox"></div>
@@ -902,7 +912,9 @@ function _сНачалаСлова(ф, t){
   for(let k=0;k<w.length;k++) if(w.slice(k).join(' ').startsWith(t)) return true;
   return false;
 }
-function вариантыПодсказки(поле, текст, бренд, mats, n=5){
+function вариантыПодсказки(поле, текст, бренд, mats, n=5, тип){
+  // у окислителя и пудры «серия» — именной продукт бренда (Oxigent, Tinta Developer, Blondor), серии красок ни к чему
+  if(поле==='серия' && (тип==='оксид' || тип==='пудра')) return _вариантыПродукта(тип, текст, бренд, mats, n);
   const t=_нрм(текст), спр=typeof СПРАВОЧНИК_БРЕНДОВ!=='undefined' ? СПРАВОЧНИК_БРЕНДОВ : [];
   const свои=[], общие=[], частота=new Map();
   const ещё=к=>частота.set(к, (частота.get(к)||0)+1);
@@ -945,12 +957,25 @@ function вариантыПодсказки(поле, текст, бренд, ma
   }
   return out;
 }
+function _вариантыПродукта(тип, текст, бренд, mats, n){
+  const t=_нрм(текст), b=_нрм(_безТире(бренд)), спр=typeof СПРАВОЧНИК_БРЕНДОВ!=='undefined' ? СПРАВОЧНИК_БРЕНДОВ : [];
+  const спрБ=брендСправочника(бренд), тотБренд=x=>!b || _нрм(x)===b || (!!спрБ && _нрм(x)===_нрм(спрБ.бренд));
+  const свои=[], общие=[], было=new Set();
+  (mats||[]).forEach(m=>{ if(m && m.тип===тип && m.серия && !m._сверить && тотБренд(_безТире(m.бренд)) && !было.has(_нрм(m.серия))){ было.add(_нрм(m.серия)); свои.push({знач:m.серия, бренд:_безТире(m.бренд), написания:[m.серия]}); } });
+  спр.forEach(x=>{ if(b && спрБ!==x) return;
+    const прод=тип==='оксид' ? (x.окислитель ? [x.окислитель] : []) : (x.пудра||[]);
+    прод.forEach(пр=>{ if(пр && пр.название && !было.has(_нрм(пр.название))){ было.add(_нрм(пр.название)); общие.push({знач:пр.название, бренд:x.бренд, написания:[пр.название, ...(пр.написания||[])]}); } });
+  });
+  const все=[...свои, ...общие];
+  const выбор=!t ? (свои.length ? свои : (b ? общие : [])) : все.filter(x=>x.написания.some(ф=>_сНачалаСлова(ф, t)));
+  return выбор.slice(0, n).map(x=>({знач:x.знач, бренд:x.бренд}));
+}
 /* Поле с плашками: ввод и фокус показывают варианты, нажатие — значение в поле, потом срабатывают input и change.
    брендИз — id поля бренда (у серии): по нему отбор серий, и выбранная серия ставит бренд, если его нет. */
-function полеПодсказки(id, поле, значение, образец, наВвод, брендИз, наСмену){
+function полеПодсказки(id, поле, значение, образец, наВвод, брендИз, наСмену, типИз){
   return `<label class="fld"><span>${поле==='бренд'?'Бренд':'Серия'}</span>
     <input id="${id}" value="${esc(значение)}"${образец?` placeholder="${esc(образец)}"`:''} autocomplete="off" spellcheck="false"
-      data-sug="${поле}"${брендИз?` data-brand="${брендИз}"`:''}
+      data-sug="${поле}"${брендИз?` data-brand="${брендИз}"`:''}${типИз?` data-type="${типИз}"`:''}
       oninput="показатьПодсказки(this);${наВвод||''}" onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"${наСмену?` onchange="${наСмену}"`:''}>
     <span class="sug bchips" onmousedown="event.preventDefault()"></span></label>`;
 }
@@ -959,7 +984,9 @@ function показатьПодсказки(el){
   const box=_коробкаПодсказок(el); if(!box) return;
   clearTimeout(box._т);
   const бр=el.dataset.brand ? ((document.getElementById(el.dataset.brand)||{}).value||'') : '';
-  const в=вариантыПодсказки(el.dataset.sug, el.value, бр, DB.materials).filter(x=>x.знач!==el.value.trim());
+  // тип — id селекта типа (карточка) или сам тип (сверки): у окислителя и пудры подсказки другие
+  const тп=el.dataset.type ? ((document.getElementById(el.dataset.type)||{}).value || el.dataset.type) : '';
+  const в=вариантыПодсказки(el.dataset.sug, el.value, бр, DB.materials, 5, тп).filter(x=>x.знач!==el.value.trim());
   box._в=в;
   box.innerHTML=в.map((x,i)=>`<button type="button" onclick="выбратьПодсказку(this,${i})">${esc(x.знач)}${
     x.бренд && !_безТире(бр) ? ` <small>${esc(x.бренд)}</small>` : ''}</button>`).join('');
@@ -1023,7 +1050,7 @@ function сверкаHtml(){
       <div class="xs muted">${esc(TYPE[g.тип]||g.тип)}</div>
       <div class="fld-row sp-2 sug-row" style="gap:8px;margin-top:6px">
         ${полеПодсказки('svb'+i, 'бренд', g.бренд, '', '', '', `свПоле(${i},'бренд',this.value)`)}
-        ${полеПодсказки('svs'+i, 'серия', g.серия, '', '', 'svb'+i, `свПоле(${i},'серия',this.value)`)}
+        ${полеПодсказки('svs'+i, 'серия', g.серия, '', '', 'svb'+i, `свПоле(${i},'серия',this.value)`, g.тип)}
       </div>
       <div class="sp-cap"><span class="sp-n">${кк==='номер'?'Номер':кк==='процент'?'Процент':'Название'}</span><span class="sv-o">Остаток</span><span class="sv-c">₽ за г</span></div>
       ${строки}

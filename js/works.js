@@ -291,7 +291,7 @@ function drawNewWork(){
         <div class="xs grow" style="${warn?'color:var(--red)':''}">${
           гОш?`<span class="fld-st" style="margin:0">${гОш}</span>`
           :warn?`⚠ не хватает ${fmtG(ln.граммы-availFor(ln.материал_id))} г (есть ${fmtG(availFor(ln.материал_id))} г) — остаток уйдёт в 0`
-          :m?`<span class="muted">остаток ${fmtG(m.остаток_г)} г · ${money1(цг)}/г<br>строка <b style="color:var(--ink)">${money(ln.граммы*цг)}</b></span>`:''}</div>
+          :m?`<span class="muted">остаток ${fmtG(m.остаток_г)} г · ${цг>0?money1(цг)+'/г':'<span style="color:var(--amber)">нет цены</span>'}<br>строка <b style="color:var(--ink)">${money(ln.граммы*цг)}</b></span>`:''}</div>
         <span class="iconbtn" onclick="_nw.lines.splice(${i},1);drawNewWork()" aria-label="Убрать строку">✕</span>
       </div>
       ${bad&&ln.raw?`<div class="xs muted" style="margin-top:8px">Из формулы: «${esc(ln.raw)}»</div>`:''}
@@ -364,8 +364,12 @@ function нормыБлок(){
     </div>`;
   }).join('');
   const убрали=нормыУслуги(sById(_nw.услуга_id)).filter(x=>!список.find(o=>o.id===x.id));
+  // в эту работу можно добавить любую строку справочника норм (полотенца, маска, шампунь) и поправить количество
+  const ещё=(DB.нормы||[]).filter(n=>!список.find(o=>o.id===n.id));
+  const добавить=ещё.length ? `<select style="margin-bottom:8px" onchange="if(this.value){const n=нById(this.value);_nw.нормы.push({id:n.id, кол:n.ед==='раб'?1:0});drawNewWork();}">
+      <option value="">+ добавить строку расхода</option>${ещё.map(n=>`<option value="${n.id}">${esc(n.название)} · ${n.ед==='раб'?money(n.цена)+' за работу':money1(n.цена)+'/'+ЕД[n.ед]}</option>`).join('')}</select>` : '';
   return `<div class="section-title"><span>Типовой расход</span><span class="muted mono">${money(итог)}</span></div>
-    ${строки}
+    ${строки}${добавить}
     ${убрали.length?`<div class="sm muted" style="margin:-2px 2px 10px">Убрано из работы: ${
       убрали.map(x=>esc((нById(x.id)||{}).название)).join(', ')} · <span class="link" onclick="_nw.нормы=нормыУслуги(sById(_nw.услуга_id));drawNewWork()">вернуть</span></div>`:''}`;
 }

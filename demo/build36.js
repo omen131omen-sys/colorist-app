@@ -25,7 +25,7 @@ head = заменить(head, '<title>Колорист · Учёт расход�
 head = заменить(head, 'href="css/app.css"', 'href="../css/app.css"', 'head: app.css');
 head = заменить(head, 'href="css/otliv.css"', 'href="../css/otliv.css"', 'head: otliv.css');
 head = head.split('href="icon180.png').join('href="../icon180.png');
-head = `${head}<meta name="robots" content="noindex">\n`;
+head = `${head}<meta name="robots" content="noindex">\n<link rel="icon" href="../icon180.png">\n`;
 
 const bodyStart = html.indexOf('<body>') + 6;
 const firstScript = html.indexOf('<script src="js/');

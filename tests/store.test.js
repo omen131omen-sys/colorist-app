@@ -49,11 +49,13 @@ test('граница маржи: шаг идемпотентен', () => {
   assert.equal(снята.run('DB._маржа_с'), null);
 });
 
-test('пустые разделы создаются, нормы — по умолчанию', () => {
+test('пустые разделы создаются; нормы у нового мастера пустые, Варины — только базе с историей до декабря (А6, 15.12)', () => {
   const app = migrated({ materials: [], services: [], works: [] });
   const db = app.run('DB');
   for (const k of ['purchases', 'expenses', 'equipment']) assert.deepEqual(db[k], []);
-  assert.deepEqual(db.нормы.map(n => n.id), ['nsh', 'nma', 'nko', 'nme', 'nmo']);
+  assert.deepEqual(db.нормы, []);
+  const старая = migrated({ materials: [], services: [], works: [{ id: 'w1', дата: '2026-09-10', услуга_id: 'x', шаги: [], цена: 1000 }] });
+  assert.deepEqual(старая.run('DB.нормы.map(n => n.id)'), ['nsh', 'nma', 'nko', 'nme', 'nmo']);
 });
 
 test('услуги: одна цена → вилка, рецепт удаляется', () => {

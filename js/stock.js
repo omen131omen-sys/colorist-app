@@ -1010,4 +1010,7 @@ function сверкаЗакрыть(mats){
   (mats||[]).forEach(m=>{ if(!m) return; delete m._сверить; if(m.серия!==undefined) m.название=названиеМатериала(m); });
 }
 function delMaterial(id){ confirmDo('Удалить материал?', ()=>{
-  DB.materials=DB.materials.filter(m=>m.id!==id); save(); closeSheet(); go('stock'); toast('Удалено'); }); }
+  DB.materials=DB.materials.filter(m=>m.id!==id);
+  // слово словаря про удалённый материал больше ничего не значит
+  if(Array.isArray(DB.словарь)) DB.словарь=DB.словарь.filter(з=>з.материал_id!==id);
+  save(); closeSheet(); go('stock'); toast('Удалено'); }); }

@@ -179,12 +179,50 @@ function parseFormula(){
   if(el) _nw.формула=el.value;
   const text=(_nw.формула||'').trim();
   if(!text) return toast('Вставьте формулу');
-  const lines=parseFormulaText(text, DB.materials);
+  const lines=parseFormulaText(text, DB.materials, DB.словарь);
   if(!lines.length) return toast('Не удалось распознать формулу');
   _nw.lines=lines; drawNewWork();
   // «распознана ✓» — только когда у каждой строки есть материал и граммы больше нуля
   const bad=lines.filter(строкаФормулыНеГотова).length;
   toast(bad? `Распознано, уточните ${bad} ${plural(bad,'строку','строки','строк')}` : 'Формула распознана ✓');
+}
+/* «Запомнить» под строкой формулы: какое слово строки записать в словарь мастера — как оно написано в строке, или
+   null (кнопки нет). Строка была вопросом или без материала, и материал выбран руками (ln.ручной). Слово — то, которого
+   разбор не знает: нет ни в названиях склада, ни в справочнике брендов («Ш», «BBS18»). Таких нет, а выбор был между
+   похожими («прямой синий» — синий пигмент Ollin и Concept) — слово названия выбранного, которое реже всего на складе
+   («синий», а не «прямой»); бренд и серию не предлагаем: «OLLIN» = одна краска сломал бы остальные OLLIN.
+   Предлагаем, только если запись слова и правда находит выбранный материал при следующем разборе этой строки.
+   Чистая функция: DOM нет, DB не читает. */
+function словоЗапомнить(ln, mats, словарь){
+  if(!ln || !ln.ручной || !ln.материал_id || !ln.raw) return null;
+  const m=mats.find(x=>x.id===ln.материал_id); if(!m) return null;
+  const слова=(String(ln.raw).replace(/\d+(?:[.,]\d+)?\s*(?:грамм[а-яё]*|гр|г|g|мл|ml|%|vol)(?![a-zа-яё])/gi, ' ')
+    .match(/[a-zа-яё0-9]+/gi)||[]).filter(w=>/[a-zа-яё]/i.test(w) && !_СЛУЖЕБНЫЕ.has(w.toLowerCase()))
+    // слово типа («краска», «оксид», «пудра») — про любой материал этого типа, не про выбранный
+    .filter(w=>!_РОДОВЫЕ.has(_нрмСлово(w)) && !/^(оксид|окислитель)$/.test(_нрмСлово(w)) && !_типПоСловам(w));
+  const брФразы=_брендовыеФразы(mats), серии=_всеСерии(mats), знакомые=знакомыеСлова(mats, брФразы, серии);
+  const брендИСерия=new Set(); [...брФразы, ...серии].forEach(x=>x.т.forEach(w=>брендИСерия.add(w)));
+  const своё=new Set(_токены(m.название));
+  const сколько=w=>mats.filter(x=>_токены(x.название).includes(w)).length;
+  const н=_нрмСлово;
+  const незнакомые=слова.filter(w=>!знакомые.has(н(w)));
+  // реже на складе — точнее; поровну — дальше в строке («прямой синий»: прилагательное цвета после рода)
+  const изНазвания=слова.map((w,i)=>({w,i})).filter(({w})=>н(w).length>=3 && своё.has(н(w)) && !брендИСерия.has(н(w)))
+    .sort((a,b)=>сколько(н(a.w))-сколько(н(b.w)) || b.i-a.i).map(x=>x.w);
+  const уже=new Set((словарь||[]).map(з=>з.слово));
+  for(const w of [...незнакомые, ...изНазвания]){
+    const с=словоСловаря(w);
+    if(!с || уже.has(с)) continue;
+    const [l]=parseFormulaText(ln.raw, mats, [...(словарь||[]), {слово:с, материал_id:m.id}]);
+    if(l && l.материал_id===m.id) return w;
+  }
+  return null;
+}
+function запомнитьСловоСтроки(i){
+  const ln=_nw.lines[i]; if(!ln) return;
+  const w=словоЗапомнить(ln, DB.materials, DB.словарь); if(!w) return;
+  if(записатьСлово(w, ln.материал_id).ок){ ln.ручной=false; toast('Слово записано в словарь'); }
+  наМесте(drawNewWork);
 }
 function drawNewWork(){
   const было=ценыИсходной(nwИсходная());
@@ -199,6 +237,7 @@ function drawNewWork(){
     const bad=!ln.материал_id && !amb;
     // материал есть, а граммов нет (или минус) — строка тоже не готова: проведётся с 0 г
     const гОш=m ? строкаФормулыНеГотова(ln) : (ln.граммы<0 ? 'не может быть меньше нуля' : '');
+    const запомнить=m ? словоЗапомнить(ln, DB.materials, DB.словарь) : null;
     const style = amb ? 'border-color:var(--amber-line);background:var(--amber-soft)'
                 : (bad||гОш) ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
     const label = чуж ? `<span style="color:var(--red)">${подписьЧужогоБренда(ln)}</span>`
@@ -208,7 +247,7 @@ function drawNewWork(){
     // а для колориста это другой оттенок. Граммы — второй строкой, рядом остаток и цена строки.
     return `<div class="step-card" style="${style}">
       <label class="fld" style="margin-bottom:8px">${label?`<span>${label}</span>`:''}
-        ${выборМатериала(ln.материал_id, (amb||чуж)?ln.кандидаты:null, `_nw.lines[${i}].материал_id=this.value||null;_nw.lines[${i}].кандидаты=null;_nw.lines[${i}].бренд=null;drawNewWork()`)}</label>
+        ${выборМатериала(ln.материал_id, (amb||чуж)?ln.кандидаты:null, `_nw.lines[${i}].ручной=!_nw.lines[${i}].материал_id;_nw.lines[${i}].материал_id=this.value||null;_nw.lines[${i}].кандидаты=null;_nw.lines[${i}].бренд=null;drawNewWork()`)}</label>
       <div class="row" style="gap:10px">
         <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn||гОш?' style="border-color:var(--red)"':''}
           onchange="_nw.lines[${i}].граммы=+this.value;наМесте(drawNewWork)"><span>г</span></label>
@@ -220,6 +259,7 @@ function drawNewWork(){
       </div>
       ${amb?`<div class="xs" style="margin-top:8px;color:var(--amber)">«${esc(ln.raw||'')}»: ${ln.кандидаты.map(cid=>{const c=mById(cid);return c?esc(c.название):'';}).filter(Boolean).join(' / ')}</div>`:''}
       ${bad&&ln.raw?`<div class="xs muted" style="margin-top:8px">Из формулы: «${esc(ln.raw)}»</div>`:''}
+      ${запомнить?`<button class="btn sm soft" style="margin-top:8px" onclick="запомнитьСловоСтроки(${i})">Запомнить: «${esc(запомнить)}» = ${esc(подписьВыбора(m))}</button>`:''}
     </div>`;
   }).join('');
 

@@ -21,6 +21,7 @@ function renderSettings(){
       ${строкаНастроек('theme','Оформление', ОФОРМЛЕНИЯ[оформление()], 'оформлениеSheet()')}
       ${строкаНастроек('order','Поставщики', пп.length?esc(пп.map(p=>p.название).join(', ')):'нет', 'поставщикиSheet()')}
       ${строкаНастроек('care','Нормы расхода', нн+' '+plural(нн,'строка','строки','строк'), 'нормыSheet()')}
+      ${строкаНастроек('dict','Словарь', словарьКратко(), 'словарьSheet()')}
       ${строкаНастроек('mic','Тест голоса', null, "location.href='voice-test.html'")}
     </div>
     <div class="sgroup">
@@ -53,6 +54,55 @@ function копияSheet(){
     </div>`,
     [`<button class="btn ghost" onclick="closeSheet();document.getElementById('backupFile').click()">Восстановить из копии</button>`]);
 }
+
+/* ==================== СЛОВАРЬ МАСТЕРА ====================
+   Её сокращения в формулах: «Ш» — шампунь, «BBS18» — Blond Bar BBC18, «синий» — пигмент Ollin. Разбор формулы
+   (matchMaterial) по слову находит материал. Строка — «слово → материал · тип», крестик удаляет сразу: это не
+   деньги, слово можно записать снова. Слово, которое уже что-то значит, перезаписывается только после вопроса. */
+function словарьКратко(){ const n=(DB.словарь||[]).length; return n ? n+' '+plural(n,'слово','слова','слов') : 'нет'; }
+let _слЧерн={слово:'', материал_id:null};
+function словарьSheet(){
+  const строки=(DB.словарь||[]).map(з=>{
+    const m=mById(з.материал_id);
+    return `<div class="step-card row" style="gap:10px;padding:9px 11px;margin-bottom:8px">
+      <div class="grow" style="min-width:0"><span class="mono">${esc(з.слово)}</span> → ${m?`${esc(подписьВыбора(m))} <span class="muted">· ${esc(TYPE[m.тип]||m.тип)}</span>`:'<span class="muted">материал удалён</span>'}</div>
+      <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="удалитьСлово('${esc(з.id)}')" aria-label="Убрать слово">✕</span></div>`;
+  }).join('');
+  openSheet('Словарь', `
+    ${строки||'<div class="sm muted" style="margin-bottom:10px">Пока пусто.</div>'}
+    <div class="section-title"><span>Новое слово</span></div>
+    <label class="fld"><span>Слово</span><input id="sl_word" value="${esc(_слЧерн.слово)}" placeholder="Ш" autocapitalize="off" autocomplete="off" spellcheck="false"
+      oninput="_слЧерн.слово=this.value;статусПоля(this,'')"></label>
+    <label class="fld" id="sl_matFld"><span>Материал</span>
+      ${выборМатериала(_слЧерн.материал_id, null, "_слЧерн.материал_id=this.value||null;словарьSheet()")}</label>
+    <button class="btn soft" onclick="добавитьСловоИзФормы()">Добавить</button>`,
+    [`<button class="btn ghost" onclick="closeSheet()">Закрыть</button>`]);
+}
+/* Записать слово: {ок, было} — было: материал, который слово значило до этого (перезапись). Без DOM: так же пишет
+   кнопка «Запомнить» под строкой формулы. */
+function записатьСлово(слово, материал_id){
+  const с=словоСловаря(слово);
+  if(!с || !/[a-zа-я]/.test(с) || !mById(материал_id)) return {ок:false};
+  if(!Array.isArray(DB.словарь)) DB.словарь=[];
+  const есть=DB.словарь.find(з=>з.слово===с);
+  if(есть){ const было=есть.материал_id; есть.материал_id=материал_id; save(); _словарьНаЭкране(); return {ок:true, было}; }
+  DB.словарь.push({id:uid('d'), слово:с, материал_id}); save(); _словарьНаЭкране();
+  return {ок:true, было:null};
+}
+/* Строка «Словарь · N слов» в Настройках под шторкой — свежая (шторку закрывают и жестом «назад»). */
+function _словарьНаЭкране(){ if(typeof TAB!=='undefined' && TAB==='settings') go('settings'); }
+function добавитьСловоИзФормы(){
+  const поле=document.getElementById('sl_word'), с=словоСловаря(поле.value);
+  if(!с || !/[a-zа-я]/.test(с)) return статусПоля(поле, 'введите слово');
+  const m=mById(_слЧерн.материал_id);
+  if(!m) return статусПоля(document.getElementById('sl_matFld').querySelector('.pick'), 'выберите материал');
+  const есть=(DB.словарь||[]).find(з=>з.слово===с), былой=есть && mById(есть.материал_id);
+  const записать=()=>{ записатьСлово(с, m.id); _слЧерн={слово:'', материал_id:null}; словарьSheet(); toast('Слово записано'); };
+  if(есть && есть.материал_id===m.id) return toast('Это слово уже записано');
+  if(есть && былой) return confirmDo(`«${с}» уже значит «${подписьВыбора(былой)}». Заменить на «${подписьВыбора(m)}»?`, записать, 'Заменить');
+  записать();
+}
+function удалитьСлово(id){ DB.словарь=(DB.словарь||[]).filter(з=>з.id!==id); save(); _словарьНаЭкране(); словарьSheet(); }
 
 /* ==================== СПРАВОЧНИК НОРМ ==================== */
 function нормыSheet(){

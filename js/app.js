@@ -44,6 +44,7 @@ const svgИк=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ИК={
   theme:svgИк('<circle cx="12" cy="12" r="8.2"/><path d="M12 3.8v16.4A8.2 8.2 0 0 0 12 3.8Z" fill="currentColor" stroke="none"/>'),
   order:svgИк('<path d="M3.5 4.5h2.2l2 10.2h10.4l1.9-7.2H6.6"/><circle cx="9.2" cy="18.6" r="1.4"/><circle cx="16.6" cy="18.6" r="1.4"/>'),
+  dict:svgИк('<path d="M5.5 5.5A2 2 0 0 1 7.5 3.5h11v14h-11a2 2 0 0 0-2 2Z"/><path d="M5.5 19.5a2 2 0 0 0 2 2h11v-4"/><path d="M9.5 8h5M9.5 11h3.5"/>'),
   care:svgИк('<path d="M12 3.2s6.4 7.2 6.4 11.4a6.4 6.4 0 0 1-12.8 0c0-4.2 6.4-11.4 6.4-11.4Z"/>'),
   mic:svgИк('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>'),
   cloud:svgИк('<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0 0 9Z"/>'),

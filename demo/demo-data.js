@@ -87,7 +87,7 @@ function демоБаза(сегодняISO){
 
   const equipment=[];
   const works=[], expenses=[];
-  DB={materials, pieces:[], services, works, purchases:[], expenses, equipment, нормы, поставщики:[],
+  DB={materials, pieces:[], services, works, purchases:[], expenses, equipment, нормы, поставщики:[], словарь:[],
       _v:4, _нормы1:1, _нормыРаботы1:1,
       _маржа1:1, _маржа_с:null};   // у демо себестоимость у всех работ — границы маржи нет;
 

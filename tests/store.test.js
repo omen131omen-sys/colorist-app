@@ -354,3 +354,29 @@ test('пустая база и склад, заведённый уже поля�
   const app = migrated(emptyDB({ materials: [{ ...mat('a', 'Londa', 'Оксид 3% · Londa', 'оксид', 1000, 700), серия: '', номер: '', процент: 3, цена_г: 0.7 }] }));
   assert.equal(app.run('нужнаСверкаСклада()'), false);
 });
+
+/* ===== Задание 27: словарь мастера ===== */
+test('словарь в базе: миграция заводит пустой, слово — в нормальную запись, повтор слова — последнее', () => {
+  const a = loadApp(emptyDB({ materials: MATERIALS }));
+  a.run('мигрируй()');
+  assert.deepEqual(a.run('DB.словарь'), []);
+  a.setDB(emptyDB({ materials: MATERIALS, словарь: [
+    { id: 'd1', слово: 'Ш.', материал_id: 'shp' },
+    { id: 'd2', слово: 'ш', материал_id: 'l62' },
+    { id: 'd3', слово: '  BBS18 ', материал_id: 'l62' },
+    { id: 'd4', слово: '', материал_id: 'shp' },
+  ] }));
+  a.run('мигрируй()');
+  const после = a.run('DB.словарь');
+  assert.deepEqual(после, [{ id: 'd2', слово: 'ш', материал_id: 'l62' }, { id: 'd3', слово: 'bbs18', материал_id: 'l62' }]);
+  a.run('мигрируй()');
+  assert.deepEqual(a.run('DB.словарь'), после, 'второй раз ничего не меняет');
+});
+
+test('словарь: схема записи и битое имя поля чинится, как у остальных списков', () => {
+  const a = loadApp(emptyDB());
+  assert.deepEqual(a.run('ПОЛЯ_ЗАПИСЕЙ.слово'), ['id', 'слово', 'материал_id']);
+  assert.ok(a.run("SYNC_LISTS.includes('словарь')"), 'обмен сливает словарь по id');
+  const app = migrated(emptyDB({ materials: MATERIALS, словарь: [{ id: 'd1', ['сло' + Б + 'о']: 'ш', материал_id: 'shp' }] }));
+  assert.deepEqual(app.run('DB.словарь'), [{ id: 'd1', слово: 'ш', материал_id: 'shp' }]);
+});

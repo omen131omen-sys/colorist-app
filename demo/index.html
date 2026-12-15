@@ -2555,6 +2555,7 @@ function alertChip(b, icon, title, sub, action){
 }
 function stockState(m){
   const r = m.остаток_г, min = m.мин_остаток_г;
+  if(!(r > 0)) return {cls:'low', badge:'r', txt:'Закончилась'};
   if(r <= min) return {cls:'low', badge:'r', txt:'Мало'};
   if(r <= min*1.5) return {cls:'warn', badge:'a', txt:'Заканчивается'};
   return {cls:'', badge:'g', txt:'В норме'};
@@ -2714,7 +2715,10 @@ function rsИзменена(){
   const s=document.getElementById('rs'), x=document.getElementById('rx'); if(!s||!x) return;
   const есть=+s.value>0;
   if(x.disabled===есть){ x.disabled=!есть; x.checked=есть; }
+  const m=_restockId ? mById(_restockId) : null, pv=document.getElementById('rprev'), q=document.getElementById('rq');
+  if(m && pv) pv.innerHTML=rПредпросмотр(m, +(q&&q.value)||0, +s.value||0);
 }
+let _restockId=null;
 /* Сколько граммов пришло в прошлый раз (последняя по дате закупка этого материала с граммами, в один день —
    позже в журнале): мастер обычно берёт ту же фасовку. Прихода ещё не было — граммы упаковки из карточки. */
 function прошлыйПриходГ(m, expenses){
@@ -2731,7 +2735,17 @@ function rqИзменено(ц){
   if(q && s && ц>0) s.value=Math.round((+q.value||0)*ц);
   rsИзменена();
 }
+/* Строка под полями прихода: что станет с остатком и ценой грамма — видно до «Добавить». */
+function rПредпросмотр(m, г, сумма){
+  const было=gpr(m), б=isFinite(было)&&было>0;
+  const нов=(сумма>0 && г>0) ? сумма/г : null;
+  const р=x=>(Math.round(x*100)/100).toLocaleString('ru-RU')+'\u00a0₽/г';
+  const цена = нов==null ? (б ? р(было) : 'нет цены')
+    : !б ? `<b>${р(нов)}</b>` : Math.abs(нов-было)<0.005 ? р(было) : `${р(было)} → <b>${р(нов)}</b>`;
+  return `Остаток ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+(г>0?г:0))}</b> г · цена ${цена}`;
+}
 function restockMat(id){
+  _restockId=id;
   const m = mById(id), г=прошлыйПриходГ(m, DB.expenses), ц=gpr(m), естьЦ=isFinite(ц) && ц>0;
   openSheet('Приход · '+esc(основаНазвания(m)), `
     <div class="fld-row">
@@ -2748,6 +2762,7 @@ function restockMat(id){
         <span>В расход</span>
       </label>
     </div>
+    <div class="xs muted" id="rprev" style="margin:-4px 0 10px">${rПредпросмотр(m, г, естьЦ&&г?Math.round(г*ц):null)}</div>
     <div class="divider"></div>
     <label class="fld"><span>…или поправить граммы без денег</span>
       <input id="rg" type="text" inputmode="text" autocomplete="off" placeholder="${ОБРАЗЕЦ_ПОПРАВКИ}"></label>
@@ -2959,7 +2974,7 @@ function incRowHtml(r, i){
       <label class="fld" style="margin-bottom:0"><span>Сумма, ₽</span>
         <input type="number" inputmode="numeric" value="${v(r.сумма)}" onchange="incSet(${i},'с',this.value)">${минус(r.сумма)}</label>
     </div>
-    ${m?`<div class="xs muted" style="margin-top:7px">Остаток ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+(r.граммы||0))}</b> г · цена ${
+    ${m && !(r.граммы<0) && !(r.сумма<0)?`<div class="xs muted" style="margin-top:7px">Остаток ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+(r.граммы||0))}</b> г · цена ${
       ценаИзм?`${ценаГр(ценаСт)} → <b style="color:var(--amber)">${ценаГр(ценаНов)}</b>`:ценаГр(ценаСт)}</div>`:''}
     ${скачок?`<div class="xs" style="margin-top:6px;color:var(--red)">⚠ цена грамма меняется в ${
       (ценаНов>ценаСт?ценаНов/ценаСт:ценаСт/ценаНов).toFixed(1)} раза. Проверьте граммы и сумму.</div>`:''}
@@ -3007,7 +3022,7 @@ function drawIncoming(){
     :''}
   `, rows.length
     ? [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
-       `<button class="btn" onclick="doIncoming()">📥 Провести приход</button>`]
+       `<button class="btn" onclick="doIncoming()">📥 Провести</button>`]
     : [`<button class="btn ghost" onclick="closeSheet()">Закрыть</button>`]);
 }
 function doIncoming(){
@@ -3291,6 +3306,7 @@ function спСоздать(){
 let _карт=null;   // открытая карточка: цена как была (не перезаписать её округлённой, если не трогали), введённое
 const _типКода=т=>т==='краска' ? 'номер' : т==='оксид' ? 'процент' : 'имя';
 const ОБРАЗЕЦ_СЕРИИ={краска:'Lumia', оксид:'Oxigent'};   // у пудры, ухода, химии серии обычно нет — поле пустое
+const ОБРАЗЕЦ_ИМЕНИ={пудра:'Пудра осветляющая', смывка:'Кислотная смывка шаг 1', уход:'Шампунь Repair', химия:'Кератин', краска:'Пигмент синий'};
 function editMaterial(id, з){
   const m = id?mById(id):null;
   _новыйДля = !m && з && з.приход!=null ? з.приход : null;
@@ -3319,7 +3335,7 @@ function editMaterial(id, з){
       <label class="fld"><span>Цена, ₽ за г</span><input id="f_price" type="number" inputmode="decimal" step="0.01" value="${цТекст}" placeholder="8.9"></label>
     </div>
     <div class="fld-row">
-      <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
+      <label class="fld"><span>Мин. остаток, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:''}" placeholder="${минИзСписка(тип, +(н.нетто_г)||0 || (н.объём_мл ? н.объём_мл*(DENSITY[тип]||1) : 0) || 100, DB.materials)}"></label>
       <div></div>
     </div>`,
     // новый материал — можно сразу весь склад списком; из прихода списком — назад к нему
@@ -3334,7 +3350,7 @@ function editMaterial(id, з){
    остальное — название на всю ширину. Значения — из уже введённого: смена типа их не стирает. */
 function картКод(тип){
   const к=_карт||{}, кк=_типКода(тип);
-  if(кк==='имя') return `<label class="fld"><span>Название</span><input id="f_name" value="${esc(к.имя||'')}" placeholder="Пудра осветляющая" oninput="картНазвание()"></label>`;
+  if(кк==='имя') return `<label class="fld"><span>Название</span><input id="f_name" value="${esc(к.имя||'')}" placeholder="${ОБРАЗЕЦ_ИМЕНИ[тип]||''}" oninput="картНазвание()"></label>`;
   if(кк==='процент') return `<div class="fld-row">
       <label class="fld"><span>Процент</span><input id="f_pct" inputmode="decimal" autocomplete="off" value="${esc(к.процент||'')}" placeholder="6" oninput="картНазвание()"></label><div></div></div>`;
   return `<div class="fld-row">
@@ -3402,7 +3418,7 @@ function saveMaterialW(id){
   // цена, остаток, порог — не меньше нуля: «−5 г» сохранялось
   if(!числаВПорядке([['f_price'],['f_rest'],['f_min']])) return;
   const g=x=>document.getElementById(x).value;
-  const obj={...м, остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||0};
+  const obj={...м, остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||минИзСписка(м.тип, +м.нетто_г||100, DB.materials)};   // пусто — то же правило, что в списке
   obj.название=названиеМатериала(obj, имя);
   const m = id ? mById(id) : {id:uid('m'), объём_мл:0, тара_г:0, нетто_г:неттоНового(м, obj.остаток_г), цена_упаковки:0};
   Object.assign(m, obj);
@@ -3452,6 +3468,8 @@ function _сНачалаСлова(ф, t){
 function вариантыПодсказки(поле, текст, бренд, mats, n=5, тип){
   // у окислителя и пудры «серия» — именной продукт бренда (Oxigent, Tinta Developer, Blondor), серии красок ни к чему
   if(поле==='серия' && (тип==='оксид' || тип==='пудра')) return _вариантыПродукта(тип, текст, бренд, mats, n);
+  // у ухода, смывки и химии серий красок не бывает: только то, что уже заведено своего этого типа
+  if(поле==='серия' && тип && тип!=='краска') return _вариантыПродукта(тип, текст, бренд, mats, n);
   const t=_нрм(текст), спр=typeof СПРАВОЧНИК_БРЕНДОВ!=='undefined' ? СПРАВОЧНИК_БРЕНДОВ : [];
   const свои=[], общие=[], частота=new Map();
   const ещё=к=>частота.set(к, (частота.get(к)||0)+1);
@@ -3478,7 +3496,7 @@ function вариантыПодсказки(поле, текст, бренд, ma
   const все=[...свои, ...общие];
   let выбор;
   // без букв: свои; у серии при названном бренде и пустом складе — серии этого бренда из справочника
-  if(!t) выбор=(поле!=='бренд' && _нрм(_безТире(бренд)) && !свои.length) ? общие : свои;
+  if(!t) выбор=(поле!=='бренд' && _нрм(_безТире(бренд))) ? [...свои, ...общие] : свои;   // серия: свои, затем серии бренда из справочника
   else {
     const прямо=все.filter(x=>x.написания.some(ф=>_сНачалаСлова(ф, t)));
     // кириллица → латиница: «мажир» нашло Majirel по «мажирель» — к ней и серии, что с неё начинаются
@@ -4336,6 +4354,7 @@ function drawNewWork(){
     const запомнить=m ? словоЗапомнить(ln, DB.materials, DB.словарь) : null;
     const style = (amb||нет) ? 'border-color:var(--amber-line);background:var(--amber-soft)'
                 : (bad||чуж||гОш) ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
+    const ок = m && !гОш && !warn;   // строка готова: материал есть, граммы в порядке — зелёная рамка (в «Отливе» без цвета)
     const выбрать=(знач)=>`выбратьВСтроке(${i},${знач})`;
     const сырая=ln.raw ? `<span class="xs muted ell">«${esc(ln.raw)}»</span>` : '';
     // Выпадашка — во всю ширину строки: рядом с граммами она обрезала «Lumia 7.34» до «7.3»,
@@ -4347,7 +4366,7 @@ function drawNewWork(){
         <label class="fld" style="margin:8px 0 0">${выборМатериала(null, null, выбрать('this.value'))}</label></div>`
       : `<label class="fld" style="margin-bottom:8px">${bad?`<span><span style="color:var(--red)">выберите материал</span></span>`:''}
         ${выборМатериала(ln.материал_id, null, выбрать('this.value'))}</label>`;
-    return `<div class="step-card" id="nwl${i}" style="${style}">
+    return `<div class="step-card${ок?' ln-ok':''}" id="nwl${i}" style="${style}">
       ${верх}
       <div class="row" style="gap:10px">
         <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn||гОш?' style="border-color:var(--red)"':''}
@@ -4400,7 +4419,7 @@ function drawNewWork(){
         _nw.время<0?'<div class="fld-st">не может быть меньше нуля</div>':''}</label>
     <div class="card" id="nw_summary"></div>
   `, [`<button class="btn ghost" onclick="отменаРаботы()">Отмена</button>`,
-      `<button class="btn" onclick="saveWork()">💾 ${_nw._editId?'Сохранить':(_nw._noStock?'Добавить работу':'Провести работу')}</button>`]);
+      `<button class="btn" onclick="saveWork()">💾 ${_nw._editId?'Сохранить':(_nw._noStock?'Добавить работу':'Провести')}</button>`]);
   recalcNw();
 }
 /* Типовой расход в форме работы. Подставился из услуги — обычно править нечего,
@@ -4641,7 +4660,8 @@ function ценаЗаписиГ(x, v, m){
    по порядку. И только если текущая цена — та, что поставила закупка: её могли поправить вручную в карточке.
    Трата в ₽ за грамм сверяется с цена_г, старая — с ценой упаковки (её новая сборка держит = цена_г × нетто). */
 function ценуМожноВернуть(e, expenses, m){
-  if(!e || !m || e.цена_до==null || e.цена_после==null || e.цена_до===e.цена_после) return false;
+  // у записи за грамм цена_до бывает null — до прихода цены не было: тогда возврат — снова «нет цены»
+  if(!e || !m || (e.цена_до==null && !_заГрамм(e)) || e.цена_после==null || e.цена_до===e.цена_после) return false;
   if(_заГрамм(e) ? m.цена_г!==e.цена_после : m.цена_упаковки!==e.цена_после) return false;
   const list=expenses||[], i=list.findIndex(x=>x.id===e.id);
   return !list.some((x,j)=> x.id!==e.id && x.категория==='материалы' && x.материал_id===e.материал_id

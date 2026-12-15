@@ -367,3 +367,8 @@ label.fld > span.sug:empty{display:none}
 .sv-c{flex:none; width:64px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums}
 .sv-name{font-size:14px; overflow-wrap:anywhere}
 .step-card.sv-ask{border-color:var(--amber-line); background:var(--amber-soft)}
+
+/* строка формулы с материалом и граммами — готова: зелёная рамка (15.12) */
+.step-card.ln-ok{border-color:var(--green);background:var(--green-soft)}
+/* тост при открытой шторке — над её кнопками, а не поверх них */
+.sheet-bg.open ~ .toast{bottom:calc(150px + env(safe-area-inset-bottom))}

@@ -272,6 +272,7 @@ function drawNewWork(){
     const запомнить=m ? словоЗапомнить(ln, DB.materials, DB.словарь) : null;
     const style = (amb||нет) ? 'border-color:var(--amber-line);background:var(--amber-soft)'
                 : (bad||чуж||гОш) ? 'border-color:var(--red-line);background:var(--red-soft)' : '';
+    const ок = m && !гОш && !warn;   // строка готова: материал есть, граммы в порядке — зелёная рамка (в «Отливе» без цвета)
     const выбрать=(знач)=>`выбратьВСтроке(${i},${знач})`;
     const сырая=ln.raw ? `<span class="xs muted ell">«${esc(ln.raw)}»</span>` : '';
     // Выпадашка — во всю ширину строки: рядом с граммами она обрезала «Lumia 7.34» до «7.3»,
@@ -283,7 +284,7 @@ function drawNewWork(){
         <label class="fld" style="margin:8px 0 0">${выборМатериала(null, null, выбрать('this.value'))}</label></div>`
       : `<label class="fld" style="margin-bottom:8px">${bad?`<span><span style="color:var(--red)">выберите материал</span></span>`:''}
         ${выборМатериала(ln.материал_id, null, выбрать('this.value'))}</label>`;
-    return `<div class="step-card" id="nwl${i}" style="${style}">
+    return `<div class="step-card${ок?' ln-ok':''}" id="nwl${i}" style="${style}">
       ${верх}
       <div class="row" style="gap:10px">
         <label class="gram"><input type="number" inputmode="numeric" value="${ln.граммы}" aria-label="Граммы"${warn||гОш?' style="border-color:var(--red)"':''}
@@ -336,7 +337,7 @@ function drawNewWork(){
         _nw.время<0?'<div class="fld-st">не может быть меньше нуля</div>':''}</label>
     <div class="card" id="nw_summary"></div>
   `, [`<button class="btn ghost" onclick="отменаРаботы()">Отмена</button>`,
-      `<button class="btn" onclick="saveWork()">💾 ${_nw._editId?'Сохранить':(_nw._noStock?'Добавить работу':'Провести работу')}</button>`]);
+      `<button class="btn" onclick="saveWork()">💾 ${_nw._editId?'Сохранить':(_nw._noStock?'Добавить работу':'Провести')}</button>`]);
   recalcNw();
 }
 /* Типовой расход в форме работы. Подставился из услуги — обычно править нечего,

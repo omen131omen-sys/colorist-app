@@ -165,7 +165,7 @@ function matSheet(id){
 const ОБРАЗЕЦ_ПОПРАВКИ='50 или -61';
 /* Поправка граммов: «-61», «−61» (U+2212), «– 61», «2,5». '' — 0; не число — null. */
 function числоПоправки(v){
-  const s=String(v==null?'':v).trim().replace(/[\u2212\u2013\u2014]/g,'-').replace(/\s+/g,'').replace(',','.');
+  const s=String(v==null?'':v).trim().replace(/[−–—]/g,'-').replace(/\s+/g,'').replace(',','.');
   if(!s) return 0;
   return /^[-+]?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null;
 }
@@ -175,42 +175,60 @@ function rsИзменена(){
   const есть=+s.value>0;
   if(x.disabled===есть){ x.disabled=!есть; x.checked=есть; }
 }
+/* Сколько граммов пришло в прошлый раз (последняя по дате закупка этого материала с граммами, в один день —
+   позже в журнале): мастер обычно берёт ту же фасовку. Прихода ещё не было — граммы упаковки из карточки. */
+function прошлыйПриходГ(m, expenses){
+  let г=null, д='';
+  (expenses||[]).forEach(x=>{
+    if(x.категория!=='материалы' || x.материал_id!==m.id || !(+x.граммы>0)) return;
+    if((x.дата||'')>=д){ д=x.дата||''; г=+x.граммы; }
+  });
+  return г!=null ? округлиГ(г) : (+m.нетто_г>0 ? округлиГ(+m.нетто_г) : null);
+}
+/* Сумма в приходе — граммы × цена грамма, пересчитывается при правке граммов. */
+function rqИзменено(ц){
+  const q=document.getElementById('rq'), s=document.getElementById('rs');
+  if(q && s && ц>0) s.value=Math.round((+q.value||0)*ц);
+  rsИзменена();
+}
 function restockMat(id){
-  const m = mById(id);
-  openSheet('Приход · '+esc(m.название), `
+  const m = mById(id), г=прошлыйПриходГ(m, DB.expenses), ц=gpr(m), естьЦ=isFinite(ц) && ц>0;
+  openSheet('Приход · '+esc(основаНазвания(m)), `
     <div class="fld-row">
-      <label class="fld"><span>Сколько упаковок</span>
-        <input id="rq" type="number" inputmode="decimal" value="1" step="0.5"
-          oninput="const s=document.getElementById('rs'); if(s) s.value=Math.round((+this.value||0)*${m.цена_упаковки}); rsИзменена()"></label>
-      <label class="fld"><span>Сумма покупки, ₽</span>
-        <input id="rs" type="number" inputmode="numeric" value="${m.цена_упаковки}" oninput="rsИзменена()"></label>
+      <label class="fld"><span>Пришло, г</span>
+        <input id="rq" type="number" inputmode="decimal" value="${г==null?'':г}" oninput="rqИзменено(${естьЦ?ц:0})"></label>
+      <label class="fld"><span>Сумма, ₽</span>
+        <input id="rs" type="number" inputmode="numeric" value="${естьЦ&&г?Math.round(г*ц):''}" oninput="rsИзменена()"></label>
     </div>
     <div class="fld-row" style="align-items:flex-end">
       <label class="fld" style="flex:1"><span>Дата покупки</span>
         <input id="rd" type="date" value="${todayISO()}"></label>
       <label class="chk" style="flex:1;margin-bottom:12px">
-        <input id="rx" type="checkbox"${m.цена_упаковки>0?' checked':' disabled'}>
+        <input id="rx" type="checkbox"${естьЦ&&г?' checked':' disabled'}>
         <span>В расход</span>
       </label>
     </div>
     <div class="divider"></div>
     <label class="fld"><span>…или поправить граммы без денег</span>
       <input id="rg" type="text" inputmode="text" autocomplete="off" placeholder="${ОБРАЗЕЦ_ПОПРАВКИ}"></label>
-    <div class="sm muted">Текущий остаток: ${fmtG(m.остаток_г)} г</div>`,
+    <div class="row between" style="gap:10px;align-items:center">
+      <span class="sm muted">Текущий остаток: ${fmtG(m.остаток_г)} г</span>
+      <button class="btn sm soft wauto" style="flex:none" onclick="поВесамSheet('${id}')">По весам</button>
+    </div>`,
     [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
      `<button class="btn" onclick="doRestockMat('${id}')">Добавить</button>`]);
 }
-/* Приход упаковками: граммы на склад, цена упаковки — по последней закупке (ценаПослеПрихода,
-   expenses.js), трата — только с суммой: без неё в Расходе появлялась покупка на 0 ₽.
-   Возвращает трату для logPurchase или null. DOM нет — тест в expenses.test.js. */
-function провестиПриход(m, packs, сумма, дата, вРасход, expenses){
-  const add=packs*m.нетто_г;
+/* Приход граммами: граммы на склад, цена грамма — по этой покупке (ценаГПослеПрихода, expenses.js), трата — только
+   с суммой: без неё в Расходе появлялась покупка на 0 ₽. Цена до и после — в ₽ за грамм (цена_за:'г'): удаление
+   закупки вернёт и её, а не только граммы. Возвращает трату для logPurchase или null. DOM нет — тест в expenses.test.js. */
+function провестиПриход(m, граммы, сумма, дата, вРасход, expenses){
+  const add=округлиГ(+граммы||0);
   m.остаток_г=округлиГ(m.остаток_г+add);
-  const ценаДо=m.цена_упаковки;
-  m.цена_упаковки=ценаПослеПрихода(m, сумма, packs, дата, expenses);
-  // цену до/после помним — удаление закупки должно вернуть и её, а не только граммы
-  return (вРасход && сумма>0) ? {материал_id:m.id, название:m.название, кол:packs+' уп.', граммы:add, сумма, дата,
-    цена_до:ценаДо, цена_после:m.цена_упаковки} : null;
+  const ценаДо = typeof m.цена_г==='number' ? m.цена_г : null;
+  const после=ценаГПослеПрихода(m, сумма, add, дата, expenses);
+  if(после!==ценаДо) задатьЦенуГ(m, после);
+  return (вРасход && сумма>0) ? {материал_id:m.id, название:m.название, кол:fmtG(add)+' г', граммы:add, сумма, дата,
+    цена_до:ценаДо, цена_после:typeof m.цена_г==='number' ? m.цена_г : null, цена_за:'г'} : null;
 }
 function doRestockMat(id){
   const m=mById(id);
@@ -224,14 +242,50 @@ function doRestockMat(id){
     return toast('Остаток '+fmtG(было)+' → '+fmtG(m.остаток_г)+' г (без денег)');
   }
   if(!числаВПорядке([['rq', true], ['rs']])) return;
-  const packs=+document.getElementById('rq').value||0;
-  if(packs<=0) return статусПоля(document.getElementById('rq'), 'должно быть больше нуля');
+  const граммы=+document.getElementById('rq').value||0;
+  if(граммы<=0) return статусПоля(document.getElementById('rq'), 'должно быть больше нуля');
   const сумма=+document.getElementById('rs').value||0;
   const дата=document.getElementById('rd').value||todayISO();
-  const з=провестиПриход(m, packs, сумма, дата, document.getElementById('rx').checked, DB.expenses);
+  const з=провестиПриход(m, граммы, сумма, дата, document.getElementById('rx').checked, DB.expenses);
   if(з) logPurchase(з);
   save(); closeSheet(); go('stock');
-  toast('Приход +'+fmtG(packs*m.нетто_г)+' г'+(з?' · в расход '+money(сумма)+' ('+fmtDay(дата)+')':' · без расхода'));
+  toast('Приход +'+fmtG(граммы)+' г'+(з?' · в расход '+money(сумма)+' ('+fmtDay(дата)+')':' · без расхода'));
+}
+/* «По весам»: тюбик на весы — остаток = вес с тарой минус пустая тара. Тара живёт только здесь: в карточке
+   её больше нет; вписанная запоминается у материала (тара_г — поле и сборки 35). Без денег. */
+function поВесамSheet(id){
+  const m=mById(id), было=+m.остаток_г||0;
+  openSheet('По весам · '+esc(основаНазвания(m)), `
+    <div class="fld-row">
+      <label class="fld"><span>Вес с тарой, г</span>
+        <input id="vb" type="number" inputmode="decimal" oninput="весИзменён(${было})"></label>
+      <label class="fld"><span>Пустая тара, г</span>
+        <input id="vt" type="number" inputmode="decimal" value="${m.тара_г>0?m.тара_г:''}" oninput="весИзменён(${было})"></label>
+    </div>
+    <div class="sm muted" id="vr">Текущий остаток: ${fmtG(было)} г</div>`,
+    [`<button class="btn ghost" onclick="restockMat('${id}')">Назад</button>`,
+     `<button class="btn" onclick="сохранитьВес('${id}')">Сохранить</button>`]);
+}
+/* Остаток по весам: брутто − тара, не меньше нуля; null — веса нет или он не число. */
+function остатокПоВесу(брутто, тара){
+  if(брутто==='' || брутто==null || !isFinite(+брутто) || +брутто<0) return null;
+  return Math.max(0, округлиГ(+брутто-(+тара||0)));
+}
+function весИзменён(было){
+  const r=остатокПоВесу(document.getElementById('vb').value, document.getElementById('vt').value), el=document.getElementById('vr');
+  if(el) el.textContent = r==null ? 'Текущий остаток: '+fmtG(было)+' г' : 'Остаток: '+fmtG(было)+' → '+fmtG(r)+' г';
+}
+function сохранитьВес(id){
+  const m=mById(id);
+  if(!числаВПорядке([['vb'],['vt']])) return;
+  const vb=document.getElementById('vb'), vt=document.getElementById('vt');
+  const r=остатокПоВесу(vb.value, vt.value);
+  if(r==null) return статусПоля(vb, 'введите вес');
+  const было=m.остаток_г;
+  m.остаток_г=r;
+  if(+vt.value>0) m.тара_г=+vt.value;
+  save(); closeSheet(); go('stock');
+  toast('Остаток '+fmtG(было)+' → '+fmtG(r)+' г (по весам)');
 }
 function logPurchase(o){
   if(!DB.expenses) DB.expenses=[];
@@ -241,7 +295,7 @@ function logPurchase(o){
   _expPeriod=periodShowing(дата, _expPeriod);
   // граммы храним, чтобы удаление закупки могло вернуть склад в прежнее состояние
   DB.expenses.push({id:uid('e'), дата, категория:'материалы', граммы:o.граммы||0,
-    цена_до:o.цена_до, цена_после:o.цена_после,
+    цена_до:o.цена_до, цена_после:o.цена_после, ...(o.цена_за ? {цена_за:o.цена_за} : {}),
     сумма:o.сумма||0, заметка:(o.название||'Закупка')+(o.кол?' · '+o.кол:''), материал_id:o.материал_id||null});
 }
 
@@ -424,14 +478,12 @@ function doIncoming(){
   rows.forEach(r=>{
     const m=mById(r.материал_id); if(!m) return;
     const add=r.граммы||0, packs=r.уп||0, сумма=r.сумма||0;
-    m.остаток_г=округлиГ(m.остаток_г+add);
-    // цена изменилась → запоминаем новую; цену до/после храним для отката закупки
-    // цена — по последней закупке: приход задним числом её не перебивает (ценаПослеПрихода, expenses.js)
-    const ценаДо=m.цена_упаковки, нов=ценаПослеПрихода(m, сумма, packs, дата, DB.expenses);
-    if(нов!==m.цена_упаковки){ m.цена_упаковки=нов; ценИзм++; }
-    if(вРасход && сумма>0) logPurchase({материал_id:m.id, название:m.название,
-      кол:packs>0?packs+' уп.':fmtG(add)+' г', граммы:add, сумма, дата,
-      цена_до:ценаДо, цена_после:m.цена_упаковки});
+    // проводится так же, как приход из карточки: граммы и сумма, цена грамма — по этой покупке, задним числом
+    // не перебивает (провестиПриход). Упаковки строки — только в заметке траты
+    const ценаДо=m.цена_г;
+    const з=провестиПриход(m, add, сумма, дата, вРасход, DB.expenses);
+    if(m.цена_г!==ценаДо) ценИзм++;
+    if(з) logPurchase({...з, кол:packs>0?packs+' уп.':fmtG(add)+' г'});
     _stockOpen[m.тип]=true;
     итогГ+=add; итогС+=сумма;
   });

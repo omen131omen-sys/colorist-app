@@ -25,8 +25,8 @@ async (page) => {
   await page.unroute('**/*').catch(() => {});
   await page.route('**/*', route => route.continue({ headers: { ...route.request().headers(), 'cache-control': 'no-cache', pragma: 'no-cache' } }));
   await page.reload(); await page.waitForTimeout(1800);
-  // колЗаказа — из последних переименований: нет её — браузер отдал старые файлы
-  if (await page.evaluate(() => typeof колЗаказа) !== 'function') return 'СТАРЫЕ ФАЙЛЫ — проверка не запускалась';
+  // сверкаСкладаSheet — из последних (задание 26): нет её — браузер отдал старые файлы
+  if (await page.evaluate(() => typeof сверкаСкладаSheet) !== 'function') return 'СТАРЫЕ ФАЙЛЫ — проверка не запускалась';
   const check = () => page.evaluate(() => {
     const out = [];
     // контейнеры с фоном или рамкой, внутри которых стоит текст: розовое, затем «Отлив»
@@ -181,7 +181,20 @@ async (page) => {
       // новый материал из строки прихода списком — заготовка и «Назад»
       materialFromIncoming: "_inc=null; incomingSheet(); document.getElementById('inc_text').value='Kapous Magic Keratin 7.1 1 уп 300'; _inc.text=document.getElementById('inc_text').value; incParse(); incНовый(0)",
       // статусы у полей: минус в карточке материала и в приходе упаковкой
-      materialMinus: "editMaterial(); document.getElementById('f_name').value='Тест'; document.getElementById('f_ml').value='-60'; document.getElementById('f_rest').value='-5'; saveMaterialW('')",
+      materialMinus: "editMaterial(); document.getElementById('f_num').value='6.2'; document.getElementById('f_price').value='-9'; document.getElementById('f_rest').value='-5'; saveMaterialW('')",
+      // карточка по типам (задание 26): окислитель — процент, смывка — название, пигмент — краска без номера;
+      // варианты бренда и серии плашками под полями; пустой номер — статус
+      materialOxide: "editMaterial(DB.materials.find(m=>m.тип==='оксид').id)",
+      materialCare: "editMaterial(DB.materials.find(m=>m.тип==='смывка').id)",
+      materialPigment: "editMaterial((DB.materials.find(m=>m.тип==='краска' && !номерМатериала(m))||DB.materials[0]).id)",
+      materialSuggest: "editMaterial(); const b=document.getElementById('f_brand'); b.value='эст'; показатьПодсказки(b); const s=document.getElementById('f_series'); s.value='мажи'; показатьПодсказки(s); картНазвание()",
+      materialNoNumber: "editMaterial(); document.getElementById('f_type').value='оксид'; картТип(); saveMaterialW('')",
+      // приход граммами и окно «По весам»
+      restock: "restockMat(DB.materials[0].id)",
+      byWeight: "поВесамSheet(DB.materials[0].id); document.getElementById('vb').value='108'; весИзменён(DB.materials[0].остаток_г)",
+      // сверка склада после перехода на поля: вопросы сверху; варианты серии под полем
+      reconcile: "сверкаСкладаSheet()",
+      reconcileSuggest: "сверкаСкладаSheet(); const s=document.getElementById('svs0'); if(s){ s.value='de'; показатьПодсказки(s); }",
       restockMinus: "restockMat(DB.materials[0].id); document.getElementById('rq').value='-1'; document.getElementById('rs').value='-100'; doRestockMat(DB.materials[0].id)",
       newWorkLong:"newWork(); document.getElementById('nw_formula').value='Кислотная смывка шаг 1 (30гр) + пигмент синий (2гр)'; parseFormula(); _nw.lines.forEach((l,i)=>{ if(!l.материал_id){ l.материал_id=DB.materials.find(m=>/шаг 1/.test(m.название)).id; } }); drawNewWork()",
       editMaterial: "editMaterial(DB.materials[0].id)", service: "svcSheet(DB.services[1].id)",

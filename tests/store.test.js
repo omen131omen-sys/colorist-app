@@ -316,6 +316,7 @@ test('название из полей: серия и номер, бренд ч�
   assert.equal(н(м('краска', 'Helen Seward', 'BB', '0.0', null)), 'BB 0.0 · Helen Seward');
   assert.equal(н(м('краска', 'OLLIN', '', '0.0', null)), 'OLLIN 0.0');
   assert.equal(н(м('оксид', 'Londa', '', '', 3)), 'Оксид 3% · Londa');
+  assert.equal(н(м('оксид', 'OLLIN', 'крем-эмульсия', '', 1)), 'Оксид 1% крем-эмульсия · OLLIN');   // процент сразу за «Оксид»
   assert.equal(н(м('оксид', 'Helen Seward', 'Глосс', '', null)), 'Глосс · Helen Seward');
   assert.equal(н(м('оксид', 'Helen Seward', '', '', 1.5)), 'Оксид 1.5% · Helen Seward');
   // без номера — как ввёл человек; из сохранённого названия бренд в конце не задваивается

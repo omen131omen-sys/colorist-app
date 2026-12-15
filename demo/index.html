@@ -1041,7 +1041,7 @@ function seed(){
 }
 
 /* ==================== ХРАНИЛИЩЕ ==================== */
-const APP_BUILD = '2026-12-15 · 38';   // поднимать при каждой выкладке
+const APP_BUILD = '2026-12-15 · 39';   // поднимать при каждой выкладке
 const KEY = 'colorist_v7';
 let DB;
 function load(){
@@ -2956,7 +2956,8 @@ function drawIncoming(){
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">СПИСОК ПОКУПОК</div>
       <textarea id="inc_text" rows="4" style="resize:vertical" onchange="_inc.text=this.value"
-        placeholder="${esc(ОБРАЗЕЦ_ПРИХОДА).replace(/\n/g,'&#10;')}">${esc(_inc.text||'')}</textarea>
+        oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)"
+        placeholder="${esc(ОБРАЗЕЦ_ПРИХОДА).replace(/\n/g,'&#10;')}">${esc(_inc.text||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sm" style="flex:1;width:auto" onclick="incParse()">🔎 Разобрать</button>
         ${rows.length?`<button class="btn sm ghost" style="flex:none" onclick="incClear()">Очистить</button>`:''}
@@ -3023,27 +3024,28 @@ function складСпискомSheet(){
    кириллица ведёт к латинице. Нажатие заменяет недописанное слово значением как на коробке. Без текущего слова
    в начале строки — бренды склада (с пустого склада ничего: коробок у всех разные). */
 function спПродолжение(ta){
-  const box=document.getElementById('sp_sug'); if(!box || !ta) return;
+  const box=ta && ta.nextElementSibling && ta.nextElementSibling.classList.contains('sug') ? ta.nextElementSibling : null; if(!box) return;
   clearTimeout(box._т);
   const до=ta.value.slice(0, ta.selectionStart), нач=до.lastIndexOf('\n')+1, строка=до.slice(нач);
-  const m=строка.match(/(^|[\s,;·]+)([a-zA-Zа-яА-ЯёЁ][\wа-яА-ЯёЁ'’-]*)$/u);
-  const слово=m ? m[2] : '', словаДо=строка.slice(0, m ? m.index+m[1].length : строка.length).trim().split(/\s+/).filter(Boolean);
+  const m=строка.match(/(^|[\s,;·+]+)([a-zA-Zа-яА-ЯёЁ][\wа-яА-ЯёЁ'’-]*)$/u);
+  const слово=m ? m[2] : '', словаДо=строка.slice(0, m ? m.index+m[1].length : строка.length).trim().split(/[\s+]+/).filter(w=>/^[a-zа-яё]/i.test(w));
   const бренд=словаДо.length ? _найтиБренд(_латиницей(словаДо), _брендыСклада(DB.materials)) : null;
   // после бренда серии показываем сразу, без букв; после серии и чисел — ничего (дальше объём и цена)
-  if(!слово && словаДо.length && (!бренд || словаДо.length>бренд.k+бренд.n)) { box.innerHTML=''; return; }
-  const поле=бренд ? 'серия' : 'бренд';
-  let в=вариантыПодсказки(поле, слово, бренд ? бренд.b : '', DB.materials).filter(x=>_нрм(x.знач)!==_нрм(слово));
-  if(!слово && !бренд) в=в.slice(0,5);
-  box._в=в; box._слово=слово; box._поз=[ta.selectionStart-слово.length, ta.selectionStart];
-  box.innerHTML=в.map((x,i)=>`<button type="button" onclick="спВставить(${i})">${esc(x.знач)}${x.бренд && !бренд ? ` <small>${esc(x.бренд)}</small>` : ''}</button>`).join('');
+  if(!слово && (!бренд || словаДо.length>бренд.k+бренд.n)) { box.innerHTML=''; return; }
+  // бренда в строке ещё нет: подходят и бренды, и серии («lum» → Lumia · Helen Seward); серия вставится вместе с брендом
+  let в=бренд ? вариантыПодсказки('серия', слово, бренд.b, DB.materials)
+    : [...вариантыПодсказки('бренд', слово, '', DB.materials), ...(слово ? вариантыПодсказки('серия', слово, '', DB.materials) : [])];
+  в=в.filter(x=>_нрм(x.знач)!==_нрм(слово)).slice(0,6);
+  box._в=в.map(x=>({...x, вставка:(!бренд && x.бренд) ? x.бренд+' '+x.знач : x.знач})); box._поз=[ta.selectionStart-слово.length, ta.selectionStart];
+  box.innerHTML=в.map((x,i)=>`<button type="button" onclick="спВставить(this,${i})">${esc(x.знач)}${x.бренд && !бренд ? ` <small>${esc(x.бренд)}</small>` : ''}</button>`).join('');
 }
-function спСкрытьПродолжение(){ const box=document.getElementById('sp_sug'); if(box) box._т=setTimeout(()=>{ box.innerHTML=''; }, 220); }
-function спВставить(i){
-  const box=document.getElementById('sp_sug'), ta=document.getElementById('sp_text'); if(!box || !ta) return;
+function спСкрытьПродолжение(ta){ const box=ta && ta.nextElementSibling; if(box && box.classList.contains('sug')) box._т=setTimeout(()=>{ box.innerHTML=''; }, 220); }
+function спВставить(btn, i){
+  const box=btn.parentElement, ta=box.previousElementSibling; if(!ta) return;
   const x=(box._в||[])[i]; if(!x) return;
-  const [a,b]=box._поз, вставка=x.знач+' ';
+  const [a,b]=box._поз, вставка=(x.вставка||x.знач)+' ';
   ta.value=ta.value.slice(0,a)+вставка+ta.value.slice(b);
-  _список.text=ta.value;
+  ta.dispatchEvent(new Event('input')); ta.dispatchEvent(new Event('change'));   // _список.text / _inc.text / _nw.формула
   const поз=a+вставка.length; ta.focus(); ta.setSelectionRange(поз, поз);
   clearTimeout(box._т); box.innerHTML='';
   спПродолжение(ta);   // после бренда сразу серии
@@ -3208,8 +3210,7 @@ function drawСписок(){
       <div class="xs muted" style="margin-bottom:6px">Строка: бренд, серия, объём, цена. Под ней номера через запятую</div>
       <textarea id="sp_text" rows="6" style="resize:vertical" onchange="_список.text=this.value"
         oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)"
-        placeholder="${esc(ОБРАЗЕЦ_СКЛАДА).replace(/\n/g,'&#10;')}">${esc(сп.text||'')}</textarea>
-      <div class="sug bchips" id="sp_sug" onmousedown="event.preventDefault()"></div>
+        placeholder="${esc(ОБРАЗЕЦ_СКЛАДА).replace(/\n/g,'&#10;')}">${esc(сп.text||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sm" style="flex:1;width:auto" onclick="спРазобрать()">🔎 Разобрать</button>
         ${сп.строки.length||сп.группы.length?`<button class="btn sm ghost" style="flex:none" onclick="спОчистить()">Очистить</button>`:''}
@@ -4329,7 +4330,7 @@ function drawNewWork(){
 
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ФОРМУЛА</div>
-      <textarea id="nw_formula" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea>
+      <textarea id="nw_formula" oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div>
       <button class="btn sm" style="margin-top:8px" onclick="parseFormula()">🔎 Разобрать формулу</button>
     </div>
 

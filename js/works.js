@@ -319,7 +319,7 @@ function drawNewWork(){
 
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ФОРМУЛА</div>
-      <textarea id="nw_formula" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea>
+      <textarea id="nw_formula" oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div>
       <button class="btn sm" style="margin-top:8px" onclick="parseFormula()">🔎 Разобрать формулу</button>
     </div>
 

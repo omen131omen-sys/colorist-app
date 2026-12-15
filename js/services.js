@@ -156,7 +156,7 @@ function editService(id, послеРаботы){
       <div id="seIcons" class="icrow">${SVC_ICON_KEYS.map(k=>`<button type="button" class="icpick ${k===_seIcon?'on':''}" data-k="${k}" onclick="pickSeIcon('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SVC_ICONS[k]}</svg></button>`).join('')}</div>
     </label>
     <div class="fld-row">
-      <label class="fld"><span>Цена от, ₽</span><input id="se_price" type="number" inputmode="numeric" value="${svcFrom(s)||''}" placeholder="2500"></label>
+      <label class="fld"><span>Цена от, ₽</span><input id="se_price" type="number" inputmode="numeric" value="${svcFrom(s)||''}" placeholder="2500"></label>
       <label class="fld"><span>Цена до, ₽ <span class="xs muted">(не обяз.)</span></span><input id="se_price2" type="number" inputmode="numeric" value="${svcTo(s)>svcFrom(s)?svcTo(s):''}" placeholder="—"></label>
     </div>
     <div class="fld-row">

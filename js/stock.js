@@ -199,9 +199,9 @@ function restockMat(id){
   const m = mById(id), г=прошлыйПриходГ(m, DB.expenses), ц=gpr(m), естьЦ=isFinite(ц) && ц>0;
   openSheet('Приход · '+esc(основаНазвания(m)), `
     <div class="fld-row">
-      <label class="fld"><span>Пришло, г</span>
+      <label class="fld"><span>Пришло, г</span>
         <input id="rq" type="number" inputmode="decimal" value="${г==null?'':г}" oninput="rqИзменено(${естьЦ?ц:0})"></label>
-      <label class="fld"><span>Сумма, ₽</span>
+      <label class="fld"><span>Сумма, ₽</span>
         <input id="rs" type="number" inputmode="numeric" value="${естьЦ&&г?Math.round(г*ц):''}" oninput="rsИзменена()"></label>
     </div>
     <div class="fld-row" style="align-items:flex-end">
@@ -261,9 +261,9 @@ function поВесамSheet(id){
   const m=mById(id), было=+m.остаток_г||0;
   openSheet('По весам · '+esc(основаНазвания(m)), `
     <div class="fld-row">
-      <label class="fld"><span>Вес с тарой, г</span>
+      <label class="fld"><span>Вес с тарой, г</span>
         <input id="vb" type="number" inputmode="decimal" oninput="весИзменён(${было})"></label>
-      <label class="fld"><span>Пустая тара, г</span>
+      <label class="fld"><span>Пустая тара, г</span>
         <input id="vt" type="number" inputmode="decimal" value="${m.тара_г>0?m.тара_г:''}" oninput="весИзменён(${было})"></label>
     </div>
     <div class="sm muted" id="vr">Текущий остаток: ${fmtG(было)} г</div>`,
@@ -418,9 +418,9 @@ function incRowHtml(r, i){
       ${выборМатериала(r.материал_id, (amb||чуж)?r.кандидаты:null, `incSet(${i},'m',this.value)`)}</label>
     ${!m && !amb ? `<button class="btn sm soft" style="margin-bottom:8px" onclick="incНовый(${i})">Новый материал</button>` : ''}
     <div class="fld-row" style="gap:8px">
-      <label class="fld" style="margin-bottom:0"><span>Пришло, г</span>
+      <label class="fld" style="margin-bottom:0"><span>Пришло, г</span>
         <input type="number" inputmode="decimal" min="0" value="${v(r.граммы)}" onchange="incSet(${i},'г',this.value)"></label>
-      <label class="fld" style="margin-bottom:0"><span>Сумма, ₽</span>
+      <label class="fld" style="margin-bottom:0"><span>Сумма, ₽</span>
         <input type="number" inputmode="numeric" min="0" value="${v(r.сумма)}" onchange="incSet(${i},'с',this.value)"></label>
     </div>
     ${m && !(r.граммы<0) && !(r.сумма<0)?`<div class="xs muted" style="margin-top:7px">Остаток ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+(r.граммы||0))}</b> г · цена ${
@@ -544,7 +544,7 @@ function фасовкаSheet(){
   const ряды=_фас.строки.map((с,i)=>{
     const заг=с.тип!==тип ? `<div class="section-title"><span>${esc(TYPE[с.тип]||с.тип)}</span></div>` : ''; тип=с.тип;
     const имя=с.имя || с.серия || с.бренд || '—';
-    const под=[с.имя||!с.серия ? '' : с.бренд, с.мл ? с.мл+' мл' : '', с.ids.length>1 ? с.ids.length+' шт.' : '',
+    const под=[с.имя||!с.серия ? '' : с.бренд, с.мл ? с.мл+' мл' : '',
       с.г==null && с.макс ? `сейчас ${fmtG(с.мин)}–${fmtG(с.макс)} г` : ''].filter(Boolean).join(' · ');
     return `${заг}<div class="sp-r" style="margin-top:10px">
         <div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(имя)}</b>${под?`<div class="xs muted ell">${esc(под)}</div>`:''}</div>
@@ -686,11 +686,11 @@ function спГруппаHtml(g, строки, ст){
       <label class="fld" style="margin-bottom:0;min-width:0"><span>${ош.объём?крас(ош.объём):нетто>0?'Объём':крас('нет объёма')}</span>
         <div class="row" style="gap:6px;flex-wrap:nowrap">${чис('объём', g.объём, ' class="sp-v"')}
         <select class="sp-u" aria-label="Единица" onchange="спПоле('${g.id}','ед',this.value)">${['мл','г'].map(u=>`<option ${g.ед===u?'selected':''}>${u}</option>`).join('')}</select></div></label>
-      <label class="fld" style="margin-bottom:0;min-width:0"><span>${ош.цена?крас(ош.цена):g.цена>0?'Цена, ₽':крас('нет цены')}</span>
+      <label class="fld" style="margin-bottom:0;min-width:0"><span>${ош.цена?крас(ош.цена):g.цена>0?'Цена, ₽':крас('нет цены')}</span>
         ${чис('цена', g.цена)}</label>
     </div>
     <div class="fld-row sp-2" style="gap:8px;margin-top:8px">
-      <label class="fld" style="margin-bottom:0;min-width:0"><span>${ош.мин?крас(ош.мин):'Напомнить купить при остатке, г'}</span>
+      <label class="fld" style="margin-bottom:0;min-width:0"><span>${ош.мин?крас(ош.мин):'Напомнить купить при остатке, г'}</span>
         ${чис('мин', g.мин, ` placeholder="${минГруппы(g, DB.materials)}"`)}</label>
       <div class="xs muted sp-up">${нетто>0?'1 уп. = '+fmtG(нетто)+' г':''}</div>
     </div>`;
@@ -711,7 +711,7 @@ function спГруппаHtml(g, строки, ст){
     </div>
     ${брендСерия}
     ${поля}
-    ${строки.length ? `<div class="sp-cap"><span class="sp-n">${имя?'Название':'Номер'}</span><span class="sp-o">Пришло, г</span><span class="sp-x"></span></div>${строкиHtml}`
+    ${строки.length ? `<div class="sp-cap"><span class="sp-n">${имя?'Название':'Номер'}</span><span class="sp-o">Пришло, г</span><span class="sp-x"></span></div>${строкиHtml}`
       : `<div class="xs" style="color:var(--red);padding:8px 0 4px">нет оттенков</div>`}
   </div>`;
 }
@@ -920,12 +920,12 @@ function editMaterial(id, з){
     <div id="f_code">${картКод(тип)}</div>
     <div class="mname" id="f_nameBox"></div>
     <div class="fld-row">
-      <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="decimal" value="${m?m.остаток_г:''}"></label>
+      <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="decimal" value="${m?m.остаток_г:''}"></label>
       <label class="fld"><span>Цена, ₽ за г</span><input id="f_price" type="number" inputmode="decimal" step="0.01" value="${цТекст}" placeholder="8.9"></label>
     </div>
 
     <div class="fld-row">
-      <label class="fld"><span>Напомнить купить при остатке, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
+      <label class="fld"><span>Напомнить купить при остатке, г</span><input id="f_min" type="number" inputmode="numeric" value="${m?m.мин_остаток_г:30}" placeholder="30"></label>
       <div></div>
     </div>`,
     // новый материал — можно сразу весь склад списком; из прихода списком — назад к нему

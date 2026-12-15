@@ -55,7 +55,7 @@ function editExpense(id){
     <label class="fld"><span>Категория</span>
       <select id="ex_cat">${EXP_MANUAL_CATS.map(k=>`<option value="${k}" ${e.категория===k?'selected':''}>${EXP_CATS[k]}</option>`).join('')}</select></label>
     <div class="fld-row">
-      <label class="fld"><span>Сумма, ₽</span><input id="ex_sum" type="number" inputmode="numeric" value="${e.сумма||''}" placeholder="500"></label>
+      <label class="fld"><span>Сумма, ₽</span><input id="ex_sum" type="number" inputmode="numeric" value="${e.сумма||''}" placeholder="500"></label>
       <label class="fld"><span>Дата</span><input id="ex_date" type="date" value="${e.дата||todayISO()}"></label>
     </div>
     <label class="fld"><span>Заметка</span><input id="ex_note" value="${esc(e.заметка||'')}" placeholder="Чай, такси, вата…"></label>`,
@@ -205,7 +205,7 @@ function editEquip(id){
     <label class="fld"><span>Название</span><input id="eq_name" value="${esc(e.название||'')}" placeholder="Фен Dyson"></label>
     <div class="fld-row">
       <label class="fld"><span>Кол-во</span><input id="eq_qty" type="number" inputmode="numeric" value="${e.кол_во||1}"></label>
-      <label class="fld"><span>Цена за шт, ₽</span><input id="eq_price" type="number" inputmode="numeric" value="${e.цена||''}" placeholder="30000"></label>
+      <label class="fld"><span>Цена за шт, ₽</span><input id="eq_price" type="number" inputmode="numeric" value="${e.цена||''}" placeholder="30000"></label>
       <label class="fld"><span>Дата</span><input id="eq_date" type="date" value="${e.дата||todayISO()}"></label>
     </div>`,
     [ id?`<button class="btn danger wauto" onclick="delEquip('${id}')">🗑</button>`:`<button class="btn ghost" onclick="equipSheet()">Назад</button>`,

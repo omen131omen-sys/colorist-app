@@ -27,3 +27,9 @@ connectSync=function(){ toast('В демо сервер не подключае�
 /* Файлы: копия выдуманной базы никому не нужна — вместо скачивания объясняем, как это в рабочей версии. */
 downloadBackup=function(){ toast('В демо копия не сохраняется. В рабочей версии — файлом или в Telegram'); };
 shareBackup=downloadBackup;
+/* «Восстановить из копии» в демо: выбор файла не открываем — склад и так заполнен; кнопка в settings.js с inline-onclick,
+   поэтому перехватываем нажатие раньше неё */
+document.addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b || !/Восстановить из копии/.test(b.textContent)) return;
+  e.stopPropagation(); e.preventDefault(); closeSheet(); toast('В демо копия не восстанавливается — склад уже заполнен');
+}, true);

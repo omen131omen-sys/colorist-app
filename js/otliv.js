@@ -182,9 +182,10 @@ const Отлив = (()=>{
     const box=document.getElementById('shelf'), rail=document.getElementById('rail'); if(!box) return;
     const q=_stockQuery.trim().toLowerCase();
     // пустой склад ведёт к делу, как в розовом: «Приход» — один вход и для первого заполнения
-    if(!DB.materials.length){ const ждём=учётЖдётСервера(); box.innerHTML=`<div class="o-empty up">Склад пуст${ждём?`<p class="cap">${ждём}</p>`:''}<div class="acts">
+    if(!DB.materials.length){ const ждём=учётЖдётСервера(), черн=typeof черновикСписка==='function' ? черновикСписка() : '';
+      box.innerHTML=`${черн?`<button type="button" class="up o-draft" onclick="складСпискомSheet()"><b>Приход: черновик</b><span class="cap">${черн}</span></button>`:''}<div class="o-empty up">Склад пуст${ждём?`<p class="cap">${ждём}</p>`:''}<div class="acts">
       <button type="button" class="acc" onclick="складСпискомSheet()">Приход</button></div></div>`; rail.hidden=true; return; }
-    if(q){ const list=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q))); rail.hidden=true;
+    if(q){ const list=sortMats(DB.materials.filter(поСкладу(q))); rail.hidden=true;
       box.innerHTML=list.length ? `<p class="found">Найдено: ${list.length}</p><div class="grid">${list.map(карточка).join('')}</div>` : '<div class="o-empty up">Ничего не нашлось</div>'; return; }
     let h='', П=[];
     if(typeof черновикСписка==='function' && черновикСписка()) h+=`<button type="button" class="up o-draft" onclick="складСпискомSheet()"><b>Приход: черновик</b><span class="cap">${черновикСписка()}</span></button>`;

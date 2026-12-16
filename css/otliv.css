@@ -590,8 +590,10 @@ nav.tabbar{display:none!important}                         /* розовое м�
 .sheet .mname b{min-width:0;font-size:16px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .sheet .mname .muted{font-size:13.5px;color:var(--ink-2)}
 /* варианты бренда и серии под полем */
-.sheet label.fld>span.sug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
-.sheet label.fld>span.sug:empty{display:none}
+/* «Отлив» отключает app.css целиком: опора для всплывающих плашек нужна и здесь */
+.sheet label.fld,.sheet .sugwrap{position:relative}
+.sheet label.fld>span.sug,.sheet .sugwrap>.sug{display:flex;flex-wrap:wrap;gap:6px;position:absolute;left:0;right:0;top:100%;z-index:30;margin:6px 0 0;padding:8px;border-radius:14px;background-color:var(--card);background-image:var(--blast);box-shadow:var(--mid,var(--low))}
+.sheet label.fld>span.sug:empty,.sheet .sugwrap>.sug:empty{display:none}
 .sheet .bchips.sug button{padding:7px 12px;font-size:13.5px}
 .sheet .fld-row.sug-row{align-items:flex-start}
 /* сверка склада */

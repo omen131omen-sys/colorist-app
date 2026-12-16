@@ -363,6 +363,10 @@ label.fld{position:relative}
 label.fld > span.sug{display:flex; flex-wrap:wrap; gap:6px; position:absolute; left:0; right:0; top:100%; z-index:30; margin:4px 0 0; padding:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow)}
 label.fld > span.sug:empty{display:none}
 .bchips.sug button{padding:6px 11px; font-size:13px}
+/* плашки под текстовым полем (список прихода, формула) — тоже всплывают, форму не растягивают */
+.sugwrap{position:relative}
+.sugwrap > .sug{display:flex; flex-wrap:wrap; gap:6px; position:absolute; left:0; right:0; top:100%; z-index:30; margin:4px 0 0; padding:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow)}
+.sugwrap > .sug:empty{display:none}
 .fld-row.sug-row{align-items:flex-start}
 /* Сверка склада: строка — номер (процент, название), остаток, цена за грамм; блок с вопросом — янтарный */
 .sv-o{flex:none; width:58px; text-align:right; font-size:13px; font-variant-numeric:tabular-nums}

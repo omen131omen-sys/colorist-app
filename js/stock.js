@@ -80,10 +80,16 @@ function sortMats(list){
     return a.название.localeCompare(b.название,'ru');
   });
 }
+/* Поиск по складу: «кюне» находит Keune — слова запроса раскрываются как в разборе (справочник), ищется и так, и так */
+function поСкладу(q){
+  const з=q.trim().toLowerCase(); if(!з) return ()=>true;
+  const лат=_латиницей(з.split(/\s+/)).join(' ').toLowerCase();
+  return m=>{ const h=(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase(); return h.includes(з) || (лат!==з && h.includes(лат)); };
+}
 function renderStockBody(){
   const q=_stockQuery.trim().toLowerCase();
   if(q){
-    const mm=sortMats(DB.materials.filter(m=>(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase().includes(q)));
+    const mm=sortMats(DB.materials.filter(поСкладу(q)));
     if(!mm.length) return `<div class="empty"><div class="em">🔍</div><div class="sm">Ничего не найдено по «${esc(_stockQuery)}»</div></div>`;
     return `<div class="sm muted" style="margin:2px 2px 8px">Найдено: ${mm.length}</div><div class="mgrid">${mm.map(matCardHtml).join('')}</div>`;
   }
@@ -96,7 +102,7 @@ function renderStockBody(){
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
   if(DB.materials.length) h += `<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><button class="btn sm ghost wauto" onclick="фасовкаSheet()">Фасовка</button></div>`;
   // недоделанный список не должен теряться: после «Создать» кнопки «Завести списком» на экране уже нет
-  if(DB.materials.length && черновикСписка()) h += `<div class="card tap" onclick="складСпискомSheet()"><div class="row between">
+  if(черновикСписка()) h += `<div class="card tap" onclick="складСпискомSheet()"><div class="row between">
     <div class="grow"><div class="title">Приход: черновик</div><div class="sm muted">${черновикСписка()}</div></div><span class="muted">›</span></div></div>`;
   ГРУППЫ_СКЛАДА.forEach(g=>{
     const items = sortMats(DB.materials.filter(m=>m.тип===g.k));
@@ -544,7 +550,10 @@ function фасовкаSheet(){
   const ряды=_фас.строки.map((с,i)=>{
     const заг=с.тип!==тип ? `<div class="section-title"><span>${esc(TYPE[с.тип]||с.тип)}</span></div>` : ''; тип=с.тип;
     const имя=с.имя || с.серия || с.бренд || '—';
+    // без серии (пигменты, оксиды) по бренду и объёму не понять, что внутри — перечисляем
+    const внутри=!с.имя && !с.серия ? с.ids.map(mById).filter(Boolean).map(m=>m.тип==='оксид' ? (процентМатериала(m)!=null ? процентМатериала(m)+'%' : имяМатериала(m)) : (имяМатериала(m)||m.номер||'')).filter(Boolean) : [];
     const под=[с.имя||!с.серия ? '' : с.бренд, с.мл ? с.мл+' мл' : '',
+      внутри.length ? (внутри.length>4 ? внутри.slice(0,4).join(', ')+' и ещё '+(внутри.length-4) : внутри.join(', ')) : '',
       с.г==null && с.макс ? `сейчас ${fmtG(с.мин)}–${fmtG(с.макс)} г` : ''].filter(Boolean).join(' · ');
     return `${заг}<div class="sp-r" style="margin-top:10px">
         <div class="grow" style="min-width:0"><b class="ell" style="display:block">${esc(имя)}</b>${под?`<div class="xs muted ell">${esc(под)}</div>`:''}</div>
@@ -580,13 +589,14 @@ function фасовкаСохранить(){
 let _список=null;
 /* Что осталось в черновике «Завести списком» — подпись для карточки на Складе, '' — черновика нет. */
 function черновикСписка(){
+  if(!_список) _список=спЧерновикСУстройства();   // после перезапуска черновик лежит на устройстве
   const сп=_список; if(!сп) return '';
   const n=(сп.строки||[]).length, g=(сп.группы||[]).filter(x=>!x.изСклада).length;
   if(!n && !g) return '';
-  return n ? `${n} ${plural(n,'строка','строки','строк')} ждут` : `${g} ${plural(g,'серия','серии','серий')} без номеров`;
+  return n ? `${n} ${plural(n,'строка ждёт','строки ждут','строк ждут')}` : `${g} ${plural(g,'серия','серии','серий')} без номеров`;
 }
 function складСпискомSheet(){
-  if(!_список) _список={text:'', группы:[], строки:[], бренды:[], n:0};
+  if(!_список) _список=спЧерновикСУстройства() || {text:'', группы:[], строки:[], бренды:[], n:0};
   if(!_список.дата) _список.дата=todayISO();
   if(_список.вРасход==null) _список.вРасход=true;
   drawСписок();
@@ -633,13 +643,13 @@ function спРазобрать(){
   const t=(el?el.value:_список.text||'').trim();
   if(!t) return toast('Вставьте список');
   _список=разборСклада(t, DB.materials);
-  if(!_список.строки.length) return drawСписок(), toast('Не удалось разобрать список');
+  if(!_список.строки.length) return drawСписок(), toast(_список.группы.length ? 'Под шапкой нет номеров' : 'Не удалось разобрать список');
   drawСписок();
   // «не разобрано» (заголовок, пометки) уточнять нечего — считаем только строки, которые ждут правки
   const ст=сверкаСклада(_список, DB.materials), нет=ст.filter(s=>!['готово','есть','повтор','мусор'].includes(s)).length;
   toast(нет ? `Разобрано, уточните ${нет} ${plural(нет,'строку','строки','строк')}` : 'Список разобран ✓');
 }
-function спОчистить(){ _список=null; складСпискомSheet(); }
+function спОчистить(){ _список=null; try{ localStorage.removeItem(ЧЕРНОВИК_KEY); }catch(e){} складСпискомSheet(); }
 const спГр=id=>_список.группы.find(g=>g.id===id);
 /* Правка полей серии и строк — в parser.js (правкаГруппы, правкаСтроки). Окно не перерисовывается
    целиком (спОбновить): поле, в которое перешли после правки, остаётся под пальцем. */
@@ -720,7 +730,8 @@ function спГруппаHtml(g, строки, ст){
 function спСтатусСтроки(g, r, i, s){
   const ряд=t=>`<div class="sp-st">${t}</div>`;
   // имя — как будет у карточки: без серии бренд уже в начале («Keune 5.1»), второй раз не дописываем
-  if(s.с==='готово') return ряд(`<span class="muted">новый · ${esc(названиеСклада(g, r))}${g.бренд!=='—' && !g.толькоБренд?' · '+esc(g.бренд):''}</span>`);
+  if(s.с==='готово'){ const н=названиеСклада(g, r), сБрендом=g.бренд!=='—' && !g.толькоБренд && !н.toLowerCase().includes(g.бренд.toLowerCase());
+    return ряд(`<span class="muted">новый · ${esc(н)}${сБрендом?' · '+esc(g.бренд):''}</span>`); }
   if(s.с==='есть' && s.id){
     const m=mById(s.id); if(!m) return '';
     const п=приходСтроки(_список, r, m), было=gpr(m), цГ=x=>(Math.round(x*100)/100).toLocaleString('ru-RU');
@@ -784,7 +795,7 @@ function спИтог(ст, сумма){
   const N=n('готово'), M=n('есть'), P=n('повтор'), R=n('мусор'), V=n('вопрос'), K=ст.length-N-M-P-R-V;
   return [N?`${N} ${plural(N,'новый','новых','новых')}`:'', M?`${M} ${plural(M,'приход','прихода','приходов')}`:'',
     P?`${P} ${plural(P,'повтор','повтора','повторов')}`:'', V?`<span style="color:var(--amber)">${V} ${plural(V,'вопрос','вопроса','вопросов')}</span>`:'',
-    K?`<span style="color:var(--red)">${K} не готово</span>`:'', R?`${R} не разобрано`:'', сумма>0?`${money(сумма)} в расход`:'']
+    K?`<span style="color:var(--red)">${K} ${plural(K,'не готова','не готовы','не готовы')}</span>`:'', R?`${R} не разобрано`:'', сумма>0?`${money(сумма)} в расход`:'']
     .filter(Boolean).join(' · ');
 }
 /* Сверка — блоки в порядке текста: серия — с первой своей строки, строки без серии и мусор — на своих местах. */
@@ -811,7 +822,7 @@ function спСверка(сп){
       ${блоки.map(b=>b.h).join('')}
       <div class="fld-row" style="align-items:flex-end;margin-top:4px">
         <label class="fld" style="flex:1"><span>Дата покупки</span><input type="date" value="${сп.дата||todayISO()}" onchange="_список.дата=this.value"></label>
-        <label class="chk" style="flex:1;margin-bottom:12px"><input type="checkbox" ${сп.вРасход===false?'':'checked'} onchange="_список.вРасход=this.checked"><span>В расход</span></label>
+        <label class="chk" style="flex:1;margin-bottom:12px"><input type="checkbox" ${сп.вРасход===false?'':'checked'} onchange="_список.вРасход=this.checked;спОбновить()"><span>В расход</span></label>
       </div>
       <div class="card"><div class="xs muted">Будет записано</div><div style="font-weight:700;margin-top:2px">${спИтог(с, сп.вРасход===false?0:сумма)}</div></div>`};
 }
@@ -821,9 +832,9 @@ function drawСписок(){
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">СПИСОК ПОКУПОК</div>
       <div class="xs muted" style="margin-bottom:6px">Строка: бренд, серия, объём, цена. Под ней номера через запятую</div>
-      <textarea id="sp_text" rows="6" style="resize:vertical" onchange="_список.text=this.value"
+      <div class="sugwrap"><textarea id="sp_text" rows="6" style="resize:vertical" onchange="_список.text=this.value;спСохранитьЧерновик()"
         oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)"
-        placeholder="${esc(ОБРАЗЕЦ_СКЛАДА).replace(/\n/g,'&#10;')}">${esc(сп.text||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div>
+        placeholder="${esc(ОБРАЗЕЦ_СКЛАДА).replace(/\n/g,'&#10;')}">${esc(сп.text||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div></div>
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="btn sm" style="flex:1;width:auto" onclick="спРазобрать()">🔎 Разобрать</button>
         ${сп.строки.length||сп.группы.length?`<button class="btn sm ghost" style="flex:none" onclick="спОчистить()">Очистить</button>`:''}
@@ -831,9 +842,23 @@ function drawСписок(){
     </div>
     ${св.n?`<div id="sp_sv">${св.html}</div>`:''}
   `, св.n
-    ? [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
+    ? [`<button class="btn ghost" onclick="спЗакрыть()">Отмена</button>`,
        `<button class="btn" id="sp_go" onclick="спЗаписать()"${св.N && !св.вопросов?'':' disabled'}>Записать</button>`]
-    : [`<button class="btn ghost" onclick="closeSheet()">Закрыть</button>`]);
+    : [`<button class="btn ghost" onclick="спЗакрыть()">Закрыть</button>`]);
+  спСохранитьЧерновик();
+}
+/* Закрыть окно: черновик остаётся, плашка «Приход: черновик» на Складе — сразу, а не после перехода по вкладкам */
+function спЗакрыть(){ closeSheet(); if(typeof TAB!=='undefined' && TAB==='stock') go('stock'); }
+/* Черновик живёт на устройстве: телефон выгружает приложение, и недописанный список терялся. Не в базе —
+   база ездит на сервер, черновик одного телефона другим не нужен. */
+const ЧЕРНОВИК_KEY='colorist_prihod_draft';
+function спСохранитьЧерновик(){
+  try{ if(_список && ((_список.text||'').trim() || _список.строки.length)) localStorage.setItem(ЧЕРНОВИК_KEY, JSON.stringify(_список));
+       else localStorage.removeItem(ЧЕРНОВИК_KEY); }catch(e){}
+}
+function спЧерновикСУстройства(){
+  try{ const t=localStorage.getItem(ЧЕРНОВИК_KEY); if(!t) return null; const сп=JSON.parse(t);
+       return сп && Array.isArray(сп.строки) && Array.isArray(сп.группы) ? сп : null; }catch(e){ return null; }
 }
 /* После правки поля: статусы, названия, граммы и итог — на месте, поля не пересоздаются. */
 function спОбновить(){
@@ -841,6 +866,7 @@ function спОбновить(){
   if(!box || !go || !св.n) return наМесте(drawСписок);
   обновитьНаМесте(box, св.html);
   go.disabled=!св.N || !!св.вопросов;
+  спСохранитьЧерновик();
 }
 /* «Записать»: новые — карточками (остаток = пришедшие граммы), найденные — приходом как из карточки
    (провестиПриход: граммы, цена грамма по покупке, трата). Новая карточка — тоже покупка: трата на её граммы
@@ -871,7 +897,7 @@ function спЗаписать(){
       сумма:п.сумма, дата, цена_до:null, цена_после:typeof m.цена_г==='number'?m.цена_г:null, цена_за:'г'});
     итогГ+=п.граммы; итогС+=п.сумма;
   });
-  _список=черн;
+  _список=черн; спСохранитьЧерновик();
   const ждут=черн ? черн.строки.length : 0;
   _stockQuery='';
   save(); closeSheet(); go('stock');
@@ -989,6 +1015,12 @@ function картНазвание(){
 /* Граммы упаковки нового материала — только для полей сборки 35 (цена упаковки, «уп.» в заказе, полоска остатка).
    Краске — объём тюбика серии или бренда из справочника × плотность; иначе — остаток при заведении; нет и его — 100. */
 function неттоНового(м, остаток){
+  // своя серия на складе (в том числе поправленная «Фасовкой») — граммы как у неё, справочник потом
+  if(м.тип==='краска' || м.тип==='оксид'){
+    const б=_нрм(_безТире(м.бренд)), с=_нрм(м.серия||'');
+    const свои=DB.materials.filter(x=>x.тип===м.тип && _нрм(_безТире(x.бренд))===б && _нрм(x.серия||'')===с && +x.нетто_г>0);
+    if(свои.length) return +свои[свои.length-1].нетто_г;
+  }
   const спр=м.тип==='краска' ? брендСправочника(м.бренд) : null;
   const сер=спр && (спр.серии||[]).find(x=>x.серия.toLowerCase()===String(м.серия||'').toLowerCase());
   const мл=(сер && сер.объём) || (спр && спр.объём);
@@ -1089,7 +1121,9 @@ function вариантыПодсказки(поле, текст, бренд, ma
   // без букв: свои; у серии при названном бренде и пустом складе — серии этого бренда из справочника
   if(!t) выбор=(поле!=='бренд' && _нрм(_безТире(бренд))) ? [...свои, ...общие] : свои;   // серия: свои, затем серии бренда из справочника
   else {
-    const прямо=все.filter(x=>x.написания.some(ф=>_сНачалаСлова(ф, t)));
+    let прямо=все.filter(x=>x.написания.some(ф=>_сНачалаСлова(ф, t)));
+    // с начала слова ничего («кена»): похожее написание в одну правку, как у разбора («похоже на Keune»)
+    if(!прямо.length && t.length>=4) прямо=все.filter(x=>x.написания.some(ф=>{ const ф2=_нрм(ф); return ф2.length>=4 && _правок(t, ф2)===1; }));
     // кириллица → латиница: «мажир» нашло Majirel по «мажирель» — к ней и серии, что с неё начинаются
     const лат=/[а-я]/.test(t) ? прямо.map(x=>_нрм(x.знач)).filter(z=>/^[a-z0-9]/.test(z)) : [];
     выбор=все.filter(x=>прямо.includes(x) || лат.some(z=>_нрм(x.знач).startsWith(z+' ')));

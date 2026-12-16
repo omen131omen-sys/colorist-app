@@ -109,3 +109,53 @@ test('граммы упаковки — свои: краска мл = г без 
   // другой объём той же серии — граммы по написанному
   assert.deepEqual(статусы(a, 'Helen Seward Lumia 60 мл 600\n8.3').map(x => [x[0], x[3], x[4]]), [['Lumia 8.3', 60, 600]]);
 });
+
+/* правки по отчёту задания 30 */
+test('формула «7.1 1» и «bbc18 1»: граммы вырезаются целым словом, материал находится', () => {
+  const a = склад();
+  const f = t => a.run(`parseFormulaText(__arg, DB.materials, []).map(l => [l.материал_id, l.граммы])`, t);
+  assert.deepEqual(f('7.1 1'), [['l71', 1]]);
+  assert.deepEqual(f('7.1 2'), [['l71', 2]]);
+});
+
+test('«BB6.2» под шапкой — серия BB и номер 6.2, не «BB6» с 2 граммами; «56 г 80» — 80 ₽ за 56 г', () => {
+  const a = loadApp(emptyDB());
+  const r = a.run(`(() => { const сп = разборСклада(__arg, DB.materials); return сп.строки.map(x => [сп.группы.find(g => g.id === x.группа).серия, x.номер, x.остаток_г]); })()`,
+    'Helen Seward Lumia 100 мл 900\nBB6.2');
+  assert.deepEqual(r, [['BB', '6.2', null]]);
+  assert.deepEqual(статусы(склад(), 'Lumia 6.2 56 г 80').map(x => [x[0], x[3], x[4]]), [['Lumia 6.2', 56, 80]]);
+});
+
+test('серия справочника длиннее своей: «Эстель Принцесс» при «Princess» на складе — приход к ней, не дубль', () => {
+  const a = loadApp(emptyDB({ materials: [
+    { ...mat('pr66', 'Estel', 'Princess 0.66 · Estel', 'краска', 60, 450, 20), объём_мл: 60, серия: 'Princess', номер: '0.66', цена_г: 7.5 }] }));
+  assert.deepEqual(статусы(a, 'Эстель Принцесс 60 мл 450\n0.66, 7.1').map(x => [x[0], x[1]]), [['Princess 0.66', 'есть'], ['Princess 7.1', 'готово']]);
+});
+
+test('буквенный код в одну букву от склада (BBS18 при BBC18) — вопрос; соседний номер (7N при 9N) — новый', () => {
+  const a = loadApp(emptyDB({ materials: [
+    { ...mat('bbc18', 'Estel', 'Blondbar BBC18 · Estel', 'краска', 60, 500, 30), объём_мл: 60, серия: 'Blondbar', номер: 'BBC18', цена_г: 8.3 },
+    { ...mat('s7n', 'Matrix', 'SoColor 7N · Matrix', 'краска', 90, 700, 30), объём_мл: 90, серия: 'SoColor', номер: '7N', цена_г: 7.8 }] }));
+  assert.deepEqual(статусы(a, 'Estel Blondbar 60 мл 500\nBBS18\nMatrix SoColor 90 мл 700\n9N').map(x => [x[0], x[1], x[2]]),
+    [['Blondbar BBS18', 'вопрос', 'bbc18'], ['SoColor 9N', 'готово', '']]);
+});
+
+test('неизвестное слово стало брендом в сверке — серии нет, имя без повтора («Zzzz 5.1», не «Zzzz 5.1 · Zzzz»)', () => {
+  const a = loadApp(emptyDB());
+  const r = a.run(`(() => { const сп = разборСклада('Zzzz 60 мл 790\\n5.1', DB.materials); правкаГруппы(сп, сп.группы[0].id, 'бренд', 'Zzzz', DB.materials);
+    const {материалы} = материалыИзСписка(сп, DB.materials); return [материалы[0].название, материалы[0].серия, материалы[0].бренд]; })()`);
+  assert.deepEqual(r, ['Zzzz 5.1', '', 'Zzzz']);
+});
+
+test('карточка нового материала берёт граммы упаковки у своей серии на складе, а не из справочника', () => {
+  const a = склад();
+  a.run(`DB.materials.filter(m => m.серия === 'De Luxe').forEach(m => задатьФасовку(m, 53))`);
+  assert.equal(a.run(`неттоНового({тип:'краска', бренд:'Estel', серия:'De Luxe'}, 0)`), 53);
+  assert.equal(a.run(`неттоНового({тип:'краска', бренд:'Keune', серия:'Tinta Color'}, 0)`), 60);   // своих нет — справочник
+});
+
+test('поиск по складу понимает кириллицу: «хелен» находит Helen Seward', () => {
+  const a = склад();
+  assert.equal(a.run(`DB.materials.filter(поСкладу('хелен')).length`), 1);
+  assert.equal(a.run(`DB.materials.filter(поСкладу('lumia')).length`), 1);
+});

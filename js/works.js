@@ -319,7 +319,7 @@ function drawNewWork(){
 
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ФОРМУЛА</div>
-      <textarea id="nw_formula" oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div>
+      <div class="sugwrap"><textarea id="nw_formula" oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div></div>
       <button class="btn sm" style="margin-top:8px" onclick="parseFormula()">🔎 Разобрать формулу</button>
     </div>
 
@@ -420,6 +420,12 @@ function saveWork(){
     const ош=document.querySelector('#sheetBody .fld-st');
     if(ош && ош.scrollIntoView) ош.scrollIntoView({block:'center'});
     return;
+  }
+  // материал без цены в формуле: строка войдёт в себестоимость нулём — молча так было, теперь спрашиваем один раз
+  const безЦены=_nw.lines.filter(l=>l.материал_id && l.граммы>0).map(l=>mById(l.материал_id)).filter(m=>m && !(gpr(m)>0));
+  if(безЦены.length && !_nw._безЦеныОк){
+    const имена=безЦены.slice(0,3).map(m=>m.название).join(', ')+(безЦены.length>3 ? ' и ещё '+(безЦены.length-3) : '');
+    return confirmDo(`Без цены: ${имена}. Себестоимость работы выйдет меньше настоящей. Провести так?`, ()=>{ _nw._безЦеныОк=true; saveWork(); }, 'Провести', true);
   }
   // Цены шагов и снимок норм — с учётом исходной работы (см. составРаботы): собираем, пока она в базе.
   const {шаги, нормы}=nwСостав();

@@ -1023,7 +1023,7 @@ function срокХватит(дн){
 /* Фраза для карточки: «хватит на 3 недели», «хватит больше чем на год». */
 function подписьХватит(дн){
   if(дн==null) return '';
-  if(дн<=0) return 'закончился';
+  if(дн<=0) return 'закончилась';
   if(дн>=365) return 'хватит больше чем на год';
   return 'хватит на '+срокХватит(дн);
 }
@@ -2711,7 +2711,7 @@ function renderStockBody(){
   let h = '';
   // Компактные уведомления в один ряд.
   const alerts=[];
-  if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} на исходе`, 'открыть список', "открытьЗаказ()"));
+  if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} мало`, 'открыть список', "открытьЗаказ()"));
   // Резервное копирование живёт в Настройках — на Складе не мозолит.
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
   if(DB.materials.length) h += `<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><button class="btn sm ghost wauto" onclick="фасовкаSheet()">Фасовка</button></div>`;
@@ -3655,6 +3655,9 @@ function saveMaterialW(id){
   // цена, остаток, порог — не меньше нуля: «−5 г» сохранялось
   if(!числаВПорядке([['f_price'],['f_rest'],['f_min']])) return;
   const g=x=>document.getElementById(x).value;
+  // без цены не сохраняем (решение 16.12): пустая цена считалась бы нулём в себестоимости каждой работы.
+  // Бартер и пробники — тоже с ценой, какую это стоит в магазине, просто без «В расход»
+  if(!(+g('f_price')>0)){ const el=document.getElementById('f_price'); статусПоля(el, 'введите цену за грамм'); if(el.scrollIntoView) el.scrollIntoView({block:'center'}); return; }
   const obj={...м, остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||30};
   obj.название=названиеМатериала(obj, имя);
   const m = id ? mById(id) : {id:uid('m'), объём_мл:0, тара_г:0, нетто_г:неттоНового(м, obj.остаток_г), цена_упаковки:0};
@@ -3973,9 +3976,9 @@ function orderSheet(){
     const сумма=выбраны.reduce((s,x)=>s+_зак.кол[x.m.id]*(x.m.цена_упаковки||0),0);
     const строки=g.позиции.map(x=>{
       const m=x.m, on=!!_зак.выбор[m.id], дн=хватитДней(m, DB.works, todayISO());
-      const под = m.остаток_г<=0 ? 'закончился'
+      const под = m.остаток_г<=0 ? 'закончилась'
         : x.мало ? `осталось ${fmtG(m.остаток_г)} г · мало`
-        : `${fmtG(m.остаток_г)} г · ${дн?подписьХватит(дн):'на исходе'}`;
+        : `${fmtG(m.остаток_г)} г · ${дн?подписьХватит(дн):'заканчивается'}`;
       return `<div class="orow${on?'':' off'}">
         <button class="box${on?' on':''}" onclick="_зак.выбор['${m.id}']=!_зак.выбор['${m.id}'];перерисоватьЗаказ()" aria-label="${on?'Убрать из заказа':'Добавить в заказ'}"></button>
         <div class="nm"><div>${esc(позицияЗаказа(m))}</div><div style="color:${x.мало?'var(--red)':'var(--amber)'}">${esc(под)}</div></div>
@@ -5894,7 +5897,7 @@ const Отлив = (()=>{
   }
   function статус(m){
     const уп=m.остаток_г/(m.нетто_г||1), дн=хватитДней(m,DB.works,todayISO());
-    return нет(m)?'закончилась':мало(m)?'мало, заказать':исход(m)?'на исходе':уп>=1.05?`${NF.format(уп)} ${Number.isInteger(+NF.format(уп).replace(',','.'))?plural(+NF.format(уп),'упаковка','упаковки','упаковок'):'упаковки'}`:дн&&дн<365?'хватит на '+срокХватит(дн):'';
+    return нет(m)?'закончилась':мало(m)?'мало':исход(m)?'заканчивается':уп>=1.05?`${NF.format(уп)} ${Number.isInteger(+NF.format(уп).replace(',','.'))?plural(+NF.format(уп),'упаковка','упаковки','упаковок'):'упаковки'}`:дн&&дн<365?'хватит на '+срокХватит(дн):'';
   }
   const доля=m=>Math.max(0,Math.min(1,m.остаток_г/(m.нетто_г||1)));
   /* на полке — сначала серии, которых на складе больше (у Вари Lumia, потом BB): раньше это были две зашитые

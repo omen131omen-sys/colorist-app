@@ -97,7 +97,7 @@ function renderStockBody(){
   let h = '';
   // Компактные уведомления в один ряд.
   const alerts=[];
-  if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} на исходе`, 'открыть список', "открытьЗаказ()"));
+  if(low>0) alerts.push(alertChip('r', ICN_ALERT, `${low} мало`, 'открыть список', "открытьЗаказ()"));
   // Резервное копирование живёт в Настройках — на Складе не мозолит.
   if(alerts.length) h += `<div class="alerts">${alerts.join('')}</div>`;
   if(DB.materials.length) h += `<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><button class="btn sm ghost wauto" onclick="фасовкаSheet()">Фасовка</button></div>`;
@@ -1041,6 +1041,9 @@ function saveMaterialW(id){
   // цена, остаток, порог — не меньше нуля: «−5 г» сохранялось
   if(!числаВПорядке([['f_price'],['f_rest'],['f_min']])) return;
   const g=x=>document.getElementById(x).value;
+  // без цены не сохраняем (решение 16.12): пустая цена считалась бы нулём в себестоимости каждой работы.
+  // Бартер и пробники — тоже с ценой, какую это стоит в магазине, просто без «В расход»
+  if(!(+g('f_price')>0)){ const el=document.getElementById('f_price'); статусПоля(el, 'введите цену за грамм'); if(el.scrollIntoView) el.scrollIntoView({block:'center'}); return; }
   const obj={...м, остаток_г:+g('f_rest')||0, мин_остаток_г:+g('f_min')||30};
   obj.название=названиеМатериала(obj, имя);
   const m = id ? mById(id) : {id:uid('m'), объём_мл:0, тара_г:0, нетто_г:неттоНового(м, obj.остаток_г), цена_упаковки:0};

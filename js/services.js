@@ -133,7 +133,7 @@ function drawSeНормы(){
       <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="setSeНорма('${esc(n.id)}',0)" aria-label="Убрать строку">✕</span>
     </div>${x.кол<0?'<div class="fld-st" style="margin-top:0">не может быть меньше нуля</div>':''}`).join('')
     : '<div class="sm muted" style="padding:6px 0">Обычно ничего не уходит</div>')
-    + `<button class="btn soft sm" style="margin:8px 0 6px" onclick="выборНорм(_se.нормы, drawService)">＋ ещё</button>`
+    + `<button class="btn soft sm" style="margin:8px 0 6px" onclick="выборНорм(_se.нормы, drawService, 'услуга')">＋ ещё</button>`
     + (общие.length?`<div class="divider"></div>
       <label class="chk" style="margin-bottom:6px">
         <input type="checkbox" ${_se.безОбщих?'':'checked'} onchange="_se.безОбщих=!this.checked;drawSeНормы()">

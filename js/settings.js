@@ -152,7 +152,7 @@ function editНорма(id){
   openSheet(id?'Изменить строку':'Новая строка', `
     <label class="fld"><span>Название</span><input id="nr_name" value="${esc(_нр.название)}" placeholder="Шампунь Classic"
       oninput="_нр.название=this.value;статусПоля(this,'')"></label>
-    <label class="fld"><span>Бренд <span class="xs muted">(не обяз.)</span></span><input id="nr_brand" value="${esc(_нр.бренд)}" placeholder="Sorbet Lab"
+    <label class="fld"><span>Бренд <span class="xs muted">(не обяз.)</span></span><input id="nr_brand" value="${esc(_нр.бренд)}" placeholder="Keune"
       oninput="_нр.бренд=this.value;нрПлашкиВвод('бренд')"></label>
     ${бренды.length?`<div class="bchips" id="nr_bchips" style="margin:-6px 0 14px">${плашки(бренды, _нр.бренд, 'бренд')}</div>`:''}
     <label class="fld"><span>Группа</span><input id="nr_group" value="${esc(_нр.группа)}" placeholder="Шампуни"

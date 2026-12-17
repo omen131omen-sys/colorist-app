@@ -69,7 +69,7 @@ function workSheet(id){
       ${ox?`<div class="kv"><span class="k">${esc(ox.название)}</span><span class="v">${s.факт_оксида} г</span></div>`:''}
     </div>`;
   }).join('');
-  // «Шампунь Classic · Sorbet Lab · 20 г» — бренд из снимка: строку могли удалить из справочника
+  // «Шампунь Classic · Keune · 20 г» — бренд из снимка: строку могли удалить из справочника
   const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(подписьСнимка(n))}${
     n.накидка?` <span class="xs">+${n.накидка}%</span>`:''}</span><span class="v">${money(нормаСумма(n))}</span></div>`).join('');
   openSheet(esc(w.услуга_назв), `

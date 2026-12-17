@@ -30,10 +30,9 @@ test('«＋ Работа» без услуг открывает новую ус�
   const a = app(emptyDB());
   a.run('newWork()');
   assert.deepEqual(a.run('__окна'), ['услуга']);
-  // сохранили услугу: поля формы — заглушкой getElementById
-  a.run(`(() => { const поля={se_name:'Тонирование', se_price:'3000', se_price2:'', se_time:'90', se_time2:'', se_note:''};
-    document.getElementById=id=>id in поля ? {value:поля[id], closest:()=>null} : null;
-    _seНормы=[]; saveService('', 's9'); })()`);
+  // сохранили услугу: набранное в форме живёт в _se (задание 31), поля DOM не читаются
+  a.run(`(() => { _se={id:'', newId:'s9', название:'Тонирование', иконка:'капля', цена:'3000', цена2:'', время:'90', время2:'',
+    заметка:'', нормы:[], безОбщих:false}; saveService(); })()`);
   assert.equal(a.run('__окна[__окна.length-1]'), 'работа');
   assert.equal(a.run('_nw.услуга_id'), 's9');
 });

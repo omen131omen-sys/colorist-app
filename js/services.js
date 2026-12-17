@@ -1,5 +1,5 @@
 /* ==================== ЦЕХ «УСЛУГИ» ====================
-   Прайс-лист: вилки цены и времени, иконка, типовой расход услуги, факт по журналу.
+   Прайс-лист: вилки цены и времени, иконка, нормы расхода услуги, факт по журналу.
    Подробно: docs/workshops/services.md */
 
 /* ==================== УСЛУГИ ==================== */
@@ -81,10 +81,9 @@ function svcSheet(id){
       const нн=снимокНорм(нормыУслуги(s));
       if(!нн.length) return '';
       const итог=нн.reduce((x,n)=>x+нормаСумма(n),0);
-      return `<div class="section-title"><span>Типовой расход</span><span class="muted mono">${money(итог)}</span></div>
-      <div class="card">${нн.map(n=>`<div class="kv"><span class="k">${esc(n.название)}${
-        n.ед==='раб'?'':' · '+fmtG(n.кол)+' '+ЕД[n.ед]}${n.накидка?` <span class="xs">+${n.накидка}%</span>`:''
-        }</span><span class="v">${money(нормаСумма(n))}</span></div>`).join('')}</div>`;
+      return `<div class="section-title"><span>Нормы расхода</span><span class="muted mono">${money(итог)}</span></div>
+      <div class="card">${нн.map(n=>`<div class="kv"><span class="k">${esc(подписьСнимка(n))}${
+        n.накидка?` <span class="xs">+${n.накидка}%</span>`:''}</span><span class="v">${money(нормаСумма(n))}</span></div>`).join('')}</div>`;
     })()}
     ${st?`<div class="section-title"><span>Факт по журналу</span></div>
     <div class="card">
@@ -103,95 +102,108 @@ function svcSheet(id){
 }
 function delService(id){ confirmDo('Удалить услугу?', ()=>{
   DB.services=DB.services.filter(s=>s.id!==id); save(); closeSheet(); go('services'); toast('Удалено'); }); }
-let _seIcon='капля', _seНормы=[], _seБезОбщих=false;
-function pickSeIcon(k){ _seIcon=k; document.querySelectorAll('#seIcons .icpick').forEach(b=>b.classList.toggle('on', b.dataset.k===k)); }
-/* Редактор типового расхода в услуге. Показываем сразу все нормы: 0 — значит не используется,
-   добавлять-удалять строки не надо. Общие («Мелочь») отдельно, их можно отключить целиком. */
-function seНормыКол(id){ const x=_seНормы.find(o=>o.id===id); return x?x.кол:0; }
+/* Форма услуги. Всё набранное — в _se, а не только в полях: из формы уходят в шторку выбора норм («＋ ещё»)
+   и возвращаются — форма рисуется заново (drawService) с теми же названием, ценами, временем, примечанием,
+   иконкой, нормами и галочкой общих. editService заводит _se из услуги, drawService только рисует. */
+let _se=null;
+function pickSeIcon(k){ _se.иконка=k; document.querySelectorAll('#seIcons .icpick').forEach(b=>b.classList.toggle('on', b.dataset.k===k)); }
+/* Нормы расхода услуги: только свои выбранные строки (кол > 0) — название, бренд · цена, граммы, сумма, ✕;
+   остальное — «＋ ещё», та же шторка выбора, что в работе. Общие («Мелочь») — отдельной галочкой. */
 function setSeНорма(id, v){
-  const кол=+v||0, i=_seНормы.findIndex(o=>o.id===id);
-  if(i>=0) _seНормы[i].кол=кол; else _seНормы.push({id, кол});
+  const кол=+v||0, i=_se.нормы.findIndex(o=>o.id===id);
+  // минус остаётся в строке со статусом — сохранить не даст; 0 или пусто — строки нет
+  if(кол!==0){ if(i>=0) _se.нормы[i].кол=кол; else _se.нормы.push({id, кол}); }
+  else if(i>=0) _se.нормы.splice(i,1);
   drawSeНормы();
 }
 function drawSeНормы(){
-  const box=document.getElementById('seНормы'); if(!box) return;
-  const свои=(DB.нормы||[]).filter(n=>!n.всем);
+  const box=document.getElementById('seНормы'); if(!box || !_se) return;
   const общие=(DB.нормы||[]).filter(n=>n.всем);
-  let итог=свои.reduce((s,n)=>s+нормаСумма({кол:seНормыКол(n.id), цена:n.цена, накидка:n.накидка}),0);
-  if(!_seБезОбщих) итог+=общие.reduce((s,n)=>s+нормаСумма({кол:1, цена:n.цена, накидка:n.накидка}),0);
-  box.innerHTML = (свои.length?svoiHtml(свои):'<div class="sm muted">Справочник норм пуст</div>')
+  const свои=_se.нормы.map(x=>({x, n:нById(x.id)})).filter(o=>o.n && !o.n.всем && o.x.кол!==0);
+  let итог=свои.reduce((s,{x,n})=>s+нормаСумма({кол:Math.max(0,x.кол), цена:n.цена, накидка:n.накидка}),0);
+  if(!_se.безОбщих) итог+=общие.reduce((s,n)=>s+нормаСумма({кол:1, цена:n.цена, накидка:n.накидка}),0);
+  box.innerHTML = (свои.length ? свои.map(({x,n})=>`<div class="row" style="gap:9px;padding:6px 0">
+      <div class="grow" style="min-width:0">
+        <div class="sm" style="font-weight:600;overflow-wrap:anywhere">${esc(n.название)}</div>
+        <div class="xs muted">${esc(подписьНормы(n))}${n.накидка?` · +${n.накидка}%`:''}</div>
+      </div>
+      ${n.ед==='раб'?'':`<label class="gram"><input type="number" inputmode="decimal" value="${x.кол}" aria-label="${ЕД[n.ед]}"
+        style="width:64px;padding:9px 4px${x.кол<0?';border-color:var(--red)':''}" onchange="setSeНорма('${esc(n.id)}',this.value)"><span>${ЕД[n.ед]}</span></label>`}
+      <span class="mono xs" style="flex:none;width:58px;text-align:right">${money(нормаСумма({кол:Math.max(0,x.кол),цена:n.цена,накидка:n.накидка}))}</span>
+      <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="setSeНорма('${esc(n.id)}',0)" aria-label="Убрать строку">✕</span>
+    </div>${x.кол<0?'<div class="fld-st" style="margin-top:0">не может быть меньше нуля</div>':''}`).join('')
+    : '<div class="sm muted" style="padding:6px 0">Обычно ничего не уходит</div>')
+    + `<button class="btn soft sm" style="margin:8px 0 6px" onclick="выборНорм(_se.нормы, drawService)">＋ ещё</button>`
     + (общие.length?`<div class="divider"></div>
       <label class="chk" style="margin-bottom:6px">
-        <input type="checkbox" ${_seБезОбщих?'':'checked'} onchange="_seБезОбщих=!this.checked;drawSeНормы()">
+        <input type="checkbox" ${_se.безОбщих?'':'checked'} onchange="_se.безОбщих=!this.checked;drawSeНормы()">
         <span>${общие.map(n=>esc(n.название)+' — '+money(нормаСумма({кол:1,цена:n.цена,накидка:n.накидка}))).join(', ')}</span>
       </label>`:'');
   const t=document.getElementById('seНормыИтог'); if(t) t.textContent=money(итог);
-}
-function svoiHtml(свои){
-  return свои.map(n=>{
-    const кол=seНормыКол(n.id);
-    return `<div class="row" style="gap:9px;padding:6px 0">
-      <div class="grow" style="min-width:0">
-        <div class="sm ell" style="font-weight:600">${esc(n.название)}</div>
-        <div class="xs muted">${money1(n.цена)}/${ЕД[n.ед]}</div>
-      </div>
-      <input type="number" inputmode="numeric" value="${кол||''}" placeholder="0" aria-label="${ЕД[n.ед]}"
-        style="flex:none;width:74px;padding:9px;text-align:center${кол<0?';border-color:var(--red)':''}"
-        onchange="setSeНорма('${n.id}',this.value)">
-      <span class="mono xs muted" style="flex:none;width:58px;text-align:right">${кол>0?money(нормаСумма({кол,цена:n.цена,накидка:n.накидка})):'—'}</span>
-    </div>${кол<0?'<div class="fld-st" style="margin-top:0">не может быть меньше нуля</div>':''}`;
-  }).join('');
 }
 /* послеРаботы — открыта из «＋ Работа» без услуг: после сохранения — мастер работы. Открыли иначе —
    флаг снят, чтобы брошенная тогда карточка не увела в работу позже. */
 function editService(id, послеРаботы){
   if(typeof _работаПослеУслуги!=='undefined') _работаПослеУслуги=!!послеРаботы;
   const s = id?sById(id):{id:uid('s'), название:'', иконка:'капля', цена_от:2000, цена_до:0, время_мин:60};
-  _seIcon = SVC_ICONS[s.иконка]?s.иконка:'капля';
-  _seНормы = (s.нормы||[]).map(x=>({id:x.id, кол:x.кол||0}));
-  _seБезОбщих = !!s.без_общих;
-  openSheet(id?'Изменить услугу':'Новая услуга', `
-    <label class="fld"><span>Название</span><input id="se_name" value="${esc(s.название)}" placeholder="Окрашивание в один тон"></label>
+  const ч=v=>v ? String(v) : '';
+  _se={id:id||'', newId:s.id, название:s.название||'', иконка:SVC_ICONS[s.иконка]?s.иконка:'капля',
+    цена:ч(svcFrom(s)), цена2:svcTo(s)>svcFrom(s) ? ч(svcTo(s)) : '',
+    время:ч(s.время_мин), время2:svcTimeTo(s)>(s.время_мин||0) ? ч(svcTimeTo(s)) : '',
+    заметка:s.заметка||'', нормы:(s.нормы||[]).map(x=>({id:x.id, кол:x.кол||0})), безОбщих:!!s.без_общих};
+  drawService();
+}
+function drawService(){
+  const ф=_se; if(!ф) return;
+  const поле=(id, к, ph, доп)=>`<input id="${id}"${доп||''} value="${esc(ф[к])}" placeholder="${ph}" oninput="_se.${к}=this.value">`;
+  openSheet(ф.id?'Изменить услугу':'Новая услуга', `
+    <label class="fld"><span>Название</span>${поле('se_name','название','Окрашивание в один тон')}</label>
     <label class="fld"><span>Иконка</span>
-      <div id="seIcons" class="icrow">${SVC_ICON_KEYS.map(k=>`<button type="button" class="icpick ${k===_seIcon?'on':''}" data-k="${k}" onclick="pickSeIcon('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SVC_ICONS[k]}</svg></button>`).join('')}</div>
+      <div id="seIcons" class="icrow">${SVC_ICON_KEYS.map(k=>`<button type="button" class="icpick ${k===ф.иконка?'on':''}" data-k="${k}" onclick="pickSeIcon('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SVC_ICONS[k]}</svg></button>`).join('')}</div>
     </label>
     <div class="fld-row">
-      <label class="fld"><span>Цена от, ₽</span><input id="se_price" type="number" inputmode="numeric" value="${svcFrom(s)||''}" placeholder="2500"></label>
-      <label class="fld"><span>Цена до, ₽ <span class="xs muted">(не обяз.)</span></span><input id="se_price2" type="number" inputmode="numeric" value="${svcTo(s)>svcFrom(s)?svcTo(s):''}" placeholder="—"></label>
+      <label class="fld"><span>Цена от, ₽</span>${поле('se_price','цена','2500',' type="number" inputmode="numeric"')}</label>
+      <label class="fld"><span>Цена до, ₽ <span class="xs muted">(не обяз.)</span></span>${поле('se_price2','цена2','—',' type="number" inputmode="numeric"')}</label>
     </div>
     <div class="fld-row">
-      <label class="fld"><span>Время от, мин</span><input id="se_time" type="number" inputmode="numeric" value="${s.время_мин||''}" placeholder="90"></label>
-      <label class="fld"><span>Время до, мин <span class="xs muted">(не обяз.)</span></span><input id="se_time2" type="number" inputmode="numeric" value="${svcTimeTo(s)>(s.время_мин||0)?svcTimeTo(s):''}" placeholder="—"></label>
+      <label class="fld"><span>Время от, мин</span>${поле('se_time','время','90',' type="number" inputmode="numeric"')}</label>
+      <label class="fld"><span>Время до, мин <span class="xs muted">(не обяз.)</span></span>${поле('se_time2','время2','—',' type="number" inputmode="numeric"')}</label>
     </div>
     <label class="fld"><span>Примечание <span class="xs muted">(не обяз.)</span></span>
-      <input id="se_note" value="${esc(s.заметка||'')}" placeholder="доплата за густоту/длину до 5000 ₽"></label>
-    <div class="section-title"><span>Типовой расход</span><span class="muted mono" id="seНормыИтог"></span></div>
+      ${поле('se_note','заметка','доплата за густоту/длину до 5000 ₽')}</label>
+    <div class="section-title"><span>Нормы расхода</span><span class="muted mono" id="seНормыИтог"></span></div>
     <div class="card" id="seНормы"></div>
   `, [`<button class="btn ghost" onclick="closeSheet()">Отмена</button>`,
-      `<button class="btn" onclick="saveService('${id||''}','${s.id}')">Сохранить</button>`]);
+      `<button class="btn" onclick="saveService()">Сохранить</button>`]);
   drawSeНормы();
 }
-function saveService(id, newId){
-  const g=x=>document.getElementById(x).value;
-  const name=g('se_name').trim(); if(!name) return toast('Введите название');
-  // цены не меньше нуля, время больше нуля: «от −3000 ₽» сохранялось
-  if(!числаВПорядке([['se_price'],['se_price2'],['se_time',true],['se_time2',true]])) return;
-  if(_seНормы.some(x=>x.кол<0)) return drawSeНормы();
-  let от=+g('se_price')||0, до=+g('se_price2')||0;
+function saveService(){
+  const ф=_se; if(!ф) return;
+  const name=ф.название.trim(); if(!name) return toast('Введите название');
+  // цены не меньше нуля, время больше нуля: «от −3000 ₽» сохранялось. Значения — из _se, статус — у поля
+  let первое=null;
+  [['se_price','цена'],['se_price2','цена2'],['se_time','время',true],['se_time2','время2',true]].forEach(([id, к, больше0])=>{
+    const el=document.getElementById(id), t=ошибкаЧисла(ф[к], больше0);
+    статусПоля(el, t); if(t && !первое) первое=el;
+  });
+  if(первое){ if(первое.scrollIntoView) первое.scrollIntoView({block:'center'}); return; }
+  if(ф.нормы.some(x=>x.кол<0)) return drawSeНормы();
+  let от=+ф.цена||0, до=+ф.цена2||0;
   if(до && до<от) [от,до]=[до,от];          // перепутали местами — сами поправим
   if(до===от) до=0;                          // одинаковые = фиксированная цена
-  let тот=+g('se_time')||0, тдо=+g('se_time2')||0;
+  let тот=+ф.время||0, тдо=+ф.время2||0;
   if(тдо && тдо<тот) [тот,тдо]=[тдо,тот];
   if(тдо===тот) тдо=0;
-  const obj={ id:id||newId, название:name, иконка:_seIcon||'капля',
-    цена_от:от, цена_до:до, время_мин:тот, время_до:тдо, заметка:g('se_note').trim(),
-    нормы:_seНормы.filter(x=>x.кол>0 && нById(x.id)), без_общих:_seБезОбщих };
+  const obj={ id:ф.id||ф.newId, название:name, иконка:ф.иконка||'капля',
+    цена_от:от, цена_до:до, время_мин:тот, время_до:тдо, заметка:ф.заметка.trim(),
+    нормы:ф.нормы.filter(x=>x.кол>0 && нById(x.id)).map(x=>({id:x.id, кол:x.кол})), без_общих:ф.безОбщих };
   // Пока шторка была открыта, услугу могли удалить на другом устройстве (обмен заменил DB):
   // findIndex = −1, и запись уходила в DB.services[-1] — свойство массива, которого нет ни в списке,
   // ни в JSON. Возвращаем её в прайс с тем же id: правка важнее удаления — так же решает слияние
   // (sync.js, слитьСписок), и работы со ссылкой на этот id снова находят услугу.
-  const i=id ? DB.services.findIndex(s=>s.id===id) : -1;
+  const i=ф.id ? DB.services.findIndex(s=>s.id===ф.id) : -1;
   if(i>=0) DB.services[i]=obj; else DB.services.push(obj);
+  _se=null;
   // «＋ Работа» без услуг привела сюда — после сохранения сразу в мастер работы с этой услугой
   if(typeof _работаПослеУслуги!=='undefined' && _работаПослеУслуги){
     _работаПослеУслуги=false; save(); go('works'); return newWork(obj.id);

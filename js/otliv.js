@@ -245,12 +245,13 @@ const Отлив = (()=>{
     const w=DB.works.find(x=>x.id===id); if(!w) return; const мн=margCounted(w);
     const шаги=(w.шаги||[]).map(s=>{ const m=mById(s.материал_id), ox=s.оксид_id?mById(s.оксид_id):null;
       return `<div class="kv">${m?`<span class="dot" style="${vars(цвет(m))}"></span>`:''}<span class="k">${esc(m?m.название:(s.название||'материал'))}${ox?`<small>${esc(ox.название)} · ${fmtG(s.факт_оксида)} г</small>`:''}</span><b>${fmtG(s.факт_граммы)}<small>г</small></b></div>`; }).join('');
-    const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(n.название)}${n.ед==='раб'?'':`<small>${fmtG(n.кол)} ${ЕД[n.ед]}</small>`}</span><b>${руб(нормаСумма(n))}</b></div>`).join('');
+    // название с брендом из снимка («Шампунь Classic · Sorbet Lab»), граммы — строкой ниже, как у материалов
+    const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(n.название)}${n.бренд?' · '+esc(n.бренд):''}${n.ед==='раб'?'':`<small>${fmtG(n.кол)} ${ЕД[n.ед]}</small>`}</span><b>${руб(нормаСумма(n))}</b></div>`).join('');
     const pct=w.цена?Math.round(w.маржа/w.цена*100):0, плохо=мн&&margLevel(w.маржа,w.цена).b!=='g';
     openSheet(esc(w.услуга_назв), `<p class="cap">${fmtDateFull(w.дата)}${w.без_склада?' · внесена задним числом':''}</p>
       ${w.формула?`<div class="blk"><span class="lab">Формула</span><p>${esc(w.формула)}</p></div>`:''}
       ${шаги?`<p class="lab ttl">Материалы</p><div class="blk" style="margin-top:6px">${шаги}</div>`:''}
-      ${нормы?`<p class="lab ttl">Типовой расход</p><div class="blk" style="margin-top:6px">${нормы}</div>`:''}
+      ${нормы?`<p class="lab ttl">Нормы расхода</p><div class="blk" style="margin-top:6px">${нормы}</div>`:''}
       <div class="blk" style="margin-top:16px">${w.остаток_смеси_г?`<div class="kv"><span class="k">Остаток смеси в отход</span><b>${fmtG(w.остаток_смеси_г)}<small>г</small></b></div>`:''}
         <div class="kv"><span class="k">Чек</span><b>${руб(w.цена)}</b></div>
         ${мн?`<div class="kv"><span class="k">Себестоимость</span><b>${руб(w.себестоимость||0)}</b></div>

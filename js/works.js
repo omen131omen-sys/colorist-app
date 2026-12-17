@@ -1,6 +1,6 @@
 /* ==================== ЦЕХ «РАБОТЫ» ====================
    Журнал работ по дням и мастер «Расчёт работы»: формула → строки расхода,
-   типовой расход, цена, маржа; списание и возврат склада. Подробно: docs/workshops/works.md */
+   нормы расхода, цена, маржа; списание и возврат склада. Подробно: docs/workshops/works.md */
 
 /* ==================== РАБОТЫ (журнал по дням) ==================== */
 let _wPeriod='month';
@@ -69,14 +69,14 @@ function workSheet(id){
       ${ox?`<div class="kv"><span class="k">${esc(ox.название)}</span><span class="v">${s.факт_оксида} г</span></div>`:''}
     </div>`;
   }).join('');
-  const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(n.название)}${
-    n.ед==='раб'?'':' · '+fmtG(n.кол)+' '+ЕД[n.ед]}${n.накидка?` <span class="xs">+${n.накидка}%</span>`:''
-    }</span><span class="v">${money(нормаСумма(n))}</span></div>`).join('');
+  // «Шампунь Classic · Sorbet Lab · 20 г» — бренд из снимка: строку могли удалить из справочника
+  const нормы=(w.нормы||[]).map(n=>`<div class="kv"><span class="k">${esc(подписьСнимка(n))}${
+    n.накидка?` <span class="xs">+${n.накидка}%</span>`:''}</span><span class="v">${money(нормаСумма(n))}</span></div>`).join('');
   openSheet(esc(w.услуга_назв), `
     <div class="sm muted" style="margin-bottom:10px">${fmtDate(w.дата)} · ${esc(w.услуга_назв)}</div>
     ${w.формула?`<div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)"><div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:4px">ФОРМУЛА</div><div class="sm mono">${esc(w.формула)}</div></div>`:''}
     ${steps}
-    ${нормы?`<div class="section-title"><span>Типовой расход</span></div><div class="card">${нормы}</div>`:''}
+    ${нормы?`<div class="section-title"><span>Нормы расхода</span></div><div class="card">${нормы}</div>`:''}
     <div class="card">
       ${w.остаток_смеси_г?`<div class="kv"><span class="k">Остаток смеси (в отход)</span><span class="v">${w.остаток_смеси_г} г</span></div>`:''}
       <div class="kv"><span class="k">Цена</span><span class="v">${money(w.цена)}</span></div>
@@ -171,7 +171,7 @@ function loadNwLines(){
   const s=sById(_nw.услуга_id);
   _nw.цена = svcFrom(s);
   _nw.время = s.время_мин||0;
-  _nw.нормы = нормыУслуги(s);   // типовой расход подставляется сам, граммы можно поправить
+  _nw.нормы = нормыУслуги(s);   // нормы расхода услуги подставляются сами, граммы можно поправить
 }
 /* Разбор вставленной формулы в строки расхода. */
 function parseFormula(){

@@ -104,51 +104,128 @@ function добавитьСловоИзФормы(){
 }
 function удалитьСлово(id){ DB.словарь=(DB.словарь||[]).filter(з=>з.id!==id); save(); _словарьНаЭкране(); словарьSheet(); }
 
-/* ==================== СПРАВОЧНИК НОРМ ==================== */
+/* ==================== СПРАВОЧНИК НОРМ ====================
+   Строки по группам (группыНорм): шампуней у мастера бывает два десятка, списком подряд их не найти.
+   Группы свёрнуты, заголовок раскрывает; какие раскрыты — помним, пока открыто приложение (не в базе:
+   это вид, а не данные). После сохранения строки её группа раскрыта — видно, куда она легла. */
+let _нормыОткрыты=new Set();
+function нормыГруппа(г){ if(_нормыОткрыты.has(г)) _нормыОткрыты.delete(г); else _нормыОткрыты.add(г); наМесте(нормыSheet); }
+/* Заголовок свёрнутой группы: «ШАМПУНИ … 8 ›»; справа — что угодно (в выборе — «1 в работе · 8»). */
+function заголовокГруппыНорм(г, справа, открыта, onclick){
+  return `<div class="section-title" role="button" aria-expanded="${открыта}" data-g="${esc(г)}" onclick="${onclick}" style="cursor:pointer;-webkit-user-select:none;user-select:none">`+
+    `<span>${esc(г)}</span><span class="muted">${справа} <span style="display:inline-block;transition:transform .15s;transform:rotate(${открыта?90:0}deg)">›</span></span></div>`;
+}
 function нормыSheet(){
-  const rows=(DB.нормы||[]).map(n=>`<div class="card tap" onclick="editНорма('${n.id}')">
-    <div class="row between">
-      <div class="grow" style="min-width:0">
-        <div class="title ell">${esc(n.название)}${n.всем?' <span class="badge" style="padding:1px 7px">во все</span>':''}</div>
-        <div class="sm muted ell">${n.ед==='раб'?'фикс. сумма за работу':'цена за '+ЕД[n.ед]}${
-          n.накидка?` · +${n.накидка}% погрешность`:''}${n.заметка?' · '+esc(n.заметка):''}</div>
-      </div>
-      <div class="title mono" style="flex:none;padding-left:8px">${n.ед==='раб'?money(n.цена):money1(n.цена)}</div>
-    </div></div>`).join('');
+  const rows=группыНорм(DB.нормы||[]).map(([г, список])=>{
+    const открыта=_нормыОткрыты.has(г);
+    return заголовокГруппыНорм(г, список.length, открыта, 'нормыГруппа(this.dataset.g)')+
+      (открыта ? `<div class="card">${список.map(n=>`<div class="orow" style="cursor:pointer" onclick="editНорма('${esc(n.id)}')">
+        <div class="nm">
+          <div>${esc(n.название)}${n.всем?' <span class="badge" style="padding:1px 7px">во все</span>':''}</div>
+          <div class="muted">${n.бренд?esc(n.бренд):(n.ед==='раб'?'за работу':n.ед==='шт'?'за штуку':'за грамм')}${
+            n.накидка?` · +${n.накидка}%`:''}${n.заметка?' · '+esc(n.заметка):''}</div>
+        </div>
+        <b class="mono" style="flex:none;padding-left:8px;white-space:nowrap;font-weight:600">${n.ед==='раб'?money(n.цена):esc(ценаНормы(n))}</b>
+      </div>`).join('')}</div>` : '');
+  }).join('');
   openSheet('Нормы расхода', `
     ${rows||'<div class="sm muted" style="margin-bottom:8px">Пока пусто.</div>'}
-    <button class="btn soft" onclick="editНорма('')">＋ Добавить строку</button>`,
+    <button class="btn soft" style="margin-top:14px" onclick="editНорма('')">＋ Добавить строку</button>`,
     [`<button class="btn ghost" onclick="closeSheet()">Закрыть</button>`]);
 }
+/* Форма строки. Введённое живёт в _нр, а не только в полях: переключение «граммами / штуками / за работу»
+   перерисовывает блок полей единицы, и набранное в других полях не теряется. У «граммами» цена — упаковкой
+   и граммами в ней, цена за грамм считается на месте; у «штуками» и «за работу» — одна цена (общая:
+   сумма, набранная штуками, остаётся при переходе на «за работу»); погрешность — только «за работу». */
+let _нр=null;
 function editНорма(id){
-  const n = id ? (нById(id)||{}) : {название:'', ед:'г', цена:'', накидка:0, всем:false, заметка:''};
-  openSheet(id?'Изменить норму':'Новая норма', `
-    <label class="fld"><span>Название</span><input id="nr_name" value="${esc(n.название||'')}" placeholder="Шампунь"></label>
-    <div class="fld-row">
-      <label class="fld"><span>Единица</span><select id="nr_ed">
-        ${Object.keys(ЕД).map(k=>`<option value="${k}" ${n.ед===k?'selected':''}>${ЕД[k]}</option>`).join('')}
-      </select></label>
-      <label class="fld"><span>Цена, ₽</span><input id="nr_price" type="number" inputmode="decimal" step="0.01" value="${n.цена===''?'':n.цена}" placeholder="1.63"></label>
-    </div>
-    <label class="fld"><span>Погрешность, %</span><input id="nr_nak" type="number" inputmode="numeric" value="${n.накидка||0}" placeholder="0"></label>
+  const n = id ? (нById(id)||{}) : {};
+  const ед = ЕД[n.ед] ? n.ед : 'г';
+  const пусто=v=>v==null ? '' : String(v);
+  _нр={id:id||'', название:n.название||'', бренд:n.бренд||'', группа:n.группа||'', ед,
+       цена_уп:пусто(n.цена_уп), г_уп:пусто(n.г_уп), цена:ед==='г' ? '' : пусто(n.цена),
+       накидка:n.накидка ? String(n.накидка) : '', заметка:n.заметка||'', всем:!!n.всем};
+  const бренды=[...new Set((DB.нормы||[]).map(x=>String(x.бренд||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+  const группы=группыНорм(DB.нормы||[]).map(([г])=>г).filter(г=>г!==НОРМЫ_БЕЗ_ГРУППЫ);
+  const плашки=(список, тек, куда)=>список.map(x=>`<button type="button" class="${x.toLowerCase()===тек.trim().toLowerCase()?'on':''}" onclick="нрПлашка('${куда}', this.textContent)">${esc(x)}</button>`).join('');
+  openSheet(id?'Изменить строку':'Новая строка', `
+    <label class="fld"><span>Название</span><input id="nr_name" value="${esc(_нр.название)}" placeholder="Шампунь Classic"
+      oninput="_нр.название=this.value;статусПоля(this,'')"></label>
+    <label class="fld"><span>Бренд <span class="xs muted">(не обяз.)</span></span><input id="nr_brand" value="${esc(_нр.бренд)}" placeholder="Sorbet Lab"
+      oninput="_нр.бренд=this.value;нрПлашкиВвод('бренд')"></label>
+    ${бренды.length?`<div class="bchips" id="nr_bchips" style="margin:-6px 0 14px">${плашки(бренды, _нр.бренд, 'бренд')}</div>`:''}
+    <label class="fld"><span>Группа</span><input id="nr_group" value="${esc(_нр.группа)}" placeholder="Шампуни"
+      oninput="_нр.группа=this.value;нрПлашкиВвод('группа')"></label>
+    ${группы.length?`<div class="bchips" id="nr_gchips" style="margin:-6px 0 14px">${плашки(группы, _нр.группа, 'группа')}</div>`:''}
+    <label class="fld"><span>Считаем</span>
+      <div class="bchips" id="nr_seg">${[['г','граммами'],['шт','штуками'],['раб','за работу']].map(([k,t])=>
+        `<button type="button" data-ed="${k}" class="${ед===k?'on':''}" onclick="нрЕд('${k}')">${t}</button>`).join('')}</div></label>
+    <div id="nr_fields">${нрПоляЕд()}</div>
     <label class="fld"><span>Заметка <span class="xs muted">(не обяз.)</span></span>
-      <input id="nr_note" value="${esc(n.заметка||'')}" placeholder="что входит в строку"></label>
+      <input id="nr_note" value="${esc(_нр.заметка)}" placeholder="что входит в строку" oninput="_нр.заметка=this.value"></label>
     <label class="chk" style="margin-bottom:6px">
-      <input id="nr_all" type="checkbox" ${n.всем?'checked':''}>
-      <span>Во все услуги</span>
+      <input id="nr_all" type="checkbox" ${_нр.всем?'checked':''} onchange="_нр.всем=this.checked">
+      <span>Во все работы</span>
     </label>`,
-    [ id?`<button class="btn danger wauto" onclick="delНорма('${id}')">🗑</button>`:`<button class="btn ghost" onclick="нормыSheet()">Назад</button>`,
-      `<button class="btn" onclick="saveНорма('${id||''}')">Сохранить</button>`]);
+    [ id?`<button class="btn danger wauto" onclick="delНорма('${esc(id)}')" aria-label="Удалить строку">🗑</button>`:`<button class="btn ghost" onclick="нормыSheet()">Назад</button>`,
+      `<button class="btn" onclick="saveНорма()">Сохранить</button>`]);
 }
-function saveНорма(id){
-  const g=x=>document.getElementById(x).value;
-  const name=g('nr_name').trim(); if(!name) return toast('Введите название');
-  if(!числаВПорядке([['nr_price'],['nr_nak']])) return;
-  const obj={ название:name, ед:g('nr_ed'), цена:+g('nr_price')||0, накидка:+g('nr_nak')||0,
-              заметка:g('nr_note').trim(), всем:document.getElementById('nr_all').checked };
+/* Плашка бренда или группы: нажатие подставляет в поле, ввод подсвечивает совпавшую. */
+const _НР_ПОЛЕ={бренд:['nr_brand','nr_bchips'], группа:['nr_group','nr_gchips']};
+function нрПлашка(куда, текст){
+  const [поле]=_НР_ПОЛЕ[куда], el=document.getElementById(поле);
+  _нр[куда]=текст; if(el) el.value=текст;
+  нрПлашкиВвод(куда);
+}
+function нрПлашкиВвод(куда){
+  const v=String(_нр[куда]||'').trim().toLowerCase();
+  document.querySelectorAll('#'+_НР_ПОЛЕ[куда][1]+' button').forEach(b=>b.classList.toggle('on', b.textContent.trim().toLowerCase()===v));
+}
+function нрЕд(ед){
+  _нр.ед=ед;
+  document.querySelectorAll('#nr_seg button').forEach(b=>b.classList.toggle('on', b.dataset.ed===ед));
+  const box=document.getElementById('nr_fields'); if(box) box.innerHTML=нрПоляЕд();
+}
+function нрПоляЕд(){
+  const поле=(id, к, подпись, ph, im)=>`<label class="fld"><span>${подпись}</span><input id="${id}" type="number" inputmode="${im}" value="${esc(_нр[к])}" placeholder="${ph}"
+    oninput="_нр.${к}=this.value;статусПоля(this,'');нрЦенаГ()"></label>`;
+  if(_нр.ед==='г') return `
+    <div class="fld-row">${поле('nr_pack','цена_уп','Цена упаковки, ₽','4200','decimal')}${поле('nr_g','г_уп','В упаковке, г','1000','decimal')}</div>
+    <div class="row between" style="margin:-6px 4px 14px"><span class="sm muted">Цена за грамм</span><b class="mono" id="nr_calc">${нрЦенаГТекст()}</b></div>`;
+  if(_нр.ед==='шт') return поле('nr_price','цена','Цена за штуку, ₽','14','decimal');
+  return `<div class="fld-row">${поле('nr_price','цена','Сумма за работу, ₽','160','decimal')}${поле('nr_nak','накидка','Погрешность, %','0','numeric')}</div>`;
+}
+function нрЦенаГТекст(){ const ц=ценаИзУпаковки(_нр.цена_уп, _нр.г_уп); return ц==null ? '—' : рубКоп(ц); }
+function нрЦенаГ(){ const el=document.getElementById('nr_calc'); if(el) el.textContent=нрЦенаГТекст(); }
+/* Проверка — статусом под полем, все сразу, первое — в поле зрения. Пустая цена или ноль — «введите…»:
+   строка нормы без цены ничего не добавляет к себестоимости, это всегда ошибка. */
+function saveНорма(){
+  const ф=_нр; if(!ф) return;
+  const ош=[];   // [id поля, текст]
+  if(!ф.название.trim()) ош.push(['nr_name','введите название']);
+  const число=(id, v, пусто)=>{ const t=ошибкаЧисла(v); if(t) ош.push([id,t]); else if(!(+v>0)) ош.push([id,пусто]); };
+  if(ф.ед==='г'){ число('nr_pack', ф.цена_уп, 'введите цену упаковки'); число('nr_g', ф.г_уп, 'введите граммы в упаковке'); }
+  else число('nr_price', ф.цена, ф.ед==='шт' ? 'введите цену за штуку' : 'введите сумму за работу');
+  if(ф.ед==='раб'){ const t=ошибкаЧисла(ф.накидка); if(t) ош.push(['nr_nak',t]); }
+  if(ош.length){
+    ош.forEach(([id,t])=>статусПоля(document.getElementById(id), t));
+    const el=document.getElementById(ош[0][0]); if(el && el.scrollIntoView) el.scrollIntoView({block:'center'});
+    return;
+  }
+  const obj={ название:ф.название.trim(), ед:ф.ед, заметка:ф.заметка.trim(), всем:ф.всем };
+  if(ф.ед==='г'){ obj.цена_уп=+ф.цена_уп; obj.г_уп=+ф.г_уп; obj.цена=ценаИзУпаковки(ф.цена_уп, ф.г_уп); obj.накидка=0; }
+  else { obj.цена=+ф.цена; obj.накидка=ф.ед==='раб' ? (+ф.накидка||0) : 0; }
   if(!DB.нормы) DB.нормы=[];
-  if(id){ const i=DB.нормы.findIndex(x=>x.id===id); if(i>=0) DB.нормы[i]={...DB.нормы[i], ...obj}; }
-  else DB.нормы.push({id:uid('n'), ...obj});
+  const i=ф.id ? DB.нормы.findIndex(x=>x.id===ф.id) : -1;
+  const n = i>=0 ? {...DB.нормы[i], ...obj} : {id:uid('n'), ...obj};
+  // пустые бренд и группа — без поля, как у строк, заведённых до них; упаковка — только у граммов
+  const бренд=ф.бренд.trim(), группа=ф.группа.trim();
+  if(бренд) n.бренд=бренд; else delete n.бренд;
+  if(группа) n.группа=группа; else delete n.группа;
+  if(ф.ед!=='г'){ delete n.цена_уп; delete n.г_уп; }
+  if(i>=0) DB.нормы[i]=n; else DB.нормы.push(n);
+  _нормыОткрыты.add(группа||НОРМЫ_БЕЗ_ГРУППЫ);
+  _нр=null;
   save(); нормыSheet(); toast('Сохранено');
 }
 /* Удаление нормы чистит ссылки в услугах. Работы не трогаем: у них снимок с ценой,

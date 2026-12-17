@@ -72,6 +72,10 @@ main{padding:14px 16px 8px}
   letter-spacing:.06em; color:var(--muted); margin:18px 2px 8px; display:flex;
   justify-content:space-between; align-items:center}
 .section-title:first-child{margin-top:4px}
+/* заголовок свёрнутой группы (нормы расхода): нажимается — поля 11 px дают пальцу ~40 px вместо 17, а отступы
+   снаружи меньше на столько же, так что на вид заголовок стоит, где стоял */
+.section-title.grp-t{padding:11px 0;margin-top:7px;margin-bottom:-3px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.section-title.grp-t:first-child{margin-top:-7px}
 
 .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
   padding:14px; margin-bottom:10px; border:1px solid var(--line)}

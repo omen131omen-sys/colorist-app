@@ -286,6 +286,8 @@ header.top .o-date{order:-1}
 .sheet .kv .v{font-weight:600;font-size:14.5px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
 .sheet .section-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 4px 8px;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 .sheet .section-title .muted,.sheet .section-title .mono{letter-spacing:0;text-transform:none;font-size:14px;color:var(--ink)}
+/* заголовок свёрнутой группы (нормы расхода) нажимается: поля дают пальцу ~40 px, внешние отступы меньше на столько же */
+.sheet .section-title.grp-t{padding:11px 0;margin-top:7px;margin-bottom:-3px;cursor:pointer;-webkit-user-select:none;user-select:none}
 .sheet .title{font-size:16px;font-weight:500;line-height:1.25;color:var(--ink)}
 .sheet .sm{font-size:12.5px;line-height:1.35}
 .sheet .xs{font-size:11.5px;line-height:1.35}

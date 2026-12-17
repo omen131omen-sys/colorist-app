@@ -113,7 +113,7 @@ function нормыГруппа(г){ if(_нормыОткрыты.has(г)) _но
 /* Заголовок свёрнутой группы: «ШАМПУНИ … 8 ›»; справа — что угодно (в выборе — «1 в работе · 8»). Правая часть —
    строчными: в розовом заголовок раздела набран прописными, и «1 В РАБОТЕ» кричало бы. */
 function заголовокГруппыНорм(г, справа, открыта, onclick){
-  return `<div class="section-title" role="button" aria-expanded="${открыта}" data-g="${esc(г)}" onclick="${onclick}" style="cursor:pointer;-webkit-user-select:none;user-select:none">`+
+  return `<div class="section-title grp-t" role="button" aria-expanded="${открыта}" data-g="${esc(г)}" onclick="${onclick}">`+
     `<span>${esc(г)}</span><span class="muted" style="text-transform:none;letter-spacing:0;white-space:nowrap">${справа} <span style="display:inline-block;transition:transform .15s;transform:rotate(${открыта?90:0}deg)">›</span></span></div>`;
 }
 function нормыSheet(){

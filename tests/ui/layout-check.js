@@ -25,8 +25,8 @@ async (page) => {
   await page.unroute('**/*').catch(() => {});
   await page.route('**/*', route => route.continue({ headers: { ...route.request().headers(), 'cache-control': 'no-cache', pragma: 'no-cache' } }));
   await page.reload(); await page.waitForTimeout(1800);
-  // сверкаСкладаSheet — из последних (задание 26): нет её — браузер отдал старые файлы
-  if (await page.evaluate(() => typeof сверкаСкладаSheet) !== 'function') return 'СТАРЫЕ ФАЙЛЫ — проверка не запускалась';
+  // выборНорм — из последних (задание 31): нет её — браузер отдал старые файлы
+  if (await page.evaluate(() => typeof выборНорм) !== 'function') return 'СТАРЫЕ ФАЙЛЫ — проверка не запускалась';
   const check = () => page.evaluate(() => {
     const out = [];
     // контейнеры с фоном или рамкой, внутри которых стоит текст: розовое, затем «Отлив»
@@ -162,6 +162,10 @@ async (page) => {
       }
     }
     await page.evaluate(() => { _wPeriod = _expPeriod = _repPeriod = 'month'; });
+    /* выдуманные строки норм (бренд, группа, длинные названия) — кладутся в DB только в памяти этой проверки */
+    const НОРМЫ_ПРОВЕРКИ = "[{id:'lc1',название:'Кондиционер Color Save для окрашенных волос',бренд:'Sorbet Lab Professional',группа:'Кондиционеры для окрашенных',ед:'г',цена_уп:1700,г_уп:300,цена:5.67,накидка:0},"
+      + "{id:'lc2',название:'Шампунь Hydra',бренд:'Nuvola',группа:'Шампуни',ед:'г',цена_уп:1350,г_уп:250,цена:5.4,накидка:0},"
+      + "{id:'lc3',название:'Перчатки нитриловые одноразовые, пара',группа:'Штучное',ед:'шт',цена:14,накидка:0}].forEach(n=>{ if(!нById(n.id)) DB.нормы.push(n); }); ";
     const sheets = {
       material: "matSheet(sortMats(DB.materials)[0].id)",
       materialLong: "matSheet(DB.materials.find(m=>m.нетто_г>=1000).id)",
@@ -207,7 +211,19 @@ async (page) => {
       editService: "editService(DB.services[1].id)",
       // в «Отливе» подробности работы — своя раскладка в общей шторке
       work: "const w=DB.works[DB.works.length-1].id; отлив() ? Отлив.работа(w) : workSheet(w)", expense: "editExpense()",
-      norms: "нормыSheet()", equipment: "equipSheet()", order: "открытьЗаказ()", theme: "оформлениеSheet()",
+      norms: "нормыSheet()", equipment: "equipSheet()",
+      // нормы расхода с брендом и группой (задание 31): строки выдуманные, длинные — только в памяти проверки
+      normsOpen: НОРМЫ_ПРОВЕРКИ+"_нормыОткрыты=new Set(группыНорм(DB.нормы).map(([г])=>г)); нормыSheet()",
+      normGram: НОРМЫ_ПРОВЕРКИ+"editНорма('lc1')",
+      normOld: "editНорма(DB.нормы[0].id)",
+      normErrors: НОРМЫ_ПРОВЕРКИ+"editНорма(''); document.getElementById('nr_pack').value='-5'; _нр.цена_уп='-5'; saveНорма()",
+      normRabErrors: НОРМЫ_ПРОВЕРКИ+"editНорма(''); нрЕд('раб'); _нр.накидка='-1'; saveНорма()",
+      normsPick: НОРМЫ_ПРОВЕРКИ+"_черновикРаботы=null; newWork(); _nw.нормы.push({id:'lc1',кол:12}); выборНорм(_nw.нормы, drawNewWork); группыНорм(DB.нормы).forEach(([г])=>_вн.открыто.add(г)); выборНормРис()",
+      normsPickSearch: НОРМЫ_ПРОВЕРКИ+"_черновикРаботы=null; newWork(); выборНорм(_nw.нормы, drawNewWork); _вн.поиск='sorbet'; document.getElementById('vn_q').value='sorbet'; выборНормРис()",
+      normsWork: НОРМЫ_ПРОВЕРКИ+"_черновикРаботы=null; newWork(); _nw.нормы.push({id:'lc1',кол:12},{id:'lc3',кол:-2}); drawNewWork(); document.getElementById('sheetBody').scrollTop=9999",
+      normsService: НОРМЫ_ПРОВЕРКИ+"editService(DB.services[1].id); _se.нормы.push({id:'lc1',кол:12},{id:'lc3',кол:2}); drawSeНормы()",
+      workBrand: НОРМЫ_ПРОВЕРКИ+"const w=DB.works[DB.works.length-1]; w.нормы=снимокНорм([{id:'lc1',кол:12},{id:'lc3',кол:2},...(w.нормы||[]).map(n=>({id:n.норма_id,кол:n.кол}))]); отлив() ? Отлив.работа(w.id) : workSheet(w.id)",
+      serviceBrand: НОРМЫ_ПРОВЕРКИ+"const s=DB.services[1]; s.нормы=[{id:'lc1',кол:12},{id:'lc3',кол:2}]; svcSheet(s.id)", order: "открытьЗаказ()", theme: "оформлениеSheet()",
       orderMarked: "открытьЗаказ(); Object.keys(_зак.выбор).forEach(k=>{_зак.выбор[k]=true;_зак.кол[k]=12;}); перерисоватьЗаказ()",
       supplierNew: "поставщикSheet(null,'Schwarzkopf','заказ')",
       supplierWa: "поставщикSheet(); каналПоставщика('wa')",

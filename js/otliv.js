@@ -350,7 +350,7 @@ const Отлив = (()=>{
     return `<h1 class="set-t">Настройки</h1>
       <div class="sg up"><div class="srow theme">${ик('theme')}<span class="t">Оформление</span>
         <div class="seg in" role="group" aria-label="Оформление">${Object.entries(ОФОРМЛЕНИЯ).map(([k,t])=>`<button type="button" data-tema="${k}" class="${тек===k?'up':''}" aria-pressed="${тек===k}">${t}</button>`).join('')}</div></div></div>
-      <div class="sg up">${строка('order','Поставщики',пп.length?esc(пп.map(p=>p.название).join(', ')):'нет','поставщикиSheet')}${строка('care','Нормы расхода',нн+' '+plural(нн,'строка','строки','строк'),'нормыSheet')}${строка('dict','Словарь',словарьКратко(),'словарьSheet')}${строка('mic','Тест голоса',null,'голос')}</div>
+      <div class="sg up">${строка('order','Поставщики',пп.length?esc(пп.map(p=>p.название).join(', ')):'нет','поставщикиSheet')}${строка('care','Нормы расхода',нн+' '+plural(нн,'строка','строки','строк'),'нормыОткрыть')}${строка('dict','Словарь',словарьКратко(),'словарьSheet')}${строка('mic','Тест голоса',null,'голос')}</div>
       <div class="sg up">${строка('cloud','Сервер',syncStatusShort(),'серверSheet')}${строка('archive','Резервная копия',backupShort(),'копияSheet')}</div>
       <div class="sg up">${строка('trash','Удалить все данные',null,'resetData','danger')}</div>
       <p class="sver" data-act="размерыЭкрана">Сборка ${APP_BUILD}</p>

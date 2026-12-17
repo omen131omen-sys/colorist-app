@@ -339,8 +339,8 @@ function drawNewWork(){
       `<button class="btn" onclick="saveWork()">💾 ${_nw._editId?'Сохранить':(_nw._noStock?'Добавить работу':'Провести')}</button>`]);
   recalcNw();
 }
-/* Типовой расход в форме работы. Подставился из услуги — обычно править нечего,
-   но граммы редактируются, а лишнюю строку можно убрать (мыла не мыла — бывает). */
+/* Нормы расхода в форме работы. Подставились из услуги — это старт: чем мыть и чем мазать, мастер решает
+   на каждого клиента. Граммы правятся в строке, лишняя убирается ✕, остальное — «＋ ещё» (шторка выбора). */
 function нормыБлок(){
   const список=_nw.нормы||[];
   const итог=список.reduce((s,x)=>{const n=нById(x.id); return s+(n?нормаСумма({кол:x.кол,цена:n.цена,накидка:n.накидка}):0);},0);
@@ -348,30 +348,111 @@ function нормыБлок(){
     const n=нById(x.id); if(!n) return '';
     const с=нормаСумма({кол:x.кол, цена:n.цена, накидка:n.накидка});
     const фикс=n.ед==='раб';
+    // название переносится, а не режется: «Кондиционер Cl…» не отличить от «Кондиционер Color Save»
     return `<div class="step-card" style="padding:9px 11px;margin-bottom:8px">
       <div class="row" style="gap:9px">
         <div class="grow" style="min-width:0">
-          <div class="sm ell" style="font-weight:600">${esc(n.название)}</div>
-          <div class="xs muted ell">${фикс?money(n.цена)+' за работу':money1(n.цена)+'/'+ЕД[n.ед]}${n.накидка?` · +${n.накидка}% погрешность`:''}</div>
+          <div class="sm" style="font-weight:600;overflow-wrap:anywhere">${esc(n.название)}</div>
+          <div class="xs muted">${esc(подписьНормы(n))}${n.накидка?` · +${n.накидка}%`:''}</div>
         </div>
-        ${фикс?'':`<label class="gram"><input type="number" inputmode="numeric" value="${x.кол}" aria-label="Количество"
-          style="width:58px;padding:9px 4px${x.кол<0?';border-color:var(--red)':''}"
+        ${фикс?'':`<label class="gram"><input type="number" inputmode="decimal" value="${x.кол}" aria-label="${ЕД[n.ед]}"
+          style="width:64px;padding:9px 4px${x.кол<0?';border-color:var(--red)':''}"
           onchange="_nw.нормы[${i}].кол=+this.value;наМесте(drawNewWork)"><span>${ЕД[n.ед]}</span></label>`}
         <span class="mono" style="flex:none;width:62px;text-align:right">${money(с)}</span>
-        <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="_nw.нормы.splice(${i},1);drawNewWork()">✕</span>
+        <span class="iconbtn" style="flex:none;width:28px;height:28px" onclick="_nw.нормы.splice(${i},1);drawNewWork()" aria-label="Убрать строку">✕</span>
       </div>
       ${x.кол<0?'<div class="fld-st">не может быть меньше нуля</div>':''}
     </div>`;
   }).join('');
   const убрали=нормыУслуги(sById(_nw.услуга_id)).filter(x=>!список.find(o=>o.id===x.id));
-  // в эту работу можно добавить любую строку справочника норм (полотенца, маска, шампунь) и поправить количество
-  const ещё=(DB.нормы||[]).filter(n=>!список.find(o=>o.id===n.id));
-  const добавить=ещё.length ? `<select style="margin-bottom:8px" onchange="if(this.value){const n=нById(this.value);_nw.нормы.push({id:n.id, кол:n.ед==='раб'?1:0});drawNewWork();}">
-      <option value="">+ добавить строку расхода</option>${ещё.map(n=>`<option value="${n.id}">${esc(n.название)} · ${n.ед==='раб'?money(n.цена)+' за работу':money1(n.цена)+'/'+ЕД[n.ед]}</option>`).join('')}</select>` : '';
-  return `<div class="section-title"><span>Типовой расход</span><span class="muted mono">${money(итог)}</span></div>
-    ${строки}${добавить}
+  return `<div class="section-title"><span>Нормы расхода</span><span class="muted mono">${money(итог)}</span></div>
+    ${строки}
+    <button class="btn soft sm" style="margin:0 0 8px" onclick="выборНорм(_nw.нормы, drawNewWork)">＋ ещё</button>
     ${убрали.length?`<div class="sm muted" style="margin:-2px 2px 10px">Убрано из работы: ${
       убрали.map(x=>esc((нById(x.id)||{}).название)).join(', ')} · <span class="link" onclick="_nw.нормы=нормыУслуги(sById(_nw.услуга_id));drawNewWork()">вернуть</span></div>`:''}`;
+}
+
+/* ==================== ВЫБОР НОРМ (шторка «＋ ещё») ====================
+   Одна на работу и услугу. цель — список {id, кол} (в работе _nw.нормы, в услуге _se.нормы), меняется на
+   месте: вписала граммы — строка в цели, 0 или пусто — убрана. назад — что открыть по «Готово»; крестик,
+   фон и «назад» браузера ведут туда же (возвратШторки): потерять нечего, а форма должна открыться снова.
+   Сверху поиск (название, бренд, группа — тогда всё раскрыто, «Недавние» не нужны), итог выбранного,
+   «Недавние» (всегда раскрыты), дальше группы справочника — свёрнуты, в заголовке «1 в работе · 8».
+   В пустом поле серым — сколько ставили в прошлый раз; касание по названию ставит именно это. */
+let _вн=null;   // {цель, назад, поиск, открыто:Set}
+function выборНорм(цель, назад){
+  _вн={цель, назад, поиск:'', открыто:new Set()};
+  openSheet('Нормы расхода', `
+    <div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="vn_q" placeholder="Поиск" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Поиск по нормам"
+        oninput="_вн.поиск=this.value;выборНормРис()"></div>
+    <div id="vn_list">${выборНормHtml()}</div>`,
+    [`<button class="btn" onclick="выборНормГотово()">Готово</button>`]);
+  возвратШторки(выборНормГотово);
+}
+function выборНормГотово(){ const f=_вн && _вн.назад; _вн=null; if(f) f(); else closeSheet(); }
+function выборНормКол(id){ const x=((_вн&&_вн.цель)||[]).find(o=>o.id===id); return x ? x.кол : 0; }
+/* Перерисовка после каждого ввода: узлы правятся на месте (обновитьНаМесте) — поле, в которое уже нажали
+   следующим, не пропадает вместе с клавиатурой; прокрутка остаётся, где была. */
+function выборНормРис(){
+  const el=document.getElementById('vn_list'); if(!el || !_вн) return;
+  наМесте(()=>обновитьНаМесте(el, выборНормHtml()));
+}
+function выборНормСтавь(id, v){
+  if(!_вн) return;
+  const кол=Math.max(0, +v||0), ц=_вн.цель, i=ц.findIndex(o=>o.id===id);
+  if(кол>0){ if(i>=0) ц[i].кол=кол; else ц.push({id, кол}); }
+  else if(i>=0) ц.splice(i,1);
+  выборНормРис();
+}
+/* Касание по названию: строки ещё нет — ставим прошлые граммы (не было их — ничего). */
+function выборНормКасание(id){
+  if(выборНормКол(id)>0) return;
+  const был=прошлыеГраммы(DB.works, id);
+  if(был>0) выборНормСтавь(id, был);
+}
+function выборНормГруппа(г){ if(!_вн) return; if(_вн.открыто.has(г)) _вн.открыто.delete(г); else _вн.открыто.add(г); выборНормРис(); }
+function выборНормИтог(){
+  const выбрано=((_вн&&_вн.цель)||[]).map(x=>({x, n:нById(x.id)})).filter(o=>o.n && o.x.кол>0);
+  if(!выбрано.length) return 'ничего не выбрано';
+  const сумма=выбрано.reduce((s,{x,n})=>s+нормаСумма({кол:x.кол, цена:n.цена, накидка:n.накидка}),0);
+  return `${выбрано.length} ${plural(выбрано.length,'строка','строки','строк')} · ${money(сумма)}`;
+}
+function выборНормСтрока(n){
+  const кол=выборНормКол(n.id), фикс=n.ед==='раб', id=esc(n.id);
+  const сумма=кол>0 ? нормаСумма({кол, цена:n.цена, накидка:n.накидка}) : 0;
+  const был=фикс ? 0 : прошлыеГраммы(DB.works, n.id);
+  return `<div class="orow${кол>0?'':' off'}" data-id="${id}">
+      <div class="nm"${фикс?'':` style="cursor:pointer" onclick="выборНормКасание('${id}')"`}>
+        <div>${esc(n.название)}</div>
+        <div class="muted">${esc(подписьНормы(n))}${n.накидка?` · +${n.накидка}%`:''}${кол>0?` · <b style="color:var(--ink)">${money(сумма)}</b>`:''}</div>
+      </div>
+      ${фикс ? `<span class="box${кол>0?' on':''}" role="checkbox" aria-checked="${кол>0}" aria-label="${esc(n.название)}" onclick="выборНормСтавь('${id}', ${кол>0?0:1})"></span>`
+        : `<label class="gram"><input type="number" inputmode="decimal" value="${кол||''}" placeholder="${fmtG(был)}" aria-label="${ЕД[n.ед]}"
+             onchange="выборНормСтавь('${id}', this.value)"><span>${ЕД[n.ед]}</span></label>`}
+    </div>`;
+}
+function выборНормHtml(){
+  if(!_вн) return '';
+  const q=String(_вн.поиск||'').trim();
+  const все=фильтрНорм(DB.нормы||[], q);
+  let h=`<div class="sm muted" id="vn_total" style="margin:-4px 4px 10px">${выборНормИтог()}</div>`;
+  if(!(DB.нормы||[]).length) return h+`<div class="sm muted" style="margin:8px 4px">Справочник норм пуст</div>`;
+  if(!все.length) return h+`<div class="sm muted" style="margin:8px 4px">Ничего не нашлось</div>`;
+  const карта=список=>`<div class="card">${список.map(выборНормСтрока).join('')}</div>`;
+  if(!q){
+    const нед=недавниеНормы(DB.works, DB.нормы||[], 6);
+    if(нед.length) h+=`<div class="section-title"><span>Недавние</span></div>`+карта(нед);
+  }
+  // порядок групп — по всему справочнику, а не по найденному: при поиске шампуни не уезжают за маски
+  const найдено=new Set(все);
+  группыНорм(DB.нормы||[]).map(([г, с])=>[г, с.filter(n=>найдено.has(n))]).filter(([,с])=>с.length).forEach(([г, список])=>{
+    const открыта=!!q || _вн.открыто.has(г);
+    const выбрано=список.filter(n=>выборНормКол(n.id)>0).length;
+    h+=заголовокГруппыНорм(г, `${выбрано?`<b style="color:var(--ink)">${выбрано} в работе</b> · `:''}${список.length}`, открыта, 'выборНормГруппа(this.dataset.g)')
+      +(открыта ? карта(список) : '');
+  });
+  return h;
 }
 /* Правка: исходная работа ещё в базе до сохранения — по ней цены шагов и снимок норм. */
 function nwИсходная(){ return _nw._editId ? DB.works.find(x=>x.id===_nw._editId)||null : null; }
@@ -386,7 +467,7 @@ function recalcNw(){
   const нормыС=Math.round(состав.нормы.reduce((s,n)=>s+нормаСумма(n),0));
   el.innerHTML=`
     ${нормыС?`<div class="kv"><span class="k">Материалы по формуле</span><span class="v">${money(cost-нормыС)}</span></div>
-    <div class="kv"><span class="k">Типовой расход</span><span class="v">${money(нормыС)}</span></div>`:''}
+    <div class="kv"><span class="k">Нормы расхода</span><span class="v">${money(нормыС)}</span></div>`:''}
     <div class="kv"><span class="k">Себестоимость</span><span class="v">${money(cost)}</span></div>
     <div class="kv"><span class="k">Цена (доход)</span><span class="v">${money(price)}</span></div>
     <div class="kv"><span class="k">Маржа</span><span class="v" style="color:${lvl.c}">${money(marg)} · ${price?Math.round(marg/price*100):0}%${lvl.t?' · '+lvl.t:''}</span></div>

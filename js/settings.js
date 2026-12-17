@@ -110,10 +110,11 @@ function удалитьСлово(id){ DB.словарь=(DB.словарь||[])
    это вид, а не данные). После сохранения строки её группа раскрыта — видно, куда она легла. */
 let _нормыОткрыты=new Set();
 function нормыГруппа(г){ if(_нормыОткрыты.has(г)) _нормыОткрыты.delete(г); else _нормыОткрыты.add(г); наМесте(нормыSheet); }
-/* Заголовок свёрнутой группы: «ШАМПУНИ … 8 ›»; справа — что угодно (в выборе — «1 в работе · 8»). */
+/* Заголовок свёрнутой группы: «ШАМПУНИ … 8 ›»; справа — что угодно (в выборе — «1 в работе · 8»). Правая часть —
+   строчными: в розовом заголовок раздела набран прописными, и «1 В РАБОТЕ» кричало бы. */
 function заголовокГруппыНорм(г, справа, открыта, onclick){
   return `<div class="section-title" role="button" aria-expanded="${открыта}" data-g="${esc(г)}" onclick="${onclick}" style="cursor:pointer;-webkit-user-select:none;user-select:none">`+
-    `<span>${esc(г)}</span><span class="muted">${справа} <span style="display:inline-block;transition:transform .15s;transform:rotate(${открыта?90:0}deg)">›</span></span></div>`;
+    `<span>${esc(г)}</span><span class="muted" style="text-transform:none;letter-spacing:0;white-space:nowrap">${справа} <span style="display:inline-block;transition:transform .15s;transform:rotate(${открыта?90:0}deg)">›</span></span></div>`;
 }
 function нормыSheet(){
   const rows=группыНорм(DB.нормы||[]).map(([г, список])=>{

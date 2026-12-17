@@ -256,7 +256,15 @@ function _сверитьУзел(a, b, атрибуты){
 }
 
 /* Sheet */
+/* Шторка, которую не закрывают, а из неё возвращаются (выбор норм → форма работы или услуги): крестик,
+   фон, Esc и «назад» браузера зовут возврат вместо закрытия — выбранное уже записано, но форма, ради
+   которой выбирали, должна открыться снова. Ставится после openSheet; следующий openSheet его снимает:
+   у другой шторки своё закрытие. Отдельным вызовом, а не аргументом: «Отлив» оборачивает openSheet
+   с тремя аргументами (otliv.js). */
+let _возвратШторки=null;
+function возвратШторки(f){ _возвратШторки=f||null; }
 function openSheet(title, bodyHtml, footBtns){
+  _возвратШторки=null;
   document.getElementById('sheetTitle').innerHTML=title;
   document.getElementById('sheetBody').innerHTML=bodyHtml;
   document.getElementById('sheetFoot').innerHTML=(footBtns||[]).join('');
@@ -268,6 +276,7 @@ function openSheet(title, bodyHtml, footBtns){
   _записьШторки();
 }
 function closeSheet(){
+  if(_возвратШторки){ const f=_возвратШторки; _возвратШторки=null; return f(); }
   document.getElementById('sheetBg').classList.remove('open');
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('fabWrap').style.display='';

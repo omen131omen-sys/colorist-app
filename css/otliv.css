@@ -415,7 +415,9 @@ html[data-theme="dark"] .sheet .box:not(.on){background:var(--card)} /* в тё�
 .sheet .gram input[type=number]{width:84px;min-height:44px;padding:10px 8px;text-align:center}
 .sheet .gram span{font-weight:600;color:var(--ink-2)}
 .sheet .searchbar{display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;margin-bottom:12px;border-radius:24px;background:var(--floor);box-shadow:var(--in)}
-.sheet .searchbar input{box-shadow:none!important;background:none;padding:12px 0}
+/* :not(…) — как у .gram: общее «.sheet input:not([type=checkbox]):not([type=file])» сильнее и возвращало полю поиска
+   свою подложку и отступы — в шторке выбора норм поле лежало второй плашкой внутри строки поиска */
+.sheet .searchbar input:not([type=checkbox]):not([type=file]){box-shadow:none!important;background:none;padding:12px 0;min-height:0}
 .sheet .searchbar svg{width:18px;height:18px;flex:none;color:var(--ink-2)}
 .sheet .sb-clear{padding:8px;font-size:16px;color:var(--ink-2);cursor:pointer}
 /* подробности работы — своя раскладка поверх той же шторки */

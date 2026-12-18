@@ -432,7 +432,7 @@ function incRowHtml(r, i){
     ${m && !(r.граммы<0) && !(r.сумма<0)?`<div class="xs muted" style="margin-top:7px">Остаток ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+(r.граммы||0))}</b> г · цена ${
       ценаИзм?`${ценаГр(ценаСт)} → <b style="color:var(--amber)">${ценаГр(ценаНов)}</b>`:ценаГр(ценаСт)}</div>`:''}
     ${скачок?`<div class="xs" style="margin-top:6px;color:var(--red)">⚠ цена грамма меняется в ${
-      (ценаНов>ценаСт?ценаНов/ценаСт:ценаСт/ценаНов).toFixed(1)} раза. Проверьте граммы и сумму.</div>`:''}
+      (ценаНов>ценаСт?ценаНов/ценаСт:ценаСт/ценаНов).toFixed(1).replace('.',',')} раза. Проверьте граммы и сумму.</div>`:''}
   </div>`;
 }
 function incSumHtml(){
@@ -739,7 +739,7 @@ function спСтатусСтроки(g, r, i, s){
     const скачок=изм && было>0 && (п.ценаГ/было>1.5 || п.ценаГ/было<0.67);
     return ряд(`<span style="color:var(--brand);font-weight:600">есть на складе · приход</span> · ${fmtG(m.остаток_г)} → <b>${fmtG(m.остаток_г+п.граммы)}</b> г${s.где?' · на складе '+esc(s.где):''}`)
       + ряд(`<span class="muted">цена ${п.ценаГ==null ? (isFinite(было)?цГ(было)+' ₽/г':'нет') : изм ? `${isFinite(было)?цГ(было):'—'} → <b style="color:var(--amber)">${цГ(п.ценаГ)}</b> ₽/г` : цГ(п.ценаГ)+' ₽/г'}</span>`)
-      + (скачок ? ряд(крас(`цена грамма меняется в ${(п.ценаГ>было?п.ценаГ/было:было/п.ценаГ).toFixed(1)} раза — проверьте граммы и цену`)) : '');
+      + (скачок ? ряд(крас(`цена грамма меняется в ${(п.ценаГ>было?п.ценаГ/было:было/п.ценаГ).toFixed(1).replace('.',',')} раза — проверьте граммы и цену`)) : '');
   }
   if(s.с==='есть' || s.с==='повтор') return ряд('<span class="muted">повтор</span>');
   if(s.с==='вопрос'){
@@ -947,7 +947,7 @@ function editMaterial(id, з){
     <div class="mname" id="f_nameBox"></div>
     <div class="fld-row">
       <label class="fld"><span>Остаток, г</span><input id="f_rest" type="number" inputmode="decimal" value="${m?m.остаток_г:''}"></label>
-      <label class="fld"><span>Цена, ₽ за г</span><input id="f_price" type="number" inputmode="decimal" step="0.01" value="${цТекст}" placeholder="8.9"></label>
+      <label class="fld"><span>Цена, ₽ за г</span><input id="f_price" type="number" inputmode="decimal" step="0.01" value="${цТекст}" placeholder="8,9"></label>
     </div>
 
     <div class="fld-row">

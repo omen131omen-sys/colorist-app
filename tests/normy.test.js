@@ -199,6 +199,21 @@ test('написаниеКакЗаведено: без учёта регистр
   assert.equal(app.run('написаниеКакЗаведено("keune", [])'), 'keune');
 });
 
+test('брендНормы: написание Склада главнее, потом другие нормы и справочник; кириллица — как в «Приходе»', () => {
+  const a = loadApp(emptyDB({ materials: [{ id: 'k1', название: 'OLLIN 7.1', бренд: 'OLLIN', тип: 'краска' },
+    { id: 'k2', название: 'Без бренда', бренд: '—', тип: 'краска' }] }));
+  const б = (v, др = []) => a.run('брендНормы(__arg.v, DB.materials, __arg.др)', { v, др });
+  assert.equal(б(' ollin '), 'OLLIN');                     // как на Складе, а не «Ollin» из справочника
+  assert.equal(б('ollin', ['Ollin']), 'OLLIN');            // и не как у другой нормы
+  assert.equal(б('оллин'), 'OLLIN');
+  assert.equal(б('sorbet LAB', ['Sorbet Lab']), 'Sorbet Lab');
+  assert.equal(б('keune'), 'Keune');                       // на Складе нет — справочник
+  assert.equal(б('Мой Бренд'), 'Мой Бренд');
+  assert.equal(б('люмия'), 'люмия');                       // серия, а не бренд — не подменяем
+  assert.equal(б('—'), '—');
+  assert.equal(б('  '), '');
+});
+
 /* Шторки заглушены: что открывалось — в журнале. */
 function сОкнами(db) {
   const a = loadApp(db);

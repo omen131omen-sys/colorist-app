@@ -5,7 +5,7 @@
 function resetData(){
   // с сервером стирается не только он: другие подключённые устройства при следующем обмене тоже станут пустыми
   confirmDo('Удалить ВСЕ данные учёта?'+(syncCfg()?' На сервере они тоже будут стёрты, и другие подключённые устройства станут пустыми при следующем обмене.':'')+' Отменить нельзя — только восстановить из копии.', ()=>{
-    DB=seed(); syncReplaceNext(); save(); go('stock'); toast('Все данные удалены'); }, 'Удалить всё');
+    убратьЧерновикРаботы(); DB=seed(); syncReplaceNext(); save(); go('stock'); toast('Все данные удалены'); }, 'Удалить всё');
 }
 
 /* ==================== НАСТРОЙКИ ====================
@@ -152,18 +152,17 @@ function editНорма(id){
   _нр={id:id||'', название:n.название||'', бренд:n.бренд||'', группа:n.группа||'', ед,
        цена:пусто(n.цена),
        накидка:n.накидка ? String(n.накидка) : '', заметка:n.заметка||'', всем:!!n.всем};
-  const бренды=[...new Set((DB.нормы||[]).map(x=>String(x.бренд||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
   const группы=группыНорм(DB.нормы||[]).map(([г])=>г).filter(г=>г!==НОРМЫ_БЕЗ_ГРУППЫ);
-  const плашки=(список, тек, куда)=>список.map(x=>`<button type="button" class="${x.toLowerCase()===тек.trim().toLowerCase()?'on':''}" onclick="нрПлашка('${куда}', this.textContent)">${esc(x)}</button>`).join('');
+  const плашки=группы.map(x=>`<button type="button" class="${x.toLowerCase()===_нр.группа.trim().toLowerCase()?'on':''}" onclick="нрПлашка(this.textContent)">${esc(x)}</button>`).join('');
   openSheet(id?'Изменить строку':'Новая строка', `
     <label class="fld"><span>Название</span><input id="nr_name" value="${esc(_нр.название)}" placeholder="Шампунь Classic"
       oninput="_нр.название=this.value;статусПоля(this,'')"></label>
     <label class="fld"><span>Бренд <span class="xs muted">(не обяз.)</span></span><input id="nr_brand" value="${esc(_нр.бренд)}" placeholder="Keune"
-      oninput="_нр.бренд=this.value;нрПлашкиВвод('бренд')"></label>
-    ${бренды.length?`<div class="bchips" id="nr_bchips" style="margin:-6px 0 14px">${плашки(бренды, _нр.бренд, 'бренд')}</div>`:''}
+      autocomplete="off" spellcheck="false" data-sug="бренд" data-own="нормы" oninput="_нр.бренд=this.value;показатьПодсказки(this)"
+      onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"><span class="sug bchips" onmousedown="event.preventDefault()"></span></label>
     <label class="fld"><span>Группа</span><input id="nr_group" value="${esc(_нр.группа)}" placeholder="Шампуни"
-      oninput="_нр.группа=this.value;нрПлашкиВвод('группа')"></label>
-    ${группы.length?`<div class="bchips" id="nr_gchips" style="margin:-6px 0 14px">${плашки(группы, _нр.группа, 'группа')}</div>`:''}
+      oninput="_нр.группа=this.value;нрПлашкиВвод()"></label>
+    ${группы.length?`<div class="bchips" id="nr_gchips" style="margin:-6px 0 14px">${плашки}</div>`:''}
     <label class="fld"><span>Считаем</span>
       <div class="bchips" id="nr_seg">${[['г','граммами'],['шт','штуками'],['раб','за работу']].map(([k,t])=>
         `<button type="button" data-ed="${k}" class="${ед===k?'on':''}" onclick="нрЕд('${k}')">${t}</button>`).join('')}</div></label>
@@ -177,16 +176,16 @@ function editНорма(id){
     [ id?`<button class="btn danger wauto" onclick="delНорма('${esc(id)}')" aria-label="Удалить строку">🗑</button>`:`<button class="btn ghost" onclick="нормыSheet()">Назад</button>`,
       `<button class="btn" onclick="saveНорма()">Сохранить</button>`]);
 }
-/* Плашка бренда или группы: нажатие подставляет в поле, ввод подсвечивает совпавшую. */
-const _НР_ПОЛЕ={бренд:['nr_brand','nr_bchips'], группа:['nr_group','nr_gchips']};
-function нрПлашка(куда, текст){
-  const [поле]=_НР_ПОЛЕ[куда], el=document.getElementById(поле);
-  _нр[куда]=текст; if(el) el.value=текст;
-  нрПлашкиВвод(куда);
+/* Плашка группы: нажатие подставляет в поле, ввод подсвечивает совпавшую. У бренда — всплывающие подсказки, те же,
+   что в карточке материала (показатьПодсказки): «эст» → Estel. */
+function нрПлашка(текст){
+  const el=document.getElementById('nr_group');
+  _нр.группа=текст; if(el) el.value=текст;
+  нрПлашкиВвод();
 }
-function нрПлашкиВвод(куда){
-  const v=String(_нр[куда]||'').trim().toLowerCase();
-  document.querySelectorAll('#'+_НР_ПОЛЕ[куда][1]+' button').forEach(b=>b.classList.toggle('on', b.textContent.trim().toLowerCase()===v));
+function нрПлашкиВвод(){
+  const v=String(_нр.группа||'').trim().toLowerCase();
+  document.querySelectorAll('#nr_gchips button').forEach(b=>b.classList.toggle('on', b.textContent.trim().toLowerCase()===v));
 }
 function нрЕд(ед){
   _нр.ед=ед;

@@ -310,6 +310,13 @@ function _снятьЗаписьШторки(){
   if(_ждёмНазад) return;                       // запись уже снимается — второй back() увёл бы со страницы
   if(!шторкаОткрыта() && _шторкаВИстории()) _назадСвоё();
 }
+/* Поле, в котором ещё стоит палец: onchange приходит только при уходе из поля, а «назад» телефона и Esc закрывают
+   шторку раньше — последнее число терялось. Досылаем его сами; поле без правки не трогаем. */
+function дописатьПоле(){
+  const el=document.activeElement;
+  if(!el || !el.matches || !el.matches('#sheetBody input:not([type=checkbox]):not([type=radio]):not([type=file]), #sheetBody textarea')) return;
+  if(el.value!==el.defaultValue) el.dispatchEvent(new Event('change',{bubbles:true}));
+}
 if(typeof window!=='undefined' && window.addEventListener){
   window.addEventListener('popstate', ()=>{
     if(_ждёмНазад){
@@ -322,12 +329,12 @@ if(typeof window!=='undefined' && window.addEventListener){
     // иначе следующее «назад» ничего видимого не сделало бы
     if(_шторкаВИстории() && !шторкаОткрыта()){ _назадСвоё(); return; }
     if(подтверждениеОткрыто()){ closeConfirm(); if(шторкаОткрыта()) _записьШторки(); return; }
-    if(шторкаОткрыта()) closeSheet();
+    if(шторкаОткрыта()){ дописатьПоле(); closeSheet(); }
   });
   window.addEventListener('keydown', e=>{
     if(e.key!=='Escape') return;
     if(подтверждениеОткрыто()){ e.preventDefault(); closeConfirm(); }
-    else if(шторкаОткрыта()){ e.preventDefault(); closeSheet(); }
+    else if(шторкаОткрыта()){ e.preventDefault(); дописатьПоле(); closeSheet(); }
   });
 }
 /* Своё окно подтверждения (нативный confirm() блокируется в песочнице артефакта). */

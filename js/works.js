@@ -152,20 +152,61 @@ function newWork(svcId){
   // услуг нет — сначала услуга: без неё работу не рассчитать; после сохранения — сюда же (saveService)
   if(!DB.services.length){ _работаПослеУслуги=true; return editService(null, true); }
   const из=svcId && sById(svcId) ? svcId : null;
+  if(!_черновикРаботы) _черновикРаботы=черновикРаботыСУстройства();   // после перезапуска — с устройства
   if(_черновикРаботы){
     _nw=_черновикРаботы;
-    if(из && из!==_nw.услуга_id){ _nw.услуга_id=из; loadNwLines(); }   // «Провести работу» из карточки услуги
-    if(!sById(_nw.услуга_id)){ _nw.услуга_id=DB.services[0].id; loadNwLines(); }
+    if(из && из!==_nw.услуга_id) сменитьУслугу(из);   // «Провести работу» из карточки услуги
+    if(!sById(_nw.услуга_id)) сменитьУслугу(DB.services[0].id);
     return drawNewWork();
   }
   _nw={услуга_id:из||DB.services[0].id, lines:[], нормы:[], остаток:0, формула:'',
-       _date:todayISO(), _noStock:false};
+       _date:todayISO(), _день:todayISO(), _noStock:false};
   _черновикРаботы=_nw;
   loadNwLines();
   drawNewWork();
 }
 /* «Отмена»: черновик новой работы больше не нужен. */
-function отменаРаботы(){ if(_nw===_черновикРаботы) _черновикРаботы=null; closeSheet(); }
+function отменаРаботы(){ if(_nw===_черновикРаботы) убратьЧерновикРаботы(); closeSheet(); }
+/* Черновик работы живёт и на устройстве, как черновик «Прихода»: телефон выгружает приложение, и набранная работа
+   терялась. Не в базе — другим телефонам он не нужен. Нетронутую форму (только подстановка из услуги) не храним. */
+const ЧЕРНОВИК_РАБОТЫ_KEY='colorist_rabota_draft';
+function _работаНетронута(р){
+  const s=sById(р.услуга_id), пара=list=>JSON.stringify(list.map(x=>[x.id, x.кол]));
+  return !!s && !(р.формула||'').trim() && !р.lines.length && !р._noStock && р._date===р._день
+    && р.цена===svcFrom(s) && р.время===(s.время_мин||0) && пара(р.нормы)===пара(нормыУслуги(s));
+}
+function сохранитьЧерновикРаботы(){
+  if(!_черновикРаботы) return;
+  try{ if(_работаНетронута(_черновикРаботы)) localStorage.removeItem(ЧЕРНОВИК_РАБОТЫ_KEY);
+       else localStorage.setItem(ЧЕРНОВИК_РАБОТЫ_KEY, JSON.stringify(_черновикРаботы)); }catch(e){}
+}
+function убратьЧерновикРаботы(){ _черновикРаботы=null; try{ localStorage.removeItem(ЧЕРНОВИК_РАБОТЫ_KEY); }catch(e){} }
+function черновикРаботыСУстройства(){
+  try{
+    const р=JSON.parse(localStorage.getItem(ЧЕРНОВИК_РАБОТЫ_KEY)||'null');
+    if(!р || !Array.isArray(р.lines) || !Array.isArray(р.нормы)) return null;
+    // пока приложение было закрыто, материал или строку норм могли удалить на другом телефоне
+    р.lines.forEach(l=>{ if(l.материал_id && !mById(l.материал_id)) l.материал_id=null; });
+    р.нормы=р.нормы.filter(x=>нById(x.id));
+    return р;
+  }catch(e){ return null; }
+}
+/* Приложение уходит в фон — телефон может его больше не вернуть: дописываем начатое поле и храним черновик. */
+if(typeof window!=='undefined' && window.addEventListener){
+  const уход=()=>{ дописатьПоле(); сохранитьЧерновикРаботы(); };
+  window.addEventListener('pagehide', уход);
+  if(document.addEventListener) document.addEventListener('visibilitychange', ()=>{ if(document.hidden) уход(); });
+}
+/* Другая услуга в форме: подставленное прежней услугой меняется на новое, вписанное мастером — граммы, продукты,
+   цена, время — остаётся. Прежней услуги уже нет в прайсе: при правке проведённой работы меняем только услугу. */
+function сменитьУслугу(id){
+  const было=sById(_nw.услуга_id), s=sById(id); if(!s) return;
+  _nw.услуга_id=id;
+  if(!было && _nw._editId) return;
+  _nw.нормы=нормыПриСмене(_nw.нормы, было ? нормыУслуги(было) : [], нормыУслуги(s));
+  if(!было || _nw.цена===svcFrom(было)) _nw.цена=svcFrom(s);
+  if(!было || _nw.время===(было.время_мин||0)) _nw.время=s.время_мин||0;
+}
 /* Услуга даёт только ориентир по цене и времени — формулу вставляют под клиента. */
 function loadNwLines(){
   const s=sById(_nw.услуга_id);
@@ -303,7 +344,7 @@ function drawNewWork(){
   // значение живёт в _nw.остаток: правка его сохраняет, карточка работы показывает, если оно было.
   openSheet(_nw._editId?'Изменить работу':'Расчёт работы', `
     <label class="fld"><span>Услуга</span>
-      <select onchange="_nw.услуга_id=this.value;loadNwLines();drawNewWork()">
+      <select onchange="сменитьУслугу(this.value);drawNewWork()">
         ${sById(_nw.услуга_id)?'':`<option value="${_nw.услуга_id}" selected>${esc(_nw._svcName||'?')} (удалена из прайса)</option>`}
         ${DB.services.map(x=>`<option value="${x.id}" ${x.id===_nw.услуга_id?'selected':''}>${esc(x.название)}</option>`).join('')}
       </select></label>
@@ -319,7 +360,7 @@ function drawNewWork(){
 
     <div class="card" style="background:var(--brand-soft);border-color:var(--brand-line)">
       <div class="xs" style="color:var(--brand);font-weight:700;margin-bottom:6px">ФОРМУЛА</div>
-      <div class="sugwrap"><textarea id="nw_formula" oninput="спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" oninput="_nw.формула=this.value" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div></div>
+      <div class="sugwrap"><textarea id="nw_formula" oninput="_nw.формула=this.value;спПродолжение(this)" onclick="спПродолжение(this)" onkeyup="спПродолжение(this)" onblur="спСкрытьПродолжение(this)" rows="2" placeholder="10.2 (20гр) + 9.23 (5гр) + 1,5% (60гр)" style="resize:vertical" onchange="_nw.формула=this.value">${esc(_nw.формула||'')}</textarea><div class="sug bchips" onmousedown="event.preventDefault()"></div></div>
       <button class="btn sm" style="margin-top:8px" onclick="parseFormula()">🔎 Разобрать формулу</button>
     </div>
 
@@ -341,11 +382,16 @@ function drawNewWork(){
 }
 /* Нормы расхода в форме работы. Подставились из услуги — это старт: чем мыть и чем мазать, мастер решает
    на каждого клиента. Граммы правятся в строке, лишняя убирается ✕, остальное — «＋ ещё» (шторка выбора). */
+/* Строка нормы для формы: при правке проведённой работы — какой она была в тот день (цена, и даже если из
+   справочника её уже удалили), иначе — из справочника. По ней же пойдёт себестоимость (составРаботы). */
+function нормаРаботы(id){ return снимокИсходной(nwИсходная(), id) || нById(id); }
+/* «вернуть» — только убранные строки услуги: вписанное мастером не трогаем. */
+function убранныеНормы(){ return нормыУслуги(sById(_nw.услуга_id)).filter(x=>!_nw.нормы.find(o=>o.id===x.id)); }
 function нормыБлок(){
   const список=_nw.нормы||[];
-  const итог=список.reduce((s,x)=>{const n=нById(x.id); return s+(n?нормаСумма({кол:x.кол,цена:n.цена,накидка:n.накидка}):0);},0);
+  const итог=список.reduce((s,x)=>{const n=нормаРаботы(x.id); return s+(n?нормаСумма({кол:x.кол,цена:n.цена,накидка:n.накидка}):0);},0);
   const строки=список.map((x,i)=>{
-    const n=нById(x.id); if(!n) return '';
+    const n=нормаРаботы(x.id); if(!n) return '';
     const с=нормаСумма({кол:x.кол, цена:n.цена, накидка:n.накидка});
     const фикс=n.ед==='раб';
     // название переносится, а не режется: «Кондиционер Cl…» не отличить от «Кондиционер Color Save»
@@ -364,12 +410,12 @@ function нормыБлок(){
       ${x.кол<0?'<div class="fld-st">не может быть меньше нуля</div>':''}
     </div>`;
   }).join('');
-  const убрали=нормыУслуги(sById(_nw.услуга_id)).filter(x=>!список.find(o=>o.id===x.id));
+  const убрали=убранныеНормы();
   return `<div class="section-title"><span>Нормы расхода</span><span class="muted mono">${money(итог)}</span></div>
     ${строки}
     <button class="btn soft sm" style="margin:0 0 8px" onclick="выборНорм(_nw.нормы, drawNewWork)">＋ ещё</button>
     ${убрали.length?`<div class="sm muted" style="margin:-2px 2px 10px">Убрано из работы: ${
-      убрали.map(x=>esc((нById(x.id)||{}).название)).join(', ')} · <span class="link" onclick="_nw.нормы=нормыУслуги(sById(_nw.услуга_id));drawNewWork()">вернуть</span></div>`:''}`;
+      убрали.map(x=>esc((нById(x.id)||{}).название)).join(', ')} · <span class="link" onclick="_nw.нормы.push(...убранныеНормы());drawNewWork()">вернуть</span></div>`:''}`;
 }
 
 /* ==================== ВЫБОР НОРМ (шторка «＋ ещё») ====================
@@ -400,6 +446,7 @@ function выборНормКол(id){ const x=((_вн&&_вн.цель)||[]).fin
 function выборНормРис(){
   const el=document.getElementById('vn_list'); if(!el || !_вн) return;
   наМесте(()=>обновитьНаМесте(el, выборНормHtml()));
+  сохранитьЧерновикРаботы();
 }
 function выборНормСтавь(id, v){
   if(!_вн) return;
@@ -411,7 +458,7 @@ function выборНормСтавь(id, v){
 /* Касание по названию: «за работу» — отметка, как квадрат справа (поля у неё нет, а палец идёт в название);
    граммы и штуки — строки ещё нет: ставим прошлые граммы (не было их — ничего). */
 function выборНормКасание(id){
-  const n=нById(id);
+  const n=выборНормЦена(id);
   if(n && n.ед==='раб') return выборНормСтавь(id, выборНормКол(id)>0 ? 0 : 1);
   if(выборНормКол(id)>0) return;
   const был=прошлыеГраммы(DB.works, id);
@@ -420,16 +467,20 @@ function выборНормКасание(id){
 function выборНормГруппа(г){ if(!_вн) return; if(_вн.открыто.has(г)) _вн.открыто.delete(г); else _вн.открыто.add(г); выборНормРис(); }
 /* Строки, которые эта шторка показывает: из услуги — без общих. */
 function выборНормСписок(){ return нормыДляВыбора(DB.нормы, _вн && _вн.дляУслуги); }
+/* Строка с ценой для выбора: в правке работы — цена того дня, как в её форме. */
+function выборНормЦена(id){ return _вн && !_вн.дляУслуги ? нормаРаботы(id) : нById(id); }
 function выборНормИтог(){
   // итог — только по видимым строкам: общая строка, попавшая в нормы услуги раньше, в форме услуги не
   // видна и не считается — здесь тоже
-  const видно=new Set(выборНормСписок());
-  const выбрано=((_вн&&_вн.цель)||[]).map(x=>({x, n:нById(x.id)})).filter(o=>o.n && видно.has(o.n) && o.x.кол>0);
+  const видно=new Set(выборНормСписок().map(n=>n.id)), все=!(_вн&&_вн.дляУслуги);
+  const выбрано=((_вн&&_вн.цель)||[]).map(x=>({x, n:выборНормЦена(x.id)})).filter(o=>o.n && (все || видно.has(o.x.id)) && o.x.кол>0);
   if(!выбрано.length) return 'ничего не выбрано';
   const сумма=выбрано.reduce((s,{x,n})=>s+нормаСумма({кол:x.кол, цена:n.цена, накидка:n.накидка}),0);
   return `${выбрано.length} ${plural(выбрано.length,'строка','строки','строк')} · ${money(сумма)}`;
 }
-function выборНормСтрока(n){
+function выборНормСтрока(норма){
+  // id — у строки справочника: у снимка из работы своего id нет
+  const n={...(выборНормЦена(норма.id)||норма), id:норма.id};
   const кол=выборНормКол(n.id), фикс=n.ед==='раб', id=esc(n.id);
   const сумма=кол>0 ? нормаСумма({кол, цена:n.цена, накидка:n.накидка}) : 0;
   const был=фикс ? 0 : прошлыеГраммы(DB.works, n.id);
@@ -468,9 +519,10 @@ function выборНормHtml(){
   return h;
 }
 /* Правка: исходная работа ещё в базе до сохранения — по ней цены шагов и снимок норм. */
-function nwИсходная(){ return _nw._editId ? DB.works.find(x=>x.id===_nw._editId)||null : null; }
+function nwИсходная(){ return _nw && _nw._editId ? DB.works.find(x=>x.id===_nw._editId)||null : null; }
 function nwСостав(){ return составРаботы(_nw.lines, _nw.нормы, nwИсходная(), DB.materials); }
 function recalcNw(){
+  сохранитьЧерновикРаботы();
   const состав=nwСостав();
   const cost=calcCost(состав, DB.materials);
   const price=_nw.цена||0; const marg=price-cost;
@@ -544,7 +596,7 @@ function saveWork(){
   const wasEdit=!!_nw._editId;
   const былП=_wPeriod, былМ=_monthOff;   // работа задним числом иначе пропала бы из фильтра
   _wPeriod=periodShowing(w.дата, _wPeriod);
-  if(_nw===_черновикРаботы) _черновикРаботы=null;    // проведена — черновик больше не нужен
+  if(_nw===_черновикРаботы) убратьЧерновикРаботы();    // проведена — черновик больше не нужен
   DB.works.push(w); save(); closeSheet(); go('works');
   const notes=[];
   if(zeroed) notes.push(`${zeroed} ${plural(zeroed,'позиция','позиции','позиций')} в 0`);

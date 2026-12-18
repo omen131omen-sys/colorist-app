@@ -80,12 +80,8 @@ function sortMats(list){
     return a.название.localeCompare(b.название,'ru');
   });
 }
-/* Поиск по складу: «кюне» находит Keune — слова запроса раскрываются как в разборе (справочник), ищется и так, и так */
-function поСкладу(q){
-  const з=q.trim().toLowerCase(); if(!з) return ()=>true;
-  const лат=_латиницей(з.split(/\s+/)).join(' ').toLowerCase();
-  return m=>{ const h=(m.название+' '+m.бренд+' '+(TYPE[m.тип]||'')).toLowerCase(); return h.includes(з) || (лат!==з && h.includes(лат)); };
-}
+/* Поиск по складу: название, бренд, серия, тип — общим поиском приложения (искатель, parser.js). */
+function поСкладу(q){ const подходит=искатель(q); return m=>подходит(m.название, m.бренд, m.серия, TYPE[m.тип]); }
 function renderStockBody(){
   const q=_stockQuery.trim().toLowerCase();
   if(q){
@@ -1169,7 +1165,10 @@ function показатьПодсказки(el){
   const бр=el.dataset.brand ? ((document.getElementById(el.dataset.brand)||{}).value||'') : '';
   // тип — id селекта типа (карточка) или сам тип (сверки): у окислителя и пудры подсказки другие
   const тп=el.dataset.type ? ((document.getElementById(el.dataset.type)||{}).value || el.dataset.type) : '';
-  const в=вариантыПодсказки(el.dataset.sug, el.value, бр, DB.materials, 5, тп).filter(x=>x.знач!==el.value.trim());
+  // нормы расхода: кроме брендов Склада — бренды самих норм; в пустом поле только они, если уже есть
+  const изНорм=el.dataset.own==='нормы' ? (DB.нормы||[]).filter(n=>n.бренд).map(n=>({бренд:n.бренд})) : [];
+  const откуда=изНорм.length && !el.value.trim() ? изНорм : [...изНорм, ...DB.materials];
+  const в=вариантыПодсказки(el.dataset.sug, el.value, бр, откуда, 5, тп).filter(x=>x.знач!==el.value.trim());
   box._в=в;
   box.innerHTML=в.map((x,i)=>`<button type="button" onclick="выбратьПодсказку(this,${i})">${esc(x.знач)}${
     x.бренд && !_безТире(бр) ? ` <small>${esc(x.бренд)}</small>` : ''}</button>`).join('');

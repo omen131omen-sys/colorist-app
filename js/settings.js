@@ -156,9 +156,10 @@ function editНорма(id){
   const плашки=группы.map(x=>`<button type="button" class="${x.toLowerCase()===_нр.группа.trim().toLowerCase()?'on':''}" onclick="нрПлашка(this.textContent)">${esc(x)}</button>`).join('');
   openSheet(id?'Изменить строку':'Новая строка', `
     <label class="fld"><span>Название</span><input id="nr_name" value="${esc(_нр.название)}" placeholder="Шампунь Classic"
-      oninput="_нр.название=this.value;статусПоля(this,'')"></label>
+      autocomplete="off" spellcheck="false" data-sug="продукт" data-brand="nr_brand" data-own="нормы"
+      oninput="_нр.название=this.value;статусПоля(this,'');показатьПодсказки(this)" onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"><span class="sug bchips" onmousedown="event.preventDefault()"></span></label>
     <label class="fld"><span>Бренд <span class="xs muted">(не обяз.)</span></span><input id="nr_brand" value="${esc(_нр.бренд)}" placeholder="Keune"
-      autocomplete="off" spellcheck="false" data-sug="бренд" data-own="нормы" oninput="_нр.бренд=this.value;показатьПодсказки(this)"
+      autocomplete="off" spellcheck="false" data-sug="бренд" data-own="нормы" oninput="_нр.бренд=this.value;статусПоля(this,'');показатьПодсказки(this)" onchange="_нр.бренд=this.value"
       onfocus="показатьПодсказки(this)" onblur="скрытьПодсказки(this)"><span class="sug bchips" onmousedown="event.preventDefault()"></span></label>
     <label class="fld"><span>Группа</span><input id="nr_group" value="${esc(_нр.группа)}" placeholder="Шампуни"
       oninput="_нр.группа=this.value;нрПлашкиВвод()"></label>
@@ -187,6 +188,11 @@ function нрПлашкиВвод(){
   const v=String(_нр.группа||'').trim().toLowerCase();
   document.querySelectorAll('#nr_gchips button').forEach(b=>b.classList.toggle('on', b.textContent.trim().toLowerCase()===v));
 }
+/* Выбрали продукт из подсказок: группа — по виду, саше — штуками. Уже вписанное не трогаем. */
+function нрПродукт(п){
+  if(!_нр.группа.trim()) нрПлашка(ГРУППА_ВИДА[п.вид]||'');
+  if(п.вид==='саше' && !String(_нр.цена).trim()) нрЕд('шт');
+}
 function нрЕд(ед){
   _нр.ед=ед;
   document.querySelectorAll('#nr_seg button').forEach(b=>b.classList.toggle('on', b.dataset.ed===ед));
@@ -204,8 +210,13 @@ function нрПоляЕд(){
    строка нормы без цены ничего не добавляет к себестоимости, это всегда ошибка. */
 function saveНорма(){
   const ф=_нр; if(!ф) return;
+  // бренд и продукт — как на упаковке: «олаплекс 1» → No.1 Bond Multiplier · Olaplex
+  ф.бренд=брендКакНаУпаковке(ф.бренд, DB.materials, (DB.нормы||[]).filter(x=>x.id!==ф.id).map(x=>x.бренд));
+  const к=продуктПоНазванию(ф.название, ф.бренд);
+  if(к){ ф.название=имяПродукта(к.п); ф.бренд=ф.бренд||к.бренд; if(!ф.группа.trim()) ф.группа=ГРУППА_ВИДА[к.п.вид]; }
   const ош=[];   // [id поля, текст]
   if(!ф.название.trim()) ош.push(['nr_name','введите название']);
+  if(брендКириллицей(ф.бренд)) ош.push(['nr_brand',БРЕНД_ЛАТИНИЦЕЙ]);
   const число=(id, v, пусто)=>{ const t=ошибкаЧисла(v); if(t) ош.push([id,t]); else if(!(+v>0)) ош.push([id,пусто]); };
   число('nr_price', ф.цена, {г:'введите цену за грамм', шт:'введите цену за штуку', раб:'введите сумму за работу'}[ф.ед]);
   if(ф.ед==='раб'){ const t=ошибкаЧисла(ф.накидка); if(t) ош.push(['nr_nak',t]); }
@@ -221,10 +232,10 @@ function saveНорма(){
   const n={ id:i>=0 ? DB.нормы[i].id : uid('n'), название:ф.название.trim(), ед:ф.ед, цена:+ф.цена,
             накидка:ф.ед==='раб' ? (+ф.накидка||0) : 0, заметка:ф.заметка.trim(), всем:ф.всем };
   // пустые бренд и группа — без поля, как у строк, заведённых до них. Написание группы — как у других
-  // строк («прочее» → «Прочее»), бренда — как на Складе (брендНормы); сама строка не в счёт — так ей можно
+  // строк («прочее» → «Прочее»), бренда — как на упаковке (брендКакНаУпаковке); сама строка не в счёт — так ей можно
   // поправить регистр.
   const другие=DB.нормы.filter((x,j)=>j!==i);
-  const бренд=брендНормы(ф.бренд, DB.materials, другие.map(x=>x.бренд));
+  const бренд=ф.бренд;   // уже как на упаковке — см. выше
   const группа=написаниеКакЗаведено(ф.группа, [...группыНорм(другие).map(([г])=>г), НОРМЫ_БЕЗ_ГРУППЫ]);
   if(бренд) n.бренд=бренд;
   if(группа) n.группа=группа;
